@@ -8,8 +8,8 @@ export class AuthService {
     constructor(private prisma: PrismaService) {}
 
     async signup(signupDto: SignupDto) {
-  const existingUser = await this.prisma.user.findUnique({
-    where: { email: signupDto.email },
+        const existingUser = await this.prisma.user.findUnique({
+            where: { email: signupDto.email },
   });
 
   if (existingUser) {
@@ -19,17 +19,18 @@ export class AuthService {
   const hashedPassword = await bcrypt.hash(signupDto.password, 10);
 
   const user = await this.prisma.user.create({
-  data: {
-    name: signupDto.name,
-    email: signupDto.email,
-    password: hashedPassword,
+    data: {
+        name: signupDto.name,
+        email: signupDto.email,
+        password: hashedPassword,
   },
 
 });
 
 
   const { password, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+  
+  return userWithoutPassword;
 
 }
 
