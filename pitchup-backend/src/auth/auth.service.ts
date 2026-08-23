@@ -1,11 +1,16 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, UnauthorizedException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SignupDto } from './dto/signup.dto';
+import { LoginDto } from './dto/login.dto';
 import * as bcrypt from 'bcrypt';
+import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class AuthService {
-    constructor(private prisma: PrismaService) {}
+    constructor(
+      private prisma: PrismaService,
+      private jwt: JwtService
+    ) {}
 
     async signup(signupDto: SignupDto) {
         const existingUser = await this.prisma.user.findUnique({
@@ -26,12 +31,30 @@ export class AuthService {
   },
 
 });
-
-
   const { password, ...userWithoutPassword } = user;
-  
-  return userWithoutPassword;
 
+  return userWithoutPassword;
 }
 
+async login(loginDto: LoginDto) {
+        const user = await this.prisma.user.findUnique({
+            where: { email: loginDto.email },
+  });
+
+  if (!user) {
+    throw new UnauthorizedException('Invalid credentials');
+  }
+
+  const passwordMatches = await bcrypt.compare(loginDto.password, user.password)
+
+  if (!passwordMatches) {
+    throw new UnauthorizedException('Invalid credentials')
+  }
+
+  const payload = { sub: user.id, email: user.email };
+  const token = await this.jwt.signAsync(payload);
+  
+  return { access_token: token };
+
+}
 }
