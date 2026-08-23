@@ -21,4 +21,13 @@ model User {
   email     String   @unique
   password  String
   createdAt DateTime @default(now())
+  teamsAsCaptain Team[]
+}
+
+model Team {
+  id         String   @id @default(uuid())
+  name       String
+  captainId  String
+  captain    User     @relation(fields: [captainId], references: [id])
+  createdAt  DateTime @default(now())
 }
