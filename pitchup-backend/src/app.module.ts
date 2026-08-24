@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ConfigModule } from '@nestjs/config';
 import { TeamModule } from './team/team.module';
+import { UserModule } from './user/user.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { TeamModule } from './team/team.module';
     AuthModule,
     PrismaModule,
     TeamModule,
+    UserModule,
   ],
   controllers: [AppController],
   providers: [AppService],
