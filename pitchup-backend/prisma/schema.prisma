@@ -13,7 +13,26 @@ datasource db {
   provider = "postgresql"
 }
 
-// User Model 
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  PROFESSIONAL
+}
+
+enum Role {
+  BATSMAN
+  BOWLER
+  ALL_ROUNDER
+  WICKET_KEEPER
+}
+
+enum PreferredFormat {
+  T20
+  ODI
+  TEST
+  TAPE_BALL
+}
 
 model User {
   id        String   @id @default(uuid())
@@ -21,7 +40,11 @@ model User {
   email     String   @unique
   password  String
   createdAt DateTime @default(now())
-  teamsAsCaptain Team[]
+  teamsAsCaptain Team[] 
+  role      Role?
+  skillLevel  SkillLevel?
+  preferredFormat   PreferredFormat?
+  city      String?
 }
 
 model Team {
@@ -30,4 +53,8 @@ model Team {
   captainId  String
   captain    User     @relation(fields: [captainId], references: [id])
   createdAt  DateTime @default(now())
+  homeGround String?
+  city       String?
+  skillLevel  SkillLevel?
+  preferredFormat   PreferredFormat?
 }
