@@ -4,12 +4,12 @@ import { CreateTeamDto } from './dto/create-team.dto';
 
 @Injectable()
 export class TeamService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   async create(createTeamDto: CreateTeamDto, captainId: string) {
     const team = await this.prisma.team.create({
       data: {
-        name: createTeamDto.name,
+        ...createTeamDto,
         captainId: captainId,
       },
     });
