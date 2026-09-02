@@ -34,6 +34,11 @@ enum PreferredFormat {
   TAPE_BALL
 }
 
+enum Status {
+  OPEN
+  CLOSED
+}
+
 model User {
   id        String   @id @default(uuid())
   name      String
@@ -57,4 +62,16 @@ model Team {
   city       String?
   skillLevel  SkillLevel?
   preferredFormat   PreferredFormat?
+  matchRequests   MatchRequest[]
+}
+
+model MatchRequest {
+  id              String     @id @default(uuid())
+  teamId          String
+  team            Team       @relation(fields: [teamId], references: [id])
+  preferredFormat PreferredFormat?
+  skillLevel      SkillLevel?
+  city            String?
+  status          Status      @default(OPEN)
+  createdAt       DateTime    @default(now())
 }
