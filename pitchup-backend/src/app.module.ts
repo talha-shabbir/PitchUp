@@ -6,6 +6,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ConfigModule } from '@nestjs/config';
 import { TeamModule } from './team/team.module';
 import { UserModule } from './user/user.module';
+import { MatchRequestModule } from './match-request/match-request.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { UserModule } from './user/user.module';
     PrismaModule,
     TeamModule,
     UserModule,
+    MatchRequestModule,
   ],
   controllers: [AppController],
   providers: [AppService],
