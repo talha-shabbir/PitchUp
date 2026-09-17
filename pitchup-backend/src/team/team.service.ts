@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTeamDto } from './dto/create-team.dto';
 import { UpdateTeamDto } from './dto/update-team.dto';
@@ -18,7 +22,11 @@ export class TeamService {
     return team;
   }
 
-  async updateTeam(teamId: string, updateTeamDto: UpdateTeamDto, userId: string) {
+  async updateTeam(
+    teamId: string,
+    updateTeamDto: UpdateTeamDto,
+    userId: string,
+  ) {
     // 1. find the team
     const team = await this.prisma.team.findUnique({
       where: { id: teamId },

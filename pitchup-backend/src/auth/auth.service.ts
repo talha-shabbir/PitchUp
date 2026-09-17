@@ -1,4 +1,8 @@
-import { ConflictException, UnauthorizedException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  UnauthorizedException,
+  Injectable,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
@@ -7,54 +11,55 @@ import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class AuthService {
-    constructor(
-      private prisma: PrismaService,
-      private jwt: JwtService
-    ) {}
+  constructor(
+    private prisma: PrismaService,
+    private jwt: JwtService,
+  ) {}
 
-    async signup(signupDto: SignupDto) {
-        const existingUser = await this.prisma.user.findUnique({
-            where: { email: signupDto.email },
-  });
+  async signup(signupDto: SignupDto) {
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: signupDto.email },
+    });
 
-  if (existingUser) {
-    throw new ConflictException('Email already in use');
-  }
+    if (existingUser) {
+      throw new ConflictException('Email already in use');
+    }
 
-  const hashedPassword = await bcrypt.hash(signupDto.password, 10);
+    const hashedPassword = await bcrypt.hash(signupDto.password, 10);
 
-  const user = await this.prisma.user.create({
-    data: {
+    const user = await this.prisma.user.create({
+      data: {
         name: signupDto.name,
         email: signupDto.email,
         password: hashedPassword,
-  },
+      },
+    });
+    const { password, ...userWithoutPassword } = user;
 
-});
-  const { password, ...userWithoutPassword } = user;
-
-  return userWithoutPassword;
-}
-
-async login(loginDto: LoginDto) {
-        const user = await this.prisma.user.findUnique({
-            where: { email: loginDto.email },
-  });
-
-  if (!user) {
-    throw new UnauthorizedException('Invalid credentials');
+    return userWithoutPassword;
   }
 
-  const passwordMatches = await bcrypt.compare(loginDto.password, user.password)
+  async login(loginDto: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: loginDto.email },
+    });
 
-  if (!passwordMatches) {
-    throw new UnauthorizedException('Invalid credentials')
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const passwordMatches = await bcrypt.compare(
+      loginDto.password,
+      user.password,
+    );
+
+    if (!passwordMatches) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const payload = { sub: user.id, email: user.email };
+    const token = await this.jwt.signAsync(payload);
+
+    return { access_token: token };
   }
-
-  const payload = { sub: user.id, email: user.email };
-  const token = await this.jwt.signAsync(payload);
-  
-  return { access_token: token };
-
-}
 }

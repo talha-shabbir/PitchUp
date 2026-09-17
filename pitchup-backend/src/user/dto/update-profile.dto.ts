@@ -1,20 +1,24 @@
 import { IsEnum, IsOptional, IsString } from 'class-validator';
-import { Role, SkillLevel, PreferredFormat } from '../../../generated/prisma/enums';
+import {
+  Role,
+  SkillLevel,
+  PreferredFormat,
+} from '../../../generated/prisma/enums';
 
 export class UpdateProfileDto {
-    @IsOptional()
-    @IsEnum(Role)
-    role?: Role;
+  @IsOptional()
+  @IsEnum(Role)
+  role?: Role;
 
-    @IsOptional()
-    @IsEnum(SkillLevel)
-    skillLevel?: SkillLevel;
+  @IsOptional()
+  @IsEnum(SkillLevel)
+  skillLevel?: SkillLevel;
 
-    @IsOptional()
-    @IsEnum(PreferredFormat)
-    preferredFormat?: PreferredFormat;
+  @IsOptional()
+  @IsEnum(PreferredFormat)
+  preferredFormat?: PreferredFormat;
 
-    @IsOptional()
-    @IsString()
-    city?: string;
+  @IsOptional()
+  @IsString()
+  city?: string;
 }

@@ -4,6 +4,6 @@ import { MatchRequestService } from './match-request.service';
 
 @Module({
   controllers: [MatchRequestController],
-  providers: [MatchRequestService]
+  providers: [MatchRequestService],
 })
 export class MatchRequestModule {}

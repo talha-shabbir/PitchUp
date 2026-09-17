@@ -1,4 +1,12 @@
-import { Controller, Post, Patch, Body, UseGuards, Request, Param } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Patch,
+  Body,
+  UseGuards,
+  Request,
+  Param,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { TeamService } from './team.service';
 import { CreateTeamDto } from './dto/create-team.dto';
@@ -6,7 +14,7 @@ import { UpdateTeamDto } from './dto/update-team.dto';
 
 @Controller('team')
 export class TeamController {
-  constructor(private teamService: TeamService) { }
+  constructor(private teamService: TeamService) {}
 
   @UseGuards(JwtAuthGuard)
   @Post()

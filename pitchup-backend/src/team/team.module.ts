@@ -6,6 +6,6 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   providers: [TeamService],
-  controllers: [TeamController]
+  controllers: [TeamController],
 })
 export class TeamModule {}
