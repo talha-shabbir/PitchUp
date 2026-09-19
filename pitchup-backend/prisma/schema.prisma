@@ -66,12 +66,14 @@ model Team {
 }
 
 model MatchRequest {
-  id              String     @id @default(uuid())
+  id              String            @id @default(uuid())
   teamId          String
-  team            Team       @relation(fields: [teamId], references: [id])
+  team            Team              @relation(fields: [teamId], references: [id])
+  matchDateTime   DateTime
+  ground          String
   preferredFormat PreferredFormat?
   skillLevel      SkillLevel?
   city            String?
-  status          Status      @default(OPEN)
-  createdAt       DateTime    @default(now())
+  status          Status            @default(OPEN)
+  createdAt       DateTime          @default(now())
 }
