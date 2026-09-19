@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMatchRequestDto } from './dto/create-match-request.dto';
+import { FilterMatchRequestDto } from './dto/filter-match-request.dto';
 
 @Injectable()
 export class MatchRequestService {
@@ -28,4 +29,15 @@ export class MatchRequestService {
     });
     return matchRequest;
   }
+
+  async findAll(filters: FilterMatchRequestDto) {
+  return this.prisma.matchRequest.findMany({
+    where: {
+      status: 'OPEN',
+      ...(filters.city && { city: filters.city }),
+      ...(filters.preferredFormat && { preferredFormat: filters.preferredFormat }),
+      ...(filters.skillLevel && { skillLevel: filters.skillLevel }),
+    },
+  });
+}
 }
