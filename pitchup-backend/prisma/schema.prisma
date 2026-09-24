@@ -39,6 +39,12 @@ enum Status {
   CLOSED
 }
 
+enum ChallengeStatus {
+  PENDING
+  ACCEPTED 
+  REJECTED
+}
+
 model User {
   id        String   @id @default(uuid())
   name      String
@@ -63,6 +69,7 @@ model Team {
   skillLevel  SkillLevel?
   preferredFormat   PreferredFormat?
   matchRequests   MatchRequest[]
+  challengeSent Challenge[]
 }
 
 model MatchRequest {
@@ -76,4 +83,15 @@ model MatchRequest {
   city            String?
   status          Status            @default(OPEN)
   createdAt       DateTime          @default(now())
+  challenges      Challenge[]
+}
+
+model Challenge {
+  id                String          @id @default(uuid())
+  matchRequestId    String
+  matchRequest      MatchRequest    @relation(fields: [matchRequestId], references: [id])
+  challengingTeamId String
+  challengingTeam   Team            @relation(fields: [challengingTeamId], references: [id])
+  status            ChallengeStatus @default(PENDING)
+  createdAt         DateTime        @default(now())
 }
