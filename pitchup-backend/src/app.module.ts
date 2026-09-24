@@ -7,6 +7,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TeamModule } from './team/team.module';
 import { UserModule } from './user/user.module';
 import { MatchRequestModule } from './match-request/match-request.module';
+import { ChallengeModule } from './challenge/challenge.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { MatchRequestModule } from './match-request/match-request.module';
     TeamModule,
     UserModule,
     MatchRequestModule,
+    ChallengeModule,
   ],
   controllers: [AppController],
   providers: [AppService],
