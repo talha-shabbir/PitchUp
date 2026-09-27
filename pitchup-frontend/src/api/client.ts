@@ -1,4 +1,4 @@
-const API_URL = 'http://192.168.18.101:3000';
+import { API_URL } from '../config'
 
 export async function apiClient(endpoint: string, options: RequestInit = {}) {
   const response = await fetch(`${API_URL}${endpoint}`, {
