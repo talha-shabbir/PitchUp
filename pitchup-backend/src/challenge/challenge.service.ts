@@ -45,4 +45,83 @@ export class ChallengeService {
     },
   });
 }
+
+async accept(challengeId: string, userId: string) {
+  // 1. find the challenge, including its match request and that request's team
+  const challenge = await this.prisma.challenge.findUnique({
+    where: { id: challengeId },
+    include: { matchRequest: { include: { team: true } } },
+  });
+  if (!challenge) {
+    throw new NotFoundException('Challenge not found');
+  }
+
+  // 2. is the logged-in user captain of the team that OWNS the match request?
+  if (challenge.matchRequest.team.captainId !== userId) {
+    throw new ForbiddenException('You are not authorized to accept this challenge');
+  }
+
+  // 3. is this challenge still actually pending?
+  if (challenge.status !== 'PENDING') {
+    throw new ForbiddenException('This challenge has already been resolved');
+  }
+
+  // 4. defensive check — match request should still be open
+  if (challenge.matchRequest.status !== 'OPEN') {
+    throw new ForbiddenException('This match request is no longer open');
+  }
+
+  // 5. all checks passed — cascade in one transaction
+  const [, , , match] = await this.prisma.$transaction([
+    this.prisma.challenge.update({
+      where: { id: challengeId },
+      data: { status: 'ACCEPTED' },
+    }),
+    this.prisma.matchRequest.update({
+      where: { id: challenge.matchRequestId },
+      data: { status: 'CLOSED' },
+    }),
+    this.prisma.challenge.updateMany({
+      where: {
+        matchRequestId: challenge.matchRequestId,
+        id: { not: challengeId },
+        status: 'PENDING',
+      },
+      data: { status: 'REJECTED' },
+    }),
+    this.prisma.match.create({
+      data: {
+        matchRequestId: challenge.matchRequestId,
+        challengeId: challenge.id,
+        ground: challenge.matchRequest.ground,
+        matchDateTime: challenge.matchRequest.matchDateTime,
+        format: challenge.matchRequest.preferredFormat,
+      },
+    }),
+  ]);
+
+  return match;
+}
+
+async reject(challengeId: string, userId: string) {
+  const challenge = await this.prisma.challenge.findUnique({
+    where: { id: challengeId },
+    include: { matchRequest: { include: { team: true } } },
+  });
+  if (!challenge) {
+    throw new NotFoundException('Challenge not found');
+  }
+  if (challenge.matchRequest.team.captainId !== userId) {
+    throw new ForbiddenException('You are not authorized to reject this challenge');
+  }
+  if (challenge.status !== 'PENDING') {
+    throw new ForbiddenException('This challenge has already been resolved');
+  }
+
+  return this.prisma.challenge.update({
+    where: { id: challengeId },
+    data: { status: 'REJECTED' },
+  });
+}
+
 }
