@@ -45,6 +45,14 @@ enum ChallengeStatus {
   REJECTED
 }
 
+enum MatchStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id        String   @id @default(uuid())
   name      String
@@ -84,6 +92,8 @@ model MatchRequest {
   status          Status            @default(OPEN)
   createdAt       DateTime          @default(now())
   challenges      Challenge[]
+  match           Match?
+
 }
 
 model Challenge {
@@ -94,4 +104,19 @@ model Challenge {
   challengingTeam   Team            @relation(fields: [challengingTeamId], references: [id])
   status            ChallengeStatus @default(PENDING)
   createdAt         DateTime        @default(now())
+  match             Match?
+}
+
+
+model Match {
+  id             String       @id @default(uuid())
+  matchRequestId String       @unique
+  matchRequest   MatchRequest @relation(fields: [matchRequestId], references: [id])
+  challengeId    String       @unique
+  challenge      Challenge    @relation(fields: [challengeId], references: [id])
+  ground         String
+  matchDateTime  DateTime
+  format         PreferredFormat?
+  status         MatchStatus  @default(CONFIRMED)
+  createdAt      DateTime     @default(now())
 }
