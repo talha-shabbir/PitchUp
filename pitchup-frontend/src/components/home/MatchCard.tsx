@@ -11,8 +11,6 @@ export interface MatchRequestItem {
   format: string;
   skillLevel: string;
   dateTime: string;
-  overs: number;
-  pitchType: string;
   status: string;
 }
 
@@ -67,12 +65,6 @@ export const MatchCard: React.FC<MatchCardProps> = ({ item, onChallenge }) => {
         <View style={styles.tagPillsRow}>
           <View style={styles.infoPill}>
             <Text style={styles.infoPillText}>🎯 {item.skillLevel}</Text>
-          </View>
-          <View style={styles.infoPill}>
-            <Text style={styles.infoPillText}>⏱️ {item.overs} Overs</Text>
-          </View>
-          <View style={styles.infoPill}>
-            <Text style={styles.infoPillText}>🌱 {item.pitchType}</Text>
           </View>
         </View>
       </View>

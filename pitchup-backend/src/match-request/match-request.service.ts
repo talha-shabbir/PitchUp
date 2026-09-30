@@ -5,7 +5,7 @@ import { FilterMatchRequestDto } from './dto/filter-match-request.dto';
 
 @Injectable()
 export class MatchRequestService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   async create(teamId: string, dto: CreateMatchRequestDto, userId: string) {
     // 1. fetch the team
@@ -31,13 +31,22 @@ export class MatchRequestService {
   }
 
   async findAll(filters: FilterMatchRequestDto) {
-  return this.prisma.matchRequest.findMany({
-    where: {
-      status: 'OPEN',
-      ...(filters.city && { city: filters.city }),
-      ...(filters.preferredFormat && { preferredFormat: filters.preferredFormat }),
-      ...(filters.skillLevel && { skillLevel: filters.skillLevel }),
-    },
-  });
-}
+    return this.prisma.matchRequest.findMany({
+      where: {
+        status: 'OPEN',
+        ...(filters.city && { city: filters.city }),
+        ...(filters.preferredFormat && { preferredFormat: filters.preferredFormat }),
+        ...(filters.skillLevel && { skillLevel: filters.skillLevel }),
+      },
+      include: {
+        team: {
+          include: {
+            captain: {
+              select: { name: true },
+            },
+          },
+        },
+      },
+    });
+  }
 }

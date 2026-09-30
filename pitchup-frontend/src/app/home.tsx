@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,10 +8,11 @@ import {
   TextInput,
   Alert,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, radius, typography } from '../theme';
-import { PREFERRED_FORMATS } from '../constants/formats';
+import { getMatchRequests } from '../api/matchRequest';
 
 // Modular Components
 import { HomeHeader } from '../components/home/HomeHeader';
@@ -23,72 +24,58 @@ import { SquadView } from '../components/home/SquadView';
 import { ChallengesView } from '../components/home/ChallengesView';
 import { HostMatchModal } from '../components/home/HostMatchModal';
 
-const INITIAL_MATCH_REQUESTS: MatchRequestItem[] = [
-  {
-    id: 'mr-1',
-    teamName: 'Lahore Strikers CC',
-    captainName: 'Babar A.',
-    city: 'Lahore',
-    ground: 'Model Town Cricket Ground',
-    format: 'T20',
-    skillLevel: 'ADVANCED',
-    dateTime: 'Sun, Oct 5 • 3:30 PM',
-    overs: 20,
-    pitchType: 'Turf Pitch',
-    status: 'OPEN',
-  },
-  {
-    id: 'mr-2',
-    teamName: 'Karachi Blasters',
-    captainName: 'Shaheen K.',
-    city: 'Karachi',
-    ground: 'National Stadium Complex Ground B',
-    format: 'TAPE_BALL',
-    skillLevel: 'INTERMEDIATE',
-    dateTime: 'Sat, Oct 4 • 8:00 PM (Night)',
-    overs: 10,
-    pitchType: 'Concrete / Tape Ball',
-    status: 'OPEN',
-  },
-  {
-    id: 'mr-3',
-    teamName: 'Islamabad Wolves',
-    captainName: 'Shadab R.',
-    city: 'Islamabad',
-    ground: 'F-9 Park Cricket Arena',
-    format: 'T20',
-    skillLevel: 'PROFESSIONAL',
-    dateTime: 'Sun, Oct 12 • 9:00 AM',
-    overs: 20,
-    pitchType: 'Turf Pitch',
-    status: 'OPEN',
-  },
-  {
-    id: 'mr-4',
-    teamName: 'Rawalpindi Kings',
-    captainName: 'Haris R.',
-    city: 'Rawalpindi',
-    ground: 'Ayub Park Ground',
-    format: 'TAPE_BALL',
-    skillLevel: 'BEGINNER',
-    dateTime: 'Fri, Oct 10 • 4:00 PM',
-    overs: 12,
-    pitchType: 'Tape Ball Pitch',
-    status: 'OPEN',
-  },
-];
+const FORMAT_FILTERS = ['All', 'TAPE_BALL', 'T20', 'ODI'];
 
-const FORMAT_FILTERS = ['All', ...PREFERRED_FORMATS];
+function formatDateTime(isoString: string): string {
+  const date = new Date(isoString);
+  const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+  const monthDay = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${dayName}, ${monthDay} • ${time}`;
+}
+
+function mapToMatchRequestItem(raw: any): MatchRequestItem {
+  return {
+    id: raw.id,
+    teamName: raw.team.name,
+    captainName: raw.team.captain.name,
+    city: raw.city ?? raw.team.city ?? 'Unknown',
+    ground: raw.ground,
+    format: raw.preferredFormat ?? 'Any',
+    skillLevel: raw.skillLevel ?? 'Any',
+    dateTime: formatDateTime(raw.matchDateTime),
+    status: raw.status,
+  };
+}
 
 export default function Home() {
   const insets = useSafeAreaInsets();
   const [selectedFormat, setSelectedFormat] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [matchRequests, setMatchRequests] = useState<MatchRequestItem[]>(INITIAL_MATCH_REQUESTS);
+  const [matchRequests, setMatchRequests] = useState<MatchRequestItem[]>([]);
   const [activeTab, setActiveTab] = useState<HomeTab>('matches');
   const [showHostModal, setShowHostModal] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Challenge Action
+  const loadMatchRequests = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const raw = await getMatchRequests();
+      setMatchRequests(raw.map(mapToMatchRequestItem));
+    } catch (err: any) {
+      setError(err.message || 'Failed to load match requests');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMatchRequests();
+  }, [loadMatchRequests]);
+
+  // Challenge Action — still a placeholder, wired in Step 5
   const handleChallenge = (teamName: string) => {
     Alert.alert(
       'Send Challenge ⚔️',
@@ -105,23 +92,8 @@ export default function Home() {
     );
   };
 
-  // Host Match Submission
+  // Host Match Submission — still local-only, wired in Step 3
   const handleCreateMatch = (data: { ground: string; city: string; dateTime: string; format: string }) => {
-    const newRequest: MatchRequestItem = {
-      id: `mr-${Date.now()}`,
-      teamName: 'My Squad CC',
-      captainName: 'You (Captain)',
-      city: data.city,
-      ground: data.ground,
-      format: data.format,
-      skillLevel: 'INTERMEDIATE',
-      dateTime: data.dateTime,
-      overs: data.format === 'TAPE_BALL' ? 10 : 20,
-      pitchType: data.format === 'TAPE_BALL' ? 'Tape Ball' : 'Turf Pitch',
-      status: 'OPEN',
-    };
-
-    setMatchRequests([newRequest, ...matchRequests]);
     Alert.alert('Match Request Posted! 🏏', 'Captains in your city can now challenge your match.');
   };
 
@@ -139,28 +111,22 @@ export default function Home() {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
 
-      {/* Top Header */}
       <HomeHeader />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Hero Banner */}
         <CaptainHero onHostPress={() => setShowHostModal(true)} />
 
-        {/* Quick Stats Grid */}
-        <StatsGrid matchesCount={14} wonCount={10} winRate="71%" squadCount={11} />
+        <StatsGrid matchesCount={0} wonCount={0} winRate="0%" squadCount={0} />
 
-        {/* Tab Navigation */}
         <SegmentedTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
           matchesCount={matchRequests.length}
-          challengesCount={1}
+          challengesCount={0}
         />
 
-        {/* Open Matches Tab */}
         {activeTab === 'matches' && (
           <>
-            {/* Search Bar */}
             <View style={styles.searchContainer}>
               <Text style={styles.searchIcon}>🔍</Text>
               <TextInput
@@ -177,7 +143,6 @@ export default function Home() {
               )}
             </View>
 
-            {/* Filter Chips */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
               {FORMAT_FILTERS.map((fmt) => {
                 const isActive = selectedFormat === fmt;
@@ -192,28 +157,41 @@ export default function Home() {
                       {fmt === 'All'
                         ? 'All Formats'
                         : fmt === 'TAPE_BALL'
-                          ? '🏏 Tape Ball'
-                          : fmt === 'T20'
-                            ? '⚡ T20 Leather'
-                            : '🏆 ODI'}
+                        ? '🏏 Tape Ball'
+                        : fmt === 'T20'
+                        ? '⚡ T20 Leather'
+                        : '🏆 ODI'}
                     </Text>
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
 
-            {/* Header */}
             <View style={styles.feedHeader}>
               <Text style={styles.feedTitle}>Available Opponents</Text>
               <Text style={styles.feedCount}>{filteredRequests.length} Open Pitches</Text>
             </View>
 
-            {/* List */}
-            {filteredRequests.map((item) => (
+            {loading && (
+              <View style={styles.centeredState}>
+                <ActivityIndicator size="large" color={colors.primary} />
+              </View>
+            )}
+
+            {!loading && error && (
+              <View style={styles.centeredState}>
+                <Text style={styles.errorText}>{error}</Text>
+                <TouchableOpacity style={styles.retryBtn} onPress={loadMatchRequests}>
+                  <Text style={styles.retryBtnText}>Retry</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {!loading && !error && filteredRequests.map((item) => (
               <MatchCard key={item.id} item={item} onChallenge={handleChallenge} />
             ))}
 
-            {filteredRequests.length === 0 && (
+            {!loading && !error && filteredRequests.length === 0 && (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyIcon}>🏏</Text>
                 <Text style={styles.emptyTitle}>No Matches Found</Text>
@@ -228,23 +206,15 @@ export default function Home() {
           </>
         )}
 
-        {/* Squad Tab */}
-        {/* Empty placeholder for now */}
         {activeTab === 'team' && (
           <SquadView teamName="" division="" members={[]} />
         )}
 
-        {/* Challenges Tab */}
         {activeTab === 'challenges' && (
-          <ChallengesView
-            challenges={[]}  // placeholder until Step 6 wires real data
-            onAccept={(id) => { }}
-            onDecline={(id) => { }}
-          />
+          <ChallengesView challenges={[]} onAccept={() => {}} onDecline={() => {}} />
         )}
       </ScrollView>
 
-      {/* Host Match Modal Popup */}
       <HostMatchModal
         visible={showHostModal}
         onClose={() => setShowHostModal(false)}
@@ -330,6 +300,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
     fontWeight: '600',
+  },
+  centeredState: {
+    alignItems: 'center',
+    paddingVertical: spacing.xl,
+  },
+  errorText: {
+    fontSize: 14,
+    color: colors.error,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  retryBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  retryBtnText: {
+    color: '#FFF',
+    fontWeight: '700',
+    fontSize: 13,
   },
   emptyState: {
     alignItems: 'center',
