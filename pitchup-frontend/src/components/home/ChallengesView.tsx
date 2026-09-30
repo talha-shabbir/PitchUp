@@ -2,56 +2,77 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { colors, spacing, radius, shadow } from '../../theme';
 
+export interface ChallengeItem {
+  id: string;
+  challengingTeamName: string;
+  matchGround: string;
+  matchFormat: string;
+}
+
+interface ChallengeCardProps {
+  item: ChallengeItem;
+  onAccept: (id: string) => void;
+  onDecline: (id: string) => void;
+}
+
+const ChallengeCard: React.FC<ChallengeCardProps> = ({ item, onAccept, onDecline }) => {
+  return (
+    <View style={styles.incomingChallengeCard}>
+      <View style={styles.incomingHeader}>
+        <Text style={styles.incomingTeamName}>{item.challengingTeamName}</Text>
+        <View style={styles.pendingBadge}>
+          <Text style={styles.pendingBadgeText}>PENDING</Text>
+        </View>
+      </View>
+      <Text style={styles.incomingDetail}>
+        Challenged your match request at {item.matchGround} ({item.matchFormat}).
+      </Text>
+      <View style={styles.actionBtnRow}>
+        <TouchableOpacity
+          style={[styles.actionBtn, styles.acceptBtn]}
+          onPress={() => onAccept(item.id)}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.acceptBtnText}>Accept Match ✓</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.actionBtn, styles.declineBtn]}
+          onPress={() => onDecline(item.id)}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.declineBtnText}>Decline ✕</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+};
+
 interface ChallengesViewProps {
-  onAccept?: (teamName: string) => void;
-  onDecline?: (teamName: string) => void;
+  challenges: ChallengeItem[];
+  onAccept: (id: string) => void;
+  onDecline: (id: string) => void;
 }
 
 export const ChallengesView: React.FC<ChallengesViewProps> = ({
+  challenges,
   onAccept,
   onDecline,
 }) => {
-  const handleAccept = (team: string) => {
-    if (onAccept) onAccept(team);
-    else Alert.alert('Match Accepted! 🏏', `Match locked against ${team}. Ground is booked!`);
-  };
-
-  const handleDecline = (team: string) => {
-    if (onDecline) onDecline(team);
-    else Alert.alert('Challenge Declined', `Declined challenge from ${team}.`);
-  };
+  if (challenges.length === 0) {
+    return (
+      <View style={styles.challengesContainer}>
+        <Text style={styles.challengeSectionTitle}>Pending Incoming Challenges</Text>
+        <Text style={styles.emptyText}>No pending challenges right now.</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.challengesContainer}>
       <Text style={styles.challengeSectionTitle}>Pending Incoming Challenges</Text>
-      
-      <View style={styles.incomingChallengeCard}>
-        <View style={styles.incomingHeader}>
-          <Text style={styles.incomingTeamName}>Faisalabad Fighters</Text>
-          <View style={styles.pendingBadge}>
-            <Text style={styles.pendingBadgeText}>PENDING</Text>
-          </View>
-        </View>
-        <Text style={styles.incomingDetail}>
-          Challenged your match request at Model Town Ground (T20).
-        </Text>
-        <View style={styles.actionBtnRow}>
-          <TouchableOpacity
-            style={[styles.actionBtn, styles.acceptBtn]}
-            onPress={() => handleAccept('Faisalabad Fighters')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.acceptBtnText}>Accept Match ✓</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionBtn, styles.declineBtn]}
-            onPress={() => handleDecline('Faisalabad Fighters')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.declineBtnText}>Decline ✕</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      {challenges.map((item) => (
+        <ChallengeCard key={item.id} item={item} onAccept={onAccept} onDecline={onDecline} />
+      ))}
     </View>
   );
 };
@@ -64,6 +85,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     color: colors.textDark,
+  },
+  emptyText: {
+    fontSize: 13,
+    color: colors.textMuted,
   },
   incomingChallengeCard: {
     backgroundColor: colors.background,
@@ -85,13 +110,13 @@ const styles = StyleSheet.create({
     color: colors.textDark,
   },
   pendingBadge: {
-    backgroundColor: '#FFF8E1',
+    backgroundColor: colors.warningBg,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   pendingBadgeText: {
-    color: '#F57F17',
+    color: colors.warningText,
     fontSize: 10,
     fontWeight: '800',
   },
@@ -121,7 +146,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   declineBtn: {
-    backgroundColor: '#FFEBEE',
+    backgroundColor: colors.dangerBg,
   },
   declineBtnText: {
     color: colors.error,

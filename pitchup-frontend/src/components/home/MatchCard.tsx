@@ -42,7 +42,6 @@ export const MatchCard: React.FC<MatchCardProps> = ({ item, onChallenge }) => {
         >
           <Text
             style={[
-              styles.formatTagText,
               item.format === 'TAPE_BALL'
                 ? styles.formatTagTapeText
                 : styles.formatTagLeatherText,
@@ -138,10 +137,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   formatTagTape: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: colors.accentBg,
   },
   formatTagTapeText: {
-    color: '#E65100',
+    color: colors.accentText,
     fontSize: 11,
     fontWeight: '800',
   },
@@ -157,9 +156,9 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: spacing.xs,
     borderTopWidth: 1,
-    borderTopColor: '#F0F2F0',
+    borderTopColor: colors.divider,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F2F0',
+    borderBottomColor: colors.divider,
     marginBottom: spacing.xs + 4,
   },
   detailRow: {
@@ -185,7 +184,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   infoPill: {
-    backgroundColor: '#F3F5F4',
+    backgroundColor: colors.pillBg,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,

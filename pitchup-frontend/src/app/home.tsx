@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, radius, typography } from '../theme';
+import { PREFERRED_FORMATS } from '../constants/formats';
 
 // Modular Components
 import { HomeHeader } from '../components/home/HomeHeader';
@@ -77,7 +78,7 @@ const INITIAL_MATCH_REQUESTS: MatchRequestItem[] = [
   },
 ];
 
-const FORMAT_FILTERS = ['All', 'TAPE_BALL', 'T20', 'ODI'];
+const FORMAT_FILTERS = ['All', ...PREFERRED_FORMATS];
 
 export default function Home() {
   const insets = useSafeAreaInsets();
@@ -191,10 +192,10 @@ export default function Home() {
                       {fmt === 'All'
                         ? 'All Formats'
                         : fmt === 'TAPE_BALL'
-                        ? '🏏 Tape Ball'
-                        : fmt === 'T20'
-                        ? '⚡ T20 Leather'
-                        : '🏆 ODI'}
+                          ? '🏏 Tape Ball'
+                          : fmt === 'T20'
+                            ? '⚡ T20 Leather'
+                            : '🏆 ODI'}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -228,10 +229,19 @@ export default function Home() {
         )}
 
         {/* Squad Tab */}
-        {activeTab === 'team' && <SquadView />}
+        {/* Empty placeholder for now */}
+        {activeTab === 'team' && (
+          <SquadView teamName="" division="" members={[]} />
+        )}
 
         {/* Challenges Tab */}
-        {activeTab === 'challenges' && <ChallengesView />}
+        {activeTab === 'challenges' && (
+          <ChallengesView
+            challenges={[]}  // placeholder until Step 6 wires real data
+            onAccept={(id) => { }}
+            onDecline={(id) => { }}
+          />
+        )}
       </ScrollView>
 
       {/* Host Match Modal Popup */}
@@ -247,7 +257,7 @@ export default function Home() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F5F7F6',
+    backgroundColor: colors.screenBg,
   },
   scrollContent: {
     padding: spacing.sm,

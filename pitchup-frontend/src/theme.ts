@@ -11,6 +11,25 @@ export const colors = {
   surface: '#F8FAF8',
 
   error: '#C62828',
+
+  // warning (used for "pending" badges)
+  warningBg: '#FFF8E1',
+  warningText: '#F57F17',
+
+  // tape-ball tag (orange accent)
+  accentBg: '#FFF3E0',
+  accentText: '#E65100',
+
+  // danger background (decline buttons) — distinct from `error` text color you already have
+  dangerBg: '#FFEBEE',
+
+  // neutral surfaces
+  surfaceAlt: '#F8FAF8',   // you may already have this as `surface` — check before adding a duplicate
+  divider: '#F0F2F0',
+  pillBg: '#F3F5F4',
+  inputBg: '#FAFAFA',
+  tabTrackBg: '#EAEFEA',
+  screenBg: '#F5F7F6',
 };
 
 export const spacing = {

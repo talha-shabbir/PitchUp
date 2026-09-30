@@ -8,24 +8,16 @@ interface SquadMember {
   number: string;
 }
 
-const DEFAULT_SQUAD: SquadMember[] = [
-  { name: 'You (Captain)', role: 'All-Rounder', number: '#7' },
-  { name: 'Ahmed Raza', role: 'Fast Bowler', number: '#10' },
-  { name: 'Hamza Tariq', role: 'Opening Batsman', number: '#18' },
-  { name: 'Usman Ali', role: 'Wicket Keeper', number: '#99' },
-  { name: 'Bilal Khan', role: 'Spin Bowler', number: '#23' },
-];
-
 interface SquadViewProps {
-  teamName?: string;
-  division?: string;
-  members?: SquadMember[];
+  teamName: string;
+  division: string;
+  members: SquadMember[];
 }
 
 export const SquadView: React.FC<SquadViewProps> = ({
-  teamName = 'PitchUp Warriors CC',
-  division = 'Division 1 • Lahore City',
-  members = DEFAULT_SQUAD,
+  teamName,
+  division,
+  members,
 }) => {
   return (
     <View style={styles.squadContainer}>
@@ -95,7 +87,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: spacing.xs + 4,
-    backgroundColor: '#F8FAF8',
+    backgroundColor: colors.surfaceAlt,
     borderRadius: radius.default - 4,
   },
   memberAvatar: {

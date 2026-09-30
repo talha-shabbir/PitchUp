@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#FBE9E7',
+    backgroundColor: colors.dangerBg,
   },
   logoutText: {
     color: colors.error,

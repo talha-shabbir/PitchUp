@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { colors, spacing, radius } from '../../theme';
+import { PREFERRED_FORMATS } from '../../constants/formats';
 
 interface HostMatchModalProps {
   visible: boolean;
@@ -94,7 +95,7 @@ export const HostMatchModal: React.FC<HostMatchModalProps> = ({
 
           <Text style={styles.modalInputLabel}>Cricket Format</Text>
           <View style={styles.modalFormatRow}>
-            {['TAPE_BALL', 'T20', 'ODI'].map((fmt) => (
+            {PREFERRED_FORMATS.map((fmt) => (
               <TouchableOpacity
                 key={fmt}
                 style={[
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.default - 4,
     paddingHorizontal: spacing.sm,
     fontSize: 14,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: colors.inputBg,
     color: colors.textDark,
   },
   modalFormatRow: {

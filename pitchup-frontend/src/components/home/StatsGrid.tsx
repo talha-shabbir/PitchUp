@@ -3,17 +3,17 @@ import { View, Text, StyleSheet } from 'react-native';
 import { colors, spacing, radius } from '../../theme';
 
 interface StatsGridProps {
-  matchesCount?: number;
-  wonCount?: number;
-  winRate?: string;
-  squadCount?: number;
+  matchesCount: number;
+  wonCount: number;
+  winRate: string;
+  squadCount: number;
 }
 
 export const StatsGrid: React.FC<StatsGridProps> = ({
-  matchesCount = 14,
-  wonCount = 10,
-  winRate = '71%',
-  squadCount = 11,
+  matchesCount,
+  wonCount,
+  winRate,
+  squadCount,
 }) => {
   return (
     <View style={styles.statsRow}>

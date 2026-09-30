@@ -70,7 +70,7 @@ export const SegmentedTabs: React.FC<SegmentedTabsProps> = ({
 const styles = StyleSheet.create({
   segmentedTabs: {
     flexDirection: 'row',
-    backgroundColor: '#EAEFEA',
+    backgroundColor: colors.tabTrackBg,
     borderRadius: radius.default - 4,
     padding: 3,
     marginBottom: 12,
