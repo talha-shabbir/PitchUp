@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, radius, typography } from '../theme';
 import { getMatchRequests, createMatchRequest } from '../api/matchRequest';
 import { getMyTeam } from '@/api/team';
+import { sendChallenge } from '@/api/challenge';
 import { router } from 'expo-router';
 
 // Modular Components
@@ -41,6 +42,7 @@ function formatDateTime(isoString: string): string {
 function mapToMatchRequestItem(raw: any): MatchRequestItem {
   return {
     id: raw.id,
+    teamId: raw.teamId,
     teamName: raw.team.name,
     captainName: raw.team.captain.name,
     city: raw.city ?? raw.team.city ?? 'Unknown',
@@ -98,7 +100,11 @@ export default function Home() {
   );
 
   // Challenge Action — still a placeholder, wired in Step 5
-  const handleChallenge = (teamName: string) => {
+  const handleChallenge = (matchRequestId: string, teamName: string) => {
+    if (!myTeam) {
+      Alert.alert('No team', 'Create a team first.');
+      return;
+    }
     Alert.alert(
       'Send Challenge ⚔️',
       `Would you like to send an official match challenge to ${teamName}?`,
@@ -106,8 +112,13 @@ export default function Home() {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Send Challenge',
-          onPress: () => {
-            Alert.alert('Challenge Sent!', `Challenge delivered to ${teamName}'s captain.`);
+          onPress: async () => {
+            try {
+              await sendChallenge(matchRequestId, myTeam.id);
+              Alert.alert('Challenge Sent!', `Challenge delivered to ${teamName}'s captain.`);
+            } catch (err: any) {
+              Alert.alert('Error', err.message || 'Failed to send challenge');
+            }
           },
         },
       ]
@@ -241,9 +252,16 @@ export default function Home() {
               </View>
             )}
 
-            {!loading && !error && filteredRequests.map((item) => (
-              <MatchCard key={item.id} item={item} onChallenge={handleChallenge} />
-            ))}
+           {
+              filteredRequests.map((item) => (
+                <MatchCard
+                  key={item.id}
+                  item={item}
+                  isOwnTeam={myTeam?.id === item.teamId}
+                  onChallenge={() => handleChallenge(item.id, item.teamName)}
+                />
+              ))
+            }
 
             {!loading && !error && filteredRequests.length === 0 && (
               <View style={styles.emptyState}>

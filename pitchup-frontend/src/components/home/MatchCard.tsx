@@ -4,6 +4,7 @@ import { colors, spacing, radius, shadow } from '../../theme';
 
 export interface MatchRequestItem {
   id: string;
+  teamId: string;
   teamName: string;
   captainName: string;
   city: string;
@@ -17,9 +18,10 @@ export interface MatchRequestItem {
 interface MatchCardProps {
   item: MatchRequestItem;
   onChallenge: (teamName: string) => void;
+  isOwnTeam?: boolean;
 }
 
-export const MatchCard: React.FC<MatchCardProps> = ({ item, onChallenge }) => {
+export const MatchCard: React.FC<MatchCardProps> = ({ item, onChallenge, isOwnTeam }) => {
   return (
     <View style={styles.matchCard}>
       <View style={styles.cardTopRow}>
@@ -70,13 +72,15 @@ export const MatchCard: React.FC<MatchCardProps> = ({ item, onChallenge }) => {
       </View>
 
       {/* Action Button */}
-      <TouchableOpacity
-        style={styles.challengeButton}
-        onPress={() => onChallenge(item.teamName)}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.challengeButtonText}>Challenge This Team ⚔️</Text>
-      </TouchableOpacity>
+      {!isOwnTeam && (
+        <TouchableOpacity
+          style={styles.challengeButton}
+          onPress={() => onChallenge(item.teamName)}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.challengeButtonText}>Challenge This Team ⚔️</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
