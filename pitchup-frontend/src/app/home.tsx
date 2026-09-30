@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
+
 import {
   View,
   Text,
@@ -88,10 +90,12 @@ export default function Home() {
     }
   }, []);
 
-  useEffect(() => {
-    loadMatchRequests();
-    loadMyTeam();
-  }, [loadMatchRequests, loadMyTeam]);
+  useFocusEffect(
+    useCallback(() => {
+      loadMatchRequests();
+      loadMyTeam();
+    }, [loadMatchRequests, loadMyTeam])
+  );
 
   // Challenge Action — still a placeholder, wired in Step 5
   const handleChallenge = (teamName: string) => {
