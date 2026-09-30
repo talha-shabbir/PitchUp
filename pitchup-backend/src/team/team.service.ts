@@ -9,7 +9,7 @@ import { UpdateTeamDto } from './dto/update-team.dto';
 
 @Injectable()
 export class TeamService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   async create(createTeamDto: CreateTeamDto, captainId: string) {
     const team = await this.prisma.team.create({
@@ -49,5 +49,12 @@ export class TeamService {
     });
 
     return updatedTeam;
+  }
+
+  async findMine(userId: string) {
+    const team = await this.prisma.team.findFirst({
+      where: { captainId: userId },
+    });
+    return team; // null if they don't have one — that's fine, frontend checks for null
   }
 }

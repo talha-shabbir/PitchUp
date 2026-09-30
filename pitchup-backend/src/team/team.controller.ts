@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Patch,
+  Get,
   Body,
   UseGuards,
   Request,
@@ -14,7 +15,7 @@ import { UpdateTeamDto } from './dto/update-team.dto';
 
 @Controller('team')
 export class TeamController {
-  constructor(private teamService: TeamService) {}
+  constructor(private teamService: TeamService) { }
 
   @UseGuards(JwtAuthGuard)
   @Post()
@@ -30,5 +31,11 @@ export class TeamController {
     @Request() req,
   ) {
     return this.teamService.updateTeam(teamId, updateTeamDto, req.user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('mine')
+  findMine(@Request() req) {
+    return this.teamService.findMine(req.user.userId);
   }
 }
