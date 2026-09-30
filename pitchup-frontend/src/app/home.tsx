@@ -13,6 +13,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, radius, typography } from '../theme';
 import { getMatchRequests } from '../api/matchRequest';
+import { getMyTeam } from '@/api/team';
+import { router } from 'expo-router';
 
 // Modular Components
 import { HomeHeader } from '../components/home/HomeHeader';
@@ -58,6 +60,9 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [myTeam, setMyTeam] = useState<any>(null);
+  const [teamLoading, setTeamLoading] = useState(true);
+
   const loadMatchRequests = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -71,9 +76,22 @@ export default function Home() {
     }
   }, []);
 
+  const loadMyTeam = useCallback(async () => {
+    setTeamLoading(true);
+    try {
+      const team = await getMyTeam();
+      setMyTeam(team);
+    } catch (err) {
+      setMyTeam(null);
+    } finally {
+      setTeamLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadMatchRequests();
-  }, [loadMatchRequests]);
+    loadMyTeam();
+  }, [loadMatchRequests, loadMyTeam]);
 
   // Challenge Action — still a placeholder, wired in Step 5
   const handleChallenge = (teamName: string) => {
@@ -116,6 +134,18 @@ export default function Home() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <CaptainHero onHostPress={() => setShowHostModal(true)} />
 
+        {!teamLoading && !myTeam && (
+          <TouchableOpacity
+            style={styles.noTeamBanner}
+            onPress={() => router.push('/create-team')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.noTeamBannerText}>
+              Create your team to start hosting and challenging →
+            </Text>
+          </TouchableOpacity>
+        )}
+
         <StatsGrid matchesCount={0} wonCount={0} winRate="0%" squadCount={0} />
 
         <SegmentedTabs
@@ -157,10 +187,10 @@ export default function Home() {
                       {fmt === 'All'
                         ? 'All Formats'
                         : fmt === 'TAPE_BALL'
-                        ? '🏏 Tape Ball'
-                        : fmt === 'T20'
-                        ? '⚡ T20 Leather'
-                        : '🏆 ODI'}
+                          ? '🏏 Tape Ball'
+                          : fmt === 'T20'
+                            ? '⚡ T20 Leather'
+                            : '🏆 ODI'}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -211,7 +241,7 @@ export default function Home() {
         )}
 
         {activeTab === 'challenges' && (
-          <ChallengesView challenges={[]} onAccept={() => {}} onDecline={() => {}} />
+          <ChallengesView challenges={[]} onAccept={() => { }} onDecline={() => { }} />
         )}
       </ScrollView>
 
@@ -232,6 +262,20 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: spacing.sm,
     paddingBottom: spacing.xl,
+  },
+  noTeamBanner: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.default,
+    padding: spacing.sm,
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  noTeamBannerText: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+    fontSize: 13,
+    textAlign: 'center',
   },
   searchContainer: {
     flexDirection: 'row',
