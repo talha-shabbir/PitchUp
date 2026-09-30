@@ -7,9 +7,13 @@ import {
   TextInput,
   Modal,
   Alert,
+  Platform,
 } from 'react-native';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { colors, spacing, radius } from '../../theme';
 import { PREFERRED_FORMATS } from '../../constants/formats';
+import type { PreferredFormat } from '../../constants/formats';
+
 
 interface HostMatchModalProps {
   visible: boolean;
@@ -17,7 +21,7 @@ interface HostMatchModalProps {
   onSubmit: (matchData: {
     ground: string;
     city: string;
-    dateTime: string;
+    matchDateTime: string;
     format: string;
   }) => void;
 }
@@ -28,35 +32,32 @@ export const HostMatchModal: React.FC<HostMatchModalProps> = ({
   onSubmit,
 }) => {
   const [ground, setGround] = useState('');
-  const [city, setCity] = useState('Lahore');
-  const [dateTime, setDateTime] = useState('');
-  const [format, setFormat] = useState('T20');
+  const [city, setCity] = useState('');
+  const [dateTime, setDateTime] = useState(new Date());
+  const [showPicker, setShowPicker] = useState(false);
+  const [format, setFormat] = useState<PreferredFormat>(PREFERRED_FORMATS[0]);
 
   const handleSubmit = () => {
-    if (!ground.trim() || !dateTime.trim()) {
-      Alert.alert('Missing Details', 'Please fill in ground name and match date/time.');
+    if (!ground.trim()) {
+      Alert.alert('Missing Details', 'Please fill in the ground name.');
       return;
     }
 
     onSubmit({
       ground: ground.trim(),
       city: city.trim(),
-      dateTime: dateTime.trim(),
+      matchDateTime: dateTime.toISOString(),
       format,
     });
 
     setGround('');
-    setDateTime('');
+    setCity('');
+    setDateTime(new Date());
     onClose();
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={true}
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>
@@ -69,7 +70,7 @@ export const HostMatchModal: React.FC<HostMatchModalProps> = ({
           <Text style={styles.modalInputLabel}>Ground / Venue Name</Text>
           <TextInput
             style={styles.modalInput}
-            placeholder="e.g. Model Town Ground, Lahore"
+            placeholder="e.g. Model Town Ground"
             placeholderTextColor={colors.textMuted}
             value={ground}
             onChangeText={setGround}
@@ -85,23 +86,57 @@ export const HostMatchModal: React.FC<HostMatchModalProps> = ({
           />
 
           <Text style={styles.modalInputLabel}>Match Date & Time</Text>
-          <TextInput
+          <TouchableOpacity
             style={styles.modalInput}
-            placeholder="e.g. Sat, Oct 10 • 4:00 PM"
-            placeholderTextColor={colors.textMuted}
-            value={dateTime}
-            onChangeText={setDateTime}
-          />
+            onPress={() => {
+              if (Platform.OS === 'android') {
+                DateTimePickerAndroid.open({
+                  value: dateTime,
+                  mode: 'date',
+                  onChange: (event, selectedDate) => {
+                    if (event.type === 'set' && selectedDate) {
+                      const newDate = selectedDate;
+                      DateTimePickerAndroid.open({
+                        value: newDate,
+                        mode: 'time',
+                        onChange: (timeEvent, selectedTime) => {
+                          if (timeEvent.type === 'set' && selectedTime) {
+                            newDate.setHours(selectedTime.getHours());
+                            newDate.setMinutes(selectedTime.getMinutes());
+                            setDateTime(new Date(newDate));
+                          }
+                        },
+                      });
+                    }
+                  },
+                });
+              } else {
+                setShowPicker(true);
+              }
+            }}
+          >
+            <Text style={{ color: colors.textDark, paddingVertical: 12 }}>
+              {dateTime.toLocaleString()}
+            </Text>
+          </TouchableOpacity>
+          {Platform.OS === 'ios' && showPicker && (
+            <DateTimePicker
+              value={dateTime}
+              mode="datetime"
+              display="spinner"
+              onChange={(event, selectedDate) => {
+                setShowPicker(false);
+                if (selectedDate) setDateTime(selectedDate);
+              }}
+            />
+          )}
 
           <Text style={styles.modalInputLabel}>Cricket Format</Text>
           <View style={styles.modalFormatRow}>
             {PREFERRED_FORMATS.map((fmt) => (
               <TouchableOpacity
                 key={fmt}
-                style={[
-                  styles.modalFormatBtn,
-                  format === fmt && styles.modalFormatBtnActive,
-                ]}
+                style={[styles.modalFormatBtn, format === fmt && styles.modalFormatBtnActive]}
                 onPress={() => setFormat(fmt)}
               >
                 <Text
@@ -116,11 +151,7 @@ export const HostMatchModal: React.FC<HostMatchModalProps> = ({
             ))}
           </View>
 
-          <TouchableOpacity
-            style={styles.modalSubmitBtn}
-            onPress={handleSubmit}
-            activeOpacity={0.85}
-          >
+          <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleSubmit} activeOpacity={0.85}>
             <Text style={styles.modalSubmitBtnText}>Publish Match Request 🚀</Text>
           </TouchableOpacity>
         </View>
@@ -148,16 +179,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.textDark,
-  },
-  modalClose: {
-    fontSize: 20,
-    color: colors.textMuted,
-    padding: 4,
-  },
+  modalTitle: { fontSize: 20, fontWeight: '800', color: colors.textDark },
+  modalClose: { fontSize: 20, color: colors.textMuted, padding: 4 },
   modalInputLabel: {
     fontSize: 13,
     fontWeight: '700',
@@ -174,12 +197,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     backgroundColor: colors.inputBg,
     color: colors.textDark,
+    justifyContent: 'center',
   },
-  modalFormatRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    marginVertical: spacing.xs + 2,
-  },
+  modalFormatRow: { flexDirection: 'row', gap: spacing.xs, marginVertical: spacing.xs + 2 },
   modalFormatBtn: {
     flex: 1,
     paddingVertical: 10,
@@ -189,19 +209,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFF',
   },
-  modalFormatBtnActive: {
-    backgroundColor: colors.primaryLight,
-    borderColor: colors.primary,
-  },
-  modalFormatBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  modalFormatBtnTextActive: {
-    color: colors.primaryDark,
-    fontWeight: '800',
-  },
+  modalFormatBtnActive: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
+  modalFormatBtnText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
+  modalFormatBtnTextActive: { color: colors.primaryDark, fontWeight: '800' },
   modalSubmitBtn: {
     backgroundColor: colors.primary,
     height: 52,
@@ -210,9 +220,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing.md,
   },
-  modalSubmitBtnText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: '800',
-  },
+  modalSubmitBtnText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
 });

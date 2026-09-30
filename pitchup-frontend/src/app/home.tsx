@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, radius, typography } from '../theme';
-import { getMatchRequests } from '../api/matchRequest';
+import { getMatchRequests, createMatchRequest } from '../api/matchRequest';
 import { getMyTeam } from '@/api/team';
 import { router } from 'expo-router';
 
@@ -115,8 +115,28 @@ export default function Home() {
   };
 
   // Host Match Submission — still local-only, wired in Step 3
-  const handleCreateMatch = (data: { ground: string; city: string; dateTime: string; format: string }) => {
-    Alert.alert('Match Request Posted! 🏏', 'Captains in your city can now challenge your match.');
+  const handleCreateMatch = async (data: {
+    ground: string;
+    city: string;
+    matchDateTime: string;
+    format: string;
+  }) => {
+    if (!myTeam) {
+      Alert.alert('No team', 'Create a team first.');
+      return;
+    }
+    try {
+      await createMatchRequest(myTeam.id, {
+        ground: data.ground,
+        city: data.city || undefined,
+        matchDateTime: data.matchDateTime,
+        preferredFormat: data.format,
+      });
+      Alert.alert('Match Request Posted! 🏏', 'Captains can now challenge your match.');
+      loadMatchRequests(); // refresh feed to show the new one
+    } catch (err: any) {
+      Alert.alert('Error', err.message || 'Failed to post match request');
+    }
   };
 
   // Filter Match Requests
