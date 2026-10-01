@@ -16,7 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, radius, typography } from '../theme';
 import { getMatchRequests, createMatchRequest } from '../api/matchRequest';
 import { getMyTeam } from '@/api/team';
-import { sendChallenge } from '@/api/challenge';
+import { sendChallenge, getIncomingChallenges, acceptChallenge, rejectChallenge } from '@/api/challenge';
+import { ChallengeItem } from '../components/home/ChallengesView';
 import { router } from 'expo-router';
 
 // Modular Components
@@ -92,11 +93,32 @@ export default function Home() {
     }
   }, []);
 
+  const [challenges, setChallenges] = useState<ChallengeItem[]>([]);
+
+  function mapToChallengeItem(raw: any): ChallengeItem {
+    return {
+      id: raw.id,
+      challengingTeamName: raw.challengingTeam.name,
+      matchGround: raw.matchRequest.ground,
+      matchFormat: raw.matchRequest.preferredFormat ?? 'Any',
+    };
+  }
+
+  const loadChallenges = useCallback(async () => {
+    try {
+      const raw = await getIncomingChallenges();
+      setChallenges(raw.map(mapToChallengeItem));
+    } catch (err) {
+      setChallenges([]);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       loadMatchRequests();
       loadMyTeam();
-    }, [loadMatchRequests, loadMyTeam])
+      loadChallenges();
+    }, [loadMatchRequests, loadMyTeam, loadChallenges])
   );
 
   // Challenge Action — still a placeholder, wired in Step 5
@@ -123,6 +145,27 @@ export default function Home() {
         },
       ]
     );
+  };
+
+  const handleAcceptChallenge = async (id: string) => {
+    try {
+      await acceptChallenge(id);
+      Alert.alert('Match Confirmed! 🏏', 'The match is now locked in.');
+      loadChallenges();
+      loadMatchRequests();
+    } catch (err: any) {
+      Alert.alert('Error', err.message || 'Failed to accept challenge');
+    }
+  };
+
+  const handleDeclineChallenge = async (id: string) => {
+    try {
+      await rejectChallenge(id);
+      Alert.alert('Challenge Declined', 'The challenge has been declined.');
+      loadChallenges();
+    } catch (err: any) {
+      Alert.alert('Error', err.message || 'Failed to decline challenge');
+    }
   };
 
   // Host Match Submission — still local-only, wired in Step 3
@@ -187,7 +230,7 @@ export default function Home() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           matchesCount={matchRequests.length}
-          challengesCount={0}
+          challengesCount={challenges.length}
         />
 
         {activeTab === 'matches' && (
@@ -252,15 +295,14 @@ export default function Home() {
               </View>
             )}
 
-           {
-              filteredRequests.map((item) => (
-                <MatchCard
-                  key={item.id}
-                  item={item}
-                  isOwnTeam={myTeam?.id === item.teamId}
-                  onChallenge={() => handleChallenge(item.id, item.teamName)}
-                />
-              ))
+            {!loading && !error && filteredRequests.map((item) => (
+              <MatchCard
+                key={item.id}
+                item={item}
+                isOwnTeam={myTeam?.id === item.teamId}
+                onChallenge={() => handleChallenge(item.id, item.teamName)}
+              />
+            ))
             }
 
             {!loading && !error && filteredRequests.length === 0 && (
@@ -283,7 +325,11 @@ export default function Home() {
         )}
 
         {activeTab === 'challenges' && (
-          <ChallengesView challenges={[]} onAccept={() => { }} onDecline={() => { }} />
+          <ChallengesView
+            challenges={challenges}
+            onAccept={handleAcceptChallenge}
+            onDecline={handleDeclineChallenge}
+          />
         )}
       </ScrollView>
 
