@@ -15,6 +15,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, radius, typography } from '../theme';
 import { getMatchRequests, createMatchRequest } from '../api/matchRequest';
+import { getMyMatches, updateMatchStatus } from '../api/match';
+import type { MatchStatus } from '../api/match';
+import { STATUS_LABEL } from '../constants/matchStatus';
 import { getMyTeam } from '@/api/team';
 import { sendChallenge, getIncomingChallenges, acceptChallenge, rejectChallenge } from '@/api/challenge';
 import { ChallengeItem } from '../components/home/ChallengesView';
@@ -29,6 +32,7 @@ import { MatchCard, MatchRequestItem } from '../components/home/MatchCard';
 import { SquadView } from '../components/home/SquadView';
 import { ChallengesView } from '../components/home/ChallengesView';
 import { HostMatchModal } from '../components/home/HostMatchModal';
+import { MyMatchesView, MyMatchItem } from '../components/home/MyMatchesView';
 
 const FORMAT_FILTERS = ['All', 'TAPE_BALL', 'T20', 'ODI'];
 
@@ -55,6 +59,20 @@ function mapToMatchRequestItem(raw: any): MatchRequestItem {
   };
 }
 
+function mapToMyMatchItem(raw: any): MyMatchItem {
+  return {
+    id: raw.id,
+    homeTeamName: raw.matchRequest.team.name,
+    homeCaptainName: raw.matchRequest.team.captain.name,
+    challengingTeamName: raw.challenge.challengingTeam.name,
+    challengingCaptainName: raw.challenge.challengingTeam.captain.name,
+    ground: raw.ground,
+    dateTime: formatDateTime(raw.matchDateTime),
+    format: raw.format ?? 'Any',
+    status: raw.status as MatchStatus,
+  };
+}
+
 export default function Home() {
   const insets = useSafeAreaInsets();
   const [selectedFormat, setSelectedFormat] = useState('All');
@@ -64,6 +82,9 @@ export default function Home() {
   const [showHostModal, setShowHostModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [myMatches, setMyMatches] = useState<MyMatchItem[]>([]);
+  const [myMatchesLoading, setMyMatchesLoading] = useState(true);
+  const [myMatchesError, setMyMatchesError] = useState<string | null>(null);
 
   const [myTeam, setMyTeam] = useState<any>(null);
   const [teamLoading, setTeamLoading] = useState(true);
@@ -93,6 +114,19 @@ export default function Home() {
     }
   }, []);
 
+  const loadMyMatches = useCallback(async () => {
+    setMyMatchesLoading(true);
+    setMyMatchesError(null);
+    try {
+      const raw = await getMyMatches();
+      setMyMatches(raw.map(mapToMyMatchItem));
+    } catch (err: any) {
+      setMyMatchesError(err.message || 'Failed to load your matches');
+    } finally {
+      setMyMatchesLoading(false);
+    }
+  }, []);
+
   const [challenges, setChallenges] = useState<ChallengeItem[]>([]);
 
   function mapToChallengeItem(raw: any): ChallengeItem {
@@ -118,7 +152,8 @@ export default function Home() {
       loadMatchRequests();
       loadMyTeam();
       loadChallenges();
-    }, [loadMatchRequests, loadMyTeam, loadChallenges])
+      loadMyMatches();
+    }, [loadMatchRequests, loadMyTeam, loadChallenges, loadMyMatches])
   );
 
   // Challenge Action — still a placeholder, wired in Step 5
@@ -166,6 +201,23 @@ export default function Home() {
     } catch (err: any) {
       Alert.alert('Error', err.message || 'Failed to decline challenge');
     }
+  };
+
+  const handleMatchStatusUpdate = (id: string, status: MatchStatus) => {
+    Alert.alert('Update match', `Mark this match as ${STATUS_LABEL[status]}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Confirm',
+        onPress: async () => {
+          try {
+            await updateMatchStatus(id, status);
+            await loadMyMatches();
+          } catch (err: any) {
+            Alert.alert('Error', err.message || 'Failed to update match status');
+          }
+        },
+      },
+    ]);
   };
 
   // Host Match Submission — still local-only, wired in Step 3
@@ -224,12 +276,13 @@ export default function Home() {
           </TouchableOpacity>
         )}
 
-        <StatsGrid matchesCount={0} wonCount={0} winRate="0%" squadCount={0} />
+        <StatsGrid matchesCount={myMatches.length} wonCount={0} winRate="0%" squadCount={0} />
 
         <SegmentedTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
           matchesCount={matchRequests.length}
+          myMatchesCount={myMatches.length}
           challengesCount={challenges.length}
         />
 
@@ -322,6 +375,15 @@ export default function Home() {
 
         {activeTab === 'team' && (
           <SquadView teamName="" division="" members={[]} />
+        )}
+
+        {activeTab === 'my-matches' && (
+          <MyMatchesView
+            matches={myMatches}
+            loading={myMatchesLoading}
+            error={myMatchesError}
+            onStatusUpdate={handleMatchStatusUpdate}
+          />
         )}
 
         {activeTab === 'challenges' && (
