@@ -8,6 +8,7 @@ import { TeamModule } from './team/team.module';
 import { UserModule } from './user/user.module';
 import { MatchRequestModule } from './match-request/match-request.module';
 import { ChallengeModule } from './challenge/challenge.module';
+import { MatchModule } from './match/match.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ChallengeModule } from './challenge/challenge.module';
     UserModule,
     MatchRequestModule,
     ChallengeModule,
+    MatchModule,
   ],
   controllers: [AppController],
   providers: [AppService],
