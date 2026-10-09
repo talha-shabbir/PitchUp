@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { colors, radius, shadow } from '../../theme';
 
-export type HomeTab = 'matches' | 'my-matches' | 'team' | 'challenges';
+export type HomeTab = 'matches' | 'my-matches' | 'challenges';
 
 interface SegmentedTabsProps {
   activeTab: HomeTab;
@@ -51,21 +51,6 @@ export const SegmentedTabs: React.FC<SegmentedTabsProps> = ({
           My Matches
         </Text>
         <Text style={styles.countBadge}>{myMatchesCount}</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.segmentBtn, activeTab === 'team' && styles.segmentBtnActive]}
-        onPress={() => onTabChange('team')}
-        activeOpacity={0.7}
-      >
-        <Text
-          style={[
-            styles.segmentBtnText,
-            activeTab === 'team' && styles.segmentBtnTextActive,
-          ]}
-        >
-          My Squad
-        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity

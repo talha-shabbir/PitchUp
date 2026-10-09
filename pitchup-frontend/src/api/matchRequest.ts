@@ -1,7 +1,14 @@
 import { apiClient } from './client';
 
-export function getMatchRequests() {
-  return apiClient('/match-request');
+export function getMatchRequests(date?: Date | null) {
+  if (!date) return apiClient('/match-request');
+
+  const from = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const to = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+
+  return apiClient(
+    `/match-request?dateFrom=${encodeURIComponent(from.toISOString())}&dateTo=${encodeURIComponent(to.toISOString())}`,
+  );
 }
 
 export function createMatchRequest(

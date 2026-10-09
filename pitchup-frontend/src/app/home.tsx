@@ -29,10 +29,10 @@ import { CaptainHero } from '../components/home/CaptainHero';
 import { StatsGrid } from '../components/home/StatsGrid';
 import { SegmentedTabs, HomeTab } from '../components/home/SegmentedTabs';
 import { MatchCard, MatchRequestItem } from '../components/home/MatchCard';
-import { SquadView } from '../components/home/SquadView';
 import { ChallengesView } from '../components/home/ChallengesView';
 import { HostMatchModal } from '../components/home/HostMatchModal';
 import { MyMatchesView, MyMatchItem } from '../components/home/MyMatchesView';
+import { DateFilterChip } from '../components/home/DateFilterChip';
 
 const FORMAT_FILTERS = ['All', 'TAPE_BALL', 'T20', 'ODI'];
 
@@ -85,6 +85,7 @@ export default function Home() {
   const [myMatches, setMyMatches] = useState<MyMatchItem[]>([]);
   const [myMatchesLoading, setMyMatchesLoading] = useState(true);
   const [myMatchesError, setMyMatchesError] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   const [myTeam, setMyTeam] = useState<any>(null);
   const [teamLoading, setTeamLoading] = useState(true);
@@ -93,14 +94,14 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      const raw = await getMatchRequests();
+      const raw = await getMatchRequests(selectedDate);
       setMatchRequests(raw.map(mapToMatchRequestItem));
     } catch (err: any) {
       setError(err.message || 'Failed to load match requests');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedDate]);
 
   const loadMyTeam = useCallback(async () => {
     setTeamLoading(true);
@@ -328,6 +329,8 @@ export default function Home() {
               })}
             </ScrollView>
 
+            <DateFilterChip value={selectedDate} onChange={setSelectedDate} />
+
             <View style={styles.feedHeader}>
               <Text style={styles.feedTitle}>Available Opponents</Text>
               <Text style={styles.feedCount}>{filteredRequests.length} Open Pitches</Text>
@@ -371,10 +374,6 @@ export default function Home() {
               </View>
             )}
           </>
-        )}
-
-        {activeTab === 'team' && (
-          <SquadView teamName="" division="" members={[]} />
         )}
 
         {activeTab === 'my-matches' && (
