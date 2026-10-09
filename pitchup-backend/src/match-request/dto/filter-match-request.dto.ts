@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 import { PreferredFormat, SkillLevel } from '../../../generated/prisma/enums';
 
 export class FilterMatchRequestDto {
@@ -13,4 +13,12 @@ export class FilterMatchRequestDto {
   @IsOptional()
   @IsEnum(SkillLevel)
   skillLevel?: SkillLevel;
+
+  @IsOptional()
+  @IsDateString()
+  dateFrom?: string;
+
+  @IsOptional()
+  @IsDateString()
+  dateTo?: string;
 }
