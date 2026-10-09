@@ -17,7 +17,7 @@ import { colors, spacing, radius, typography } from '../theme';
 import { getMatchRequests, createMatchRequest } from '../api/matchRequest';
 import { getMyMatches, updateMatchStatus } from '../api/match';
 import type { MatchStatus } from '../api/match';
-import { STATUS_LABEL } from '../constants/matchStatus';
+import { STATUS_LABEL, isActiveStatus } from '../constants/matchStatus';
 import { getMyTeam } from '@/api/team';
 import { sendChallenge, getIncomingChallenges, acceptChallenge, rejectChallenge } from '@/api/challenge';
 import { ChallengeItem } from '../components/home/ChallengesView';
@@ -256,6 +256,9 @@ export default function Home() {
     return matchesFormat && matchesSearch;
   });
 
+  const playedCount = myMatches.filter((m) => m.status === 'COMPLETED').length;
+  const upcomingCount = myMatches.filter((m) => isActiveStatus(m.status)).length;
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
@@ -277,13 +280,16 @@ export default function Home() {
           </TouchableOpacity>
         )}
 
-        <StatsGrid matchesCount={myMatches.length} wonCount={0} winRate="0%" squadCount={0} />
-
+        <StatsGrid
+          playedCount={playedCount}
+          upcomingCount={upcomingCount}
+          challengesCount={challenges.length}
+        />
         <SegmentedTabs
           activeTab={activeTab}
           onTabChange={setActiveTab}
           matchesCount={matchRequests.length}
-          myMatchesCount={myMatches.length}
+          myMatchesCount={upcomingCount}
           challengesCount={challenges.length}
         />
 

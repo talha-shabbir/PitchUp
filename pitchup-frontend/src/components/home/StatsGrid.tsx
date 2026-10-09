@@ -3,35 +3,29 @@ import { View, Text, StyleSheet } from 'react-native';
 import { colors, spacing, radius } from '../../theme';
 
 interface StatsGridProps {
-  matchesCount: number;
-  wonCount: number;
-  winRate: string;
-  squadCount: number;
+  playedCount: number;
+  upcomingCount: number;
+  challengesCount: number;
 }
 
 export const StatsGrid: React.FC<StatsGridProps> = ({
-  matchesCount,
-  wonCount,
-  winRate,
-  squadCount,
+  playedCount,
+  upcomingCount,
+  challengesCount,
 }) => {
   return (
     <View style={styles.statsRow}>
       <View style={styles.statBox}>
-        <Text style={styles.statValue}>{matchesCount}</Text>
-        <Text style={styles.statLabel}>Matches</Text>
+        <Text style={styles.statValue}>{playedCount}</Text>
+        <Text style={styles.statLabel}>Played</Text>
       </View>
       <View style={styles.statBox}>
-        <Text style={[styles.statValue, { color: colors.primary }]}>{wonCount}</Text>
-        <Text style={styles.statLabel}>Won</Text>
+        <Text style={[styles.statValue, { color: colors.primary }]}>{upcomingCount}</Text>
+        <Text style={styles.statLabel}>Upcoming</Text>
       </View>
       <View style={styles.statBox}>
-        <Text style={styles.statValue}>{winRate}</Text>
-        <Text style={styles.statLabel}>Win Rate</Text>
-      </View>
-      <View style={styles.statBox}>
-        <Text style={styles.statValue}>{squadCount}</Text>
-        <Text style={styles.statLabel}>Squad</Text>
+        <Text style={styles.statValue}>{challengesCount}</Text>
+        <Text style={styles.statLabel}>Challenges</Text>
       </View>
     </View>
   );
