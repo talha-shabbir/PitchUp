@@ -3,20 +3,20 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.5rem;
-  border-top: 1px solid #e2e8f0;
-  background-color: #f8fafc;
+  border-top: 1px solid var(--color-border-subtle, #edf1ee);
+  background-color: #fafbfc;
   flex-wrap: wrap;
   gap: 1rem;
 }
 
 .pagination-info {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--color-text-muted, #718078);
 }
 
 .font-semibold {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text-main, #17211b);
 }
 
 .pagination-controls {
@@ -29,19 +29,19 @@
   padding: 0.45rem 0.875rem;
   font-size: 0.825rem;
   font-weight: 600;
-  border-radius: 8px;
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  border-radius: var(--radius-sm, 8px);
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #dde3df);
+  color: var(--color-text-secondary, #4a5850);
   cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: all var(--transition-fast, 0.15s ease);
+  box-shadow: 0 1px 2px rgba(23, 33, 27, 0.04);
 }
 
 .pagination-btn:hover:not(:disabled) {
-  background-color: #f1f5f9;
-  border-color: #94a3b8;
-  color: #0f172a;
+  background-color: var(--color-primary-light, #e8f5e9);
+  border-color: var(--color-turf-light, #c8e6c9);
+  color: var(--color-primary, #1b5e20);
 }
 
 .pagination-btn:disabled {
@@ -53,7 +53,7 @@
 .pagination-current {
   font-size: 0.825rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--color-text-muted, #718078);
   padding: 0 0.5rem;
 }
 

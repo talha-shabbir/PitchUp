@@ -11,26 +11,26 @@
 }
 
 .metric-box {
-  background-color: #ffffff;
+  background-color: var(--color-surface, #ffffff);
   padding: 1.5rem;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  border-radius: var(--radius-md, 12px);
+  border: 1px solid var(--color-border, #dde3df);
+  box-shadow: var(--shadow-card, 0 1px 3px rgba(23, 33, 27, 0.05));
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--transition-normal, 0.2s ease), box-shadow var(--transition-normal, 0.2s ease);
 }
 
 .metric-box:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-lg, 0 10px 15px -3px rgba(23, 33, 27, 0.08));
 }
 
 .metric-title {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--color-text-muted, #718078);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -38,16 +38,16 @@
 .metric-val {
   font-size: 1.85rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--color-text-main, #17211b);
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
-.text-green { color: #059669; }
-.text-orange { color: #ea580c; }
+.text-green { color: var(--color-primary, #1b5e20); }
+.text-orange { color: var(--color-tapeball, #e65100); }
 .text-purple { color: #7c3aed; }
-.text-teal { color: #0d9488; }
-.text-red { color: #dc2626; }
+.text-teal { color: #00897b; }
+.text-red { color: var(--color-danger, #c62828); }
 
 .analytics-charts-grid {
   display: flex;
@@ -56,10 +56,10 @@
 }
 
 .analytics-card {
-  background-color: #ffffff;
-  border-radius: 14px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  background-color: var(--color-surface, #ffffff);
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid var(--color-border, #dde3df);
+  box-shadow: var(--shadow-card, 0 1px 3px rgba(23, 33, 27, 0.05));
   padding: 1.75rem;
 }
 
@@ -67,7 +67,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
@@ -75,9 +75,35 @@
 .card-header h3 {
   font-size: 1.15rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--color-text-main, #17211b);
   margin: 0;
   letter-spacing: -0.02em;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-secondary, #4a5850);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+}
+
+.users-dot {
+  background-color: var(--color-primary, #1b5e20);
+}
+
+.teams-dot {
+  background-color: var(--color-tapeball, #e65100);
 }
 
 .velocity-chart {
@@ -88,7 +114,7 @@
   overflow-x: auto;
   padding-bottom: 2rem;
   position: relative;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-border-subtle, #edf1ee);
 }
 
 .velocity-bar-col {
@@ -117,11 +143,11 @@
 }
 
 .bar-user {
-  background-color: #0284c7;
+  background-color: var(--color-primary, #1b5e20);
 }
 
 .bar-team {
-  background-color: #10b981;
+  background-color: var(--color-tapeball, #e65100);
 }
 
 .velocity-date {
@@ -129,7 +155,7 @@
   bottom: 0;
   font-size: 0.65rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--color-text-muted, #718078);
   white-space: nowrap;
 }
 
@@ -158,24 +184,24 @@
 }
 
 .format-info strong {
-  color: #1e293b;
+  color: var(--color-text-main, #17211b);
 }
 
 .format-info span {
-  color: #64748b;
+  color: var(--color-text-muted, #718078);
   font-size: 0.8rem;
 }
 
 .format-progress-track {
   height: 8px;
-  background-color: #f1f5f9;
+  background-color: #eef2ef;
   border-radius: 9999px;
   overflow: hidden;
 }
 
 .format-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%);
+  background: linear-gradient(90deg, var(--color-primary, #1b5e20) 0%, var(--color-turf, #2e7d32) 100%);
   border-radius: 9999px;
   transition: width 0.3s ease;
 }
@@ -191,33 +217,33 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background-color: #f8fafc;
-  border: 1px solid #f1f5f9;
-  border-radius: 8px;
+  background-color: #fafbfc;
+  border: 1px solid var(--color-border-subtle, #edf1ee);
+  border-radius: var(--radius-sm, 8px);
   font-size: 0.875rem;
-  transition: all 0.15s ease;
+  transition: all var(--transition-fast, 0.15s ease);
 }
 
 .city-item:hover {
   background-color: #ffffff;
-  border-color: #e2e8f0;
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
+  border-color: var(--color-border, #dde3df);
+  box-shadow: 0 2px 4px rgba(23, 33, 27, 0.05);
 }
 
 .city-rank {
   font-weight: 800;
-  color: #0284c7;
+  color: var(--color-primary, #1b5e20);
   width: 32px;
 }
 
 .city-name {
   font-weight: 600;
-  color: #1e293b;
+  color: var(--color-text-main, #17211b);
   flex: 1;
 }
 
 .city-count {
-  color: #64748b;
+  color: var(--color-text-muted, #718078);
   font-weight: 600;
   font-size: 0.8rem;
 }

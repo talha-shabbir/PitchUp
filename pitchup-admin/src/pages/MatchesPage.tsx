@@ -274,7 +274,9 @@ export const MatchesPage: React.FC = () => {
                     background: '#f8fafc',
                   }}
                 >
-                  <div style={{ fontWeight: 600, color: '#0284c7' }}>HOST TEAM</div>
+                  <div style={{ fontWeight: 700, color: 'var(--color-primary, #1b5e20)', letterSpacing: '0.04em', fontSize: '0.75rem' }}>
+                    HOST TEAM
+                  </div>
                   <div style={{ fontSize: '1rem', fontWeight: 700 }}>
                     {selectedMatch.matchRequest?.team?.name}
                   </div>
@@ -291,7 +293,9 @@ export const MatchesPage: React.FC = () => {
                     background: '#f8fafc',
                   }}
                 >
-                  <div style={{ fontWeight: 600, color: '#10b981' }}>CHALLENGING TEAM</div>
+                  <div style={{ fontWeight: 700, color: 'var(--color-tapeball, #e65100)', letterSpacing: '0.04em', fontSize: '0.75rem' }}>
+                    CHALLENGING TEAM
+                  </div>
                   <div style={{ fontSize: '1rem', fontWeight: 700 }}>
                     {selectedMatch.challenge?.challengingTeam?.name}
                   </div>

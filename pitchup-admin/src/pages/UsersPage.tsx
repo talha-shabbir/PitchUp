@@ -184,7 +184,7 @@ export const UsersPage: React.FC = () => {
                       <td>
                         <div style={{ fontWeight: 600 }}>{u.name}</div>
                         <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                          {u.email} {u.isAdmin && <span style={{ color: '#0284c7' }}>(Admin)</span>}
+                          {u.email} {u.isAdmin && <span style={{ color: 'var(--color-primary, #1b5e20)', fontWeight: 700 }}>(Admin)</span>}
                         </div>
                       </td>
                       <td>{u.role ? u.role.replace('_', ' ') : '—'}</td>

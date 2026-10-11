@@ -88,7 +88,7 @@ export const AdminLayout: React.FC = () => {
   const currentItem = navItems.find((item) =>
     item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
   )
-  const pageTitle = currentItem ? currentItem.label : 'Admin Portal'
+  const pageTitle = currentItem ? currentItem.label : 'Administration'
 
   return (
     <div className="admin-shell">
@@ -101,22 +101,19 @@ export const AdminLayout: React.FC = () => {
         />
       )}
 
-      {/* Modern Sidebar */}
+      {/* Modern Cricket-Themed Sidebar */}
       <aside className={`admin-sidebar ${mobileMenuOpen ? 'open' : ''}`}>
         <div className="admin-brand">
-          <div className="brand-icon-wrapper" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            </svg>
+          <div className="brand-icon-badge" aria-hidden="true">
+            <span className="brand-logo-letter">P</span>
           </div>
           <div className="brand-text">
             <h2>PitchUp</h2>
-            <span className="brand-badge">ADMIN CONSOLE</span>
+            <span className="brand-subtitle">🏏 CRICKET ADMIN</span>
           </div>
         </div>
 
-        <div className="sidebar-section-label">NAVIGATION</div>
+        <div className="sidebar-section-label">PLATFORM NAVIGATION</div>
 
         <nav className="admin-nav" aria-label="Main Navigation">
           {navItems.map((item) => (
@@ -189,7 +186,7 @@ export const AdminLayout: React.FC = () => {
           <div className="topbar-right">
             <div className="topbar-status-pill">
               <span className="status-indicator-dot online" />
-              <span className="status-text">Backend Connected</span>
+              <span className="status-text">PostgreSQL Active</span>
             </div>
           </div>
         </header>
