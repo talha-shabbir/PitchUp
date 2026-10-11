@@ -108,13 +108,12 @@
 
 .velocity-chart {
   display: flex;
-  align-items: flex-end;
-  height: 160px;
-  gap: 0.35rem;
+  align-items: stretch;
+  height: 185px;
+  gap: 0.45rem;
   overflow-x: auto;
-  padding-bottom: 2rem;
+  padding: 0.5rem 0.25rem 0.25rem;
   position: relative;
-  border-bottom: 1px solid var(--color-border-subtle, #edf1ee);
 }
 
 .velocity-bar-col {
@@ -122,10 +121,25 @@
   flex-direction: column;
   align-items: center;
   flex: 1;
-  min-width: 22px;
-  height: 100%;
-  justify-content: flex-end;
+  min-width: 28px;
   position: relative;
+  border-radius: 6px;
+  padding: 0.25rem 2px;
+  transition: background-color var(--transition-fast, 0.15s ease);
+}
+
+.velocity-bar-col:hover {
+  background-color: rgba(27, 94, 32, 0.04);
+}
+
+.velocity-bars-wrap {
+  width: 100%;
+  height: 135px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 2px solid var(--color-border, #dde3df);
+  padding-bottom: 2px;
 }
 
 .velocity-bars {
@@ -134,12 +148,18 @@
   gap: 3px;
   width: 100%;
   justify-content: center;
+  height: 100%;
 }
 
 .velocity-bar {
-  width: 8px;
+  width: 10px;
   border-radius: 4px 4px 0 0;
-  transition: height 0.25s ease;
+  transition: height 0.25s ease, transform 0.15s ease;
+  cursor: pointer;
+}
+
+.velocity-bar:hover {
+  transform: translateY(-2px);
 }
 
 .bar-user {
@@ -151,12 +171,12 @@
 }
 
 .velocity-date {
-  position: absolute;
-  bottom: 0;
-  font-size: 0.65rem;
-  font-weight: 600;
+  margin-top: 0.5rem;
+  font-size: 0.675rem;
+  font-weight: 700;
   color: var(--color-text-muted, #718078);
   white-space: nowrap;
+  pointer-events: none;
 }
 
 .analytics-subgrid {

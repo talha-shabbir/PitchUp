@@ -40,9 +40,34 @@ const statCards = [
 ] as const
 
 function formatDate(date: string) {
+  const parts = date.split('-')
+  if (parts.length === 3) {
+    const year = parseInt(parts[0], 10)
+    const month = parseInt(parts[1], 10) - 1
+    const day = parseInt(parts[2], 10)
+    return new Date(year, month, day).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+    })
+  }
   return new Date(date).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
+  })
+}
+
+function formatWeekday(date: string) {
+  const parts = date.split('-')
+  if (parts.length === 3) {
+    const year = parseInt(parts[0], 10)
+    const month = parseInt(parts[1], 10) - 1
+    const day = parseInt(parts[2], 10)
+    return new Date(year, month, day).toLocaleDateString(undefined, {
+      weekday: 'short',
+    })
+  }
+  return new Date(date).toLocaleDateString(undefined, {
+    weekday: 'short',
   })
 }
 
@@ -182,31 +207,40 @@ export function DashboardPlaceholderPage() {
                   <span><i className="legend-dot requests-dot" /> Match requests</span>
                 </div>
 
-                <div className="activity-chart">
-                  {data.chart.map((day) => (
-                    <div className="chart-day" key={day.date}>
-                      <div className="chart-bars">
-                        {([
-                          ['users', day.users, 'users-bar'],
-                          ['teams', day.teams, 'teams-bar'],
-                          ['requests', day.matchRequests, 'requests-bar'],
-                        ] as const).map(([key, value, className]) => (
-                          <div
-                            className={`chart-bar ${className}`}
-                            key={key}
-                            title={`${key}: ${value}`}
-                            style={{
-                              height: `${Math.max(
-                                value > 0 ? 4 : 0,
-                                (value / maxChartValue) * 120,
-                              )}px`,
-                            }}
-                          />
-                        ))}
+                <div className="activity-chart-wrapper">
+                  <div className="activity-chart">
+                    {data.chart.map((day) => (
+                      <div className="chart-day" key={day.date}>
+                        <div className="chart-bars-wrap">
+                          <div className="chart-bars">
+                            {([
+                              ['Users', day.users, 'users-bar'],
+                              ['Teams', day.teams, 'teams-bar'],
+                              ['Match requests', day.matchRequests, 'requests-bar'],
+                            ] as const).map(([label, value, className]) => (
+                              <div
+                                className={`chart-bar ${className}`}
+                                key={label}
+                                title={`${label}: ${value}`}
+                                style={{
+                                  height: `${Math.max(
+                                    value > 0 ? 8 : 0,
+                                    (value / maxChartValue) * 140,
+                                  )}px`,
+                                }}
+                              >
+                                {value > 0 && <span className="chart-bar-badge">{value}</span>}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="chart-date">
+                          <span className="chart-date-text">{formatDate(day.date)}</span>
+                          <span className="chart-date-sub">{formatWeekday(day.date)}</span>
+                        </div>
                       </div>
-                      <span className="chart-date">{formatDate(day.date)}</span>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </>
             )}

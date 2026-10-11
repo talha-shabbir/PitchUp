@@ -106,27 +106,32 @@ export const AnalyticsPage: React.FC = () => {
           </div>
 
           <div className="velocity-chart">
-            {registrationTrend.map((t) => (
-              <div key={t.date} className="velocity-bar-col" title={`${t.date}: Users=${t.users}, Teams=${t.teams}`}>
-                <div className="velocity-bars">
-                  <div
-                    className="velocity-bar bar-user"
-                    style={{
-                      height: `${Math.max(t.users > 0 ? 3 : 0, (t.users / maxTrendVal) * 90)}px`,
-                    }}
-                  />
-                  <div
-                    className="velocity-bar bar-team"
-                    style={{
-                      height: `${Math.max(t.teams > 0 ? 3 : 0, (t.teams / maxTrendVal) * 90)}px`,
-                    }}
-                  />
+            {registrationTrend.map((t) => {
+              const parts = t.date.split('-').map(Number)
+              const safeDate = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(t.date)
+              const dateLabel = safeDate.toLocaleDateString(undefined, { day: 'numeric', month: 'numeric' })
+              return (
+                <div key={t.date} className="velocity-bar-col" title={`${t.date}: Users=${t.users}, Teams=${t.teams}`}>
+                  <div className="velocity-bars-wrap">
+                    <div className="velocity-bars">
+                      <div
+                        className="velocity-bar bar-user"
+                        style={{
+                          height: `${Math.max(t.users > 0 ? 4 : 0, (t.users / maxTrendVal) * 110)}px`,
+                        }}
+                      />
+                      <div
+                        className="velocity-bar bar-team"
+                        style={{
+                          height: `${Math.max(t.teams > 0 ? 4 : 0, (t.teams / maxTrendVal) * 110)}px`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <span className="velocity-date">{dateLabel}</span>
                 </div>
-                <span className="velocity-date">
-                  {new Date(t.date).toLocaleDateString(undefined, { day: 'numeric', month: 'numeric' })}
-                </span>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </section>
 
