@@ -42,6 +42,11 @@ export class TeamService {
       throw new ForbiddenException('You are not the captain of this team');
     }
 
+    // 3b. a suspended team cannot be edited
+    if (team.status === 'SUSPENDED') {
+      throw new ForbiddenException('This team has been suspended');
+    }
+
     // 4. all checks passed — do the update
     const updatedTeam = await this.prisma.team.update({
       where: { id: teamId },

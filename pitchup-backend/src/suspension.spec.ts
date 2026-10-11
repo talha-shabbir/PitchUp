@@ -1,0 +1,210 @@
+import { ForbiddenException } from '@nestjs/common';
+import { TeamService } from './team/team.service';
+import { MatchRequestService } from './match-request/match-request.service';
+import { ChallengeService } from './challenge/challenge.service';
+import { MatchService } from './match/match.service';
+
+/**
+ * Tests for the suspension rules added to existing services.
+ * The database is replaced by jest mocks, so these check OUR LOGIC,
+ * not PostgreSQL itself.
+ */
+
+describe('TeamService.updateTeam', () => {
+  const findUnique = jest.fn();
+  const update = jest.fn();
+  const service = new TeamService({ team: { findUnique, update } } as any);
+
+  beforeEach(() => { findUnique.mockReset(); update.mockReset(); });
+
+  it('blocks the captain of a SUSPENDED team', async () => {
+    findUnique.mockResolvedValue({ id: 't1', captainId: 'u1', status: 'SUSPENDED' });
+    await expect(service.updateTeam('t1', { city: 'Lahore' }, 'u1')).rejects.toThrow(
+      new ForbiddenException('This team has been suspended'),
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('still lets the captain of an ACTIVE team update it', async () => {
+    findUnique.mockResolvedValue({ id: 't1', captainId: 'u1', status: 'ACTIVE' });
+    update.mockResolvedValue({ id: 't1' });
+    await service.updateTeam('t1', { city: 'Lahore' }, 'u1');
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the original "not the captain" error first (no status leak)', async () => {
+    findUnique.mockResolvedValue({ id: 't1', captainId: 'someone-else', status: 'SUSPENDED' });
+    await expect(service.updateTeam('t1', {}, 'u1')).rejects.toThrow(
+      'You are not the captain of this team',
+    );
+  });
+});
+
+describe('MatchRequestService', () => {
+  const team = { findUnique: jest.fn() };
+  const matchRequest = { create: jest.fn(), findMany: jest.fn() };
+  const service = new MatchRequestService({ team, matchRequest } as any);
+  const dto = { matchDateTime: '2026-12-01T10:00:00Z', ground: 'G' } as any;
+
+  beforeEach(() => { jest.clearAllMocks(); });
+
+  it('blocks a SUSPENDED team from posting a match request', async () => {
+    team.findUnique.mockResolvedValue({ id: 't1', captainId: 'u1', status: 'SUSPENDED' });
+    await expect(service.create('t1', dto, 'u1')).rejects.toThrow(
+      'This team has been suspended',
+    );
+    expect(matchRequest.create).not.toHaveBeenCalled();
+  });
+
+  it('lets an ACTIVE team post a match request', async () => {
+    team.findUnique.mockResolvedValue({ id: 't1', captainId: 'u1', status: 'ACTIVE' });
+    matchRequest.create.mockResolvedValue({ id: 'r1' });
+    await service.create('t1', dto, 'u1');
+    expect(matchRequest.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides requests of suspended teams from the public board, keeping OPEN + filters', async () => {
+    matchRequest.findMany.mockResolvedValue([]);
+    await service.findAll({ city: 'Lahore' } as any);
+    const where = matchRequest.findMany.mock.calls[0][0].where;
+    expect(where.status).toBe('OPEN');
+    expect(where.team).toEqual({ status: 'ACTIVE' });
+    expect(where.city).toBe('Lahore');
+  });
+
+  it("still has the teammate's findMine() method", () => {
+    expect(typeof service.findMine).toBe('function');
+  });
+});
+
+describe('ChallengeService', () => {
+  const db: any = {
+    matchRequest: { findUnique: jest.fn() },
+    team: { findUnique: jest.fn() },
+    challenge: {
+      create: jest.fn(), findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn(),
+    },
+    match: { create: jest.fn() },
+    $transaction: jest.fn(),
+  };
+  db.matchRequest.update = jest.fn();
+  const service = new ChallengeService(db);
+
+  beforeEach(() => { jest.clearAllMocks(); });
+
+  const openRequest = (hostStatus: string) => ({
+    id: 'r1', status: 'OPEN', teamId: 'host', team: { status: hostStatus },
+  });
+  const challenger = (status: string) => ({ id: 'ch', captainId: 'u2', status });
+
+  describe('create', () => {
+    it('blocks a SUSPENDED challenging team', async () => {
+      db.matchRequest.findUnique.mockResolvedValue(openRequest('ACTIVE'));
+      db.team.findUnique.mockResolvedValue(challenger('SUSPENDED'));
+      await expect(service.create('r1', 'ch', 'u2')).rejects.toThrow('Your team has been suspended');
+      expect(db.challenge.create).not.toHaveBeenCalled();
+    });
+
+    it('blocks challenging a request owned by a SUSPENDED team', async () => {
+      db.matchRequest.findUnique.mockResolvedValue(openRequest('SUSPENDED'));
+      db.team.findUnique.mockResolvedValue(challenger('ACTIVE'));
+      await expect(service.create('r1', 'ch', 'u2')).rejects.toThrow('no longer available');
+      expect(db.challenge.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a challenge between two ACTIVE teams', async () => {
+      db.matchRequest.findUnique.mockResolvedValue(openRequest('ACTIVE'));
+      db.team.findUnique.mockResolvedValue(challenger('ACTIVE'));
+      db.challenge.create.mockResolvedValue({ id: 'c1' });
+      await service.create('r1', 'ch', 'u2');
+      expect(db.challenge.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('accept', () => {
+    const challengeRow = (hostStatus: string, challengerStatus: string) => ({
+      id: 'c1', matchRequestId: 'r1', status: 'PENDING',
+      matchRequest: {
+        status: 'OPEN', ground: 'G', matchDateTime: new Date(), preferredFormat: null,
+        team: { captainId: 'u1', status: hostStatus },
+      },
+      challengingTeam: { status: challengerStatus },
+    });
+
+    it('blocks accepting when the HOST team is suspended', async () => {
+      db.challenge.findUnique.mockResolvedValue(challengeRow('SUSPENDED', 'ACTIVE'));
+      await expect(service.accept('c1', 'u1')).rejects.toThrow('Your team has been suspended');
+      expect(db.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('blocks accepting when the CHALLENGING team is suspended', async () => {
+      db.challenge.findUnique.mockResolvedValue(challengeRow('ACTIVE', 'SUSPENDED'));
+      await expect(service.accept('c1', 'u1')).rejects.toThrow('challenging team has been suspended');
+      expect(db.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('creates the match when both teams are ACTIVE', async () => {
+      db.challenge.findUnique.mockResolvedValue(challengeRow('ACTIVE', 'ACTIVE'));
+      db.$transaction.mockResolvedValue([{}, {}, {}, { id: 'm1' }]);
+      await expect(service.accept('c1', 'u1')).resolves.toEqual({ id: 'm1' });
+      expect(db.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not check team status before authorisation (non-captain still gets the old error)', async () => {
+      db.challenge.findUnique.mockResolvedValue({
+        ...challengeRow('SUSPENDED', 'SUSPENDED'),
+        matchRequest: { ...challengeRow('SUSPENDED', 'SUSPENDED').matchRequest, team: { captainId: 'other', status: 'SUSPENDED' } },
+      });
+      await expect(service.accept('c1', 'u1')).rejects.toThrow('not authorized to accept');
+    });
+  });
+});
+
+describe('MatchService.updateStatus', () => {
+  const findUnique = jest.fn();
+  const update = jest.fn();
+  const service = new MatchService({ match: { findUnique, update } } as any);
+
+  beforeEach(() => { jest.clearAllMocks(); update.mockResolvedValue({ id: 'm1' }); });
+
+  const matchRow = (hostStatus: string, challengerStatus: string, status = 'CONFIRMED') => ({
+    id: 'm1', status,
+    matchRequest: { team: { captainId: 'host-captain', status: hostStatus } },
+    challenge: { challengingTeam: { captainId: 'chal-captain', status: challengerStatus } },
+  });
+
+  it('blocks a captain whose own team is SUSPENDED', async () => {
+    findUnique.mockResolvedValue(matchRow('SUSPENDED', 'ACTIVE'));
+    await expect(service.updateStatus('m1', 'host-captain', 'CANCELLED' as any)).rejects.toThrow(
+      'Your team has been suspended',
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('lets the ACTIVE team cancel when the OTHER team is suspended', async () => {
+    findUnique.mockResolvedValue(matchRow('ACTIVE', 'SUSPENDED'));
+    await service.updateStatus('m1', 'host-captain', 'CANCELLED' as any);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('does NOT let the ACTIVE team start the match when the other team is suspended', async () => {
+    findUnique.mockResolvedValue(matchRow('ACTIVE', 'SUSPENDED'));
+    await expect(service.updateStatus('m1', 'host-captain', 'IN_PROGRESS' as any)).rejects.toThrow(
+      'only cancel',
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('keeps the existing behaviour when both teams are ACTIVE', async () => {
+    findUnique.mockResolvedValue(matchRow('ACTIVE', 'ACTIVE'));
+    await service.updateStatus('m1', 'chal-captain', 'IN_PROGRESS' as any);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('still enforces the existing transition rules', async () => {
+    findUnique.mockResolvedValue(matchRow('ACTIVE', 'ACTIVE', 'COMPLETED'));
+    await expect(service.updateStatus('m1', 'host-captain', 'CANCELLED' as any)).rejects.toThrow(
+      'Cannot change status',
+    );
+  });
+});

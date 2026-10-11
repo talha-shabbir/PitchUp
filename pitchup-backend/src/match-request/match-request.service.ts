@@ -20,6 +20,10 @@ export class MatchRequestService {
     if (team.captainId !== userId) {
       throw new ForbiddenException('Only the team captain can create a match request');
     }
+    // 3b. a suspended team cannot post match requests
+    if (team.status === 'SUSPENDED') {
+      throw new ForbiddenException('This team has been suspended');
+    }
     // 4. otherwise create the MatchRequest
     const matchRequest = await this.prisma.matchRequest.create({
       data: {
@@ -34,6 +38,8 @@ export class MatchRequestService {
     return this.prisma.matchRequest.findMany({
       where: {
         status: 'OPEN',
+        // requests from suspended teams are hidden from the public board
+        team: { status: 'ACTIVE' },
         ...(filters.city && { city: filters.city }),
         ...(filters.preferredFormat && { preferredFormat: filters.preferredFormat }),
         ...(filters.skillLevel && { skillLevel: filters.skillLevel }),
@@ -53,6 +59,23 @@ export class MatchRequestService {
           },
         },
       },
+    });
+  }
+
+  async findMine(userId: string) {
+    return this.prisma.matchRequest.findMany({
+      where: {
+        status: 'OPEN',
+        team: { captainId: userId },
+      },
+      include: {
+        team: {
+          include: {
+            captain: { select: { name: true } },
+          },
+        },
+      },
+      orderBy: { matchDateTime: 'asc' },
     });
   }
 }

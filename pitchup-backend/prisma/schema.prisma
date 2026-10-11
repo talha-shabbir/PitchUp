@@ -53,6 +53,11 @@ enum MatchStatus {
   CANCELLED
 }
 
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
 model User {
   id        String   @id @default(uuid())
   name      String
@@ -60,6 +65,8 @@ model User {
   password  String
   createdAt DateTime @default(now())
   teamsAsCaptain Team[] 
+  isAdmin   Boolean       @default(false)
+  status    AccountStatus @default(ACTIVE)
   role      Role?
   skillLevel  SkillLevel?
   preferredFormat   PreferredFormat?
@@ -72,6 +79,7 @@ model Team {
   captainId  String
   captain    User     @relation(fields: [captainId], references: [id])
   createdAt  DateTime @default(now())
+  status     AccountStatus @default(ACTIVE)
   homeGround String?
   city       String?
   skillLevel  SkillLevel?

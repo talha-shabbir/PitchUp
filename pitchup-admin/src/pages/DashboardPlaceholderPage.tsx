@@ -56,7 +56,7 @@ function formatDateTime(date: string) {
 }
 
 export function DashboardPlaceholderPage() {
-  const { admin, logout } = useAuth()
+  const { admin } = useAuth()
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -111,10 +111,6 @@ export function DashboardPlaceholderPage() {
             Welcome back, {admin?.name ?? 'Admin'}. Here is your platform overview.
           </p>
         </div>
-
-        <button className="dashboard-logout" type="button" onClick={logout}>
-          Log out
-        </button>
       </header>
 
       {loading && (

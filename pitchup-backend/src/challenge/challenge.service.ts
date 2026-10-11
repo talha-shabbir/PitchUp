@@ -9,6 +9,7 @@ export class ChallengeService {
     // 1. does the match request exist?
     const matchRequest = await this.prisma.matchRequest.findUnique({
       where: { id: matchRequestId },
+      include: { team: { select: { status: true } } },
     });
     if (!matchRequest) {
       throw new NotFoundException('Match request not found');
@@ -37,6 +38,14 @@ export class ChallengeService {
       throw new ForbiddenException('You cannot challenge your own match request');
     }
 
+    // 5. suspended teams can neither challenge nor be challenged
+    if (challengingTeam.status === 'SUSPENDED') {
+      throw new ForbiddenException('Your team has been suspended');
+    }
+    if (matchRequest.team.status === 'SUSPENDED') {
+      throw new ForbiddenException('This match request is no longer available');
+    }
+
     // all checks passed — create the challenge
     return this.prisma.challenge.create({
       data: {
@@ -50,7 +59,10 @@ export class ChallengeService {
     // 1. find the challenge, including its match request and that request's team
     const challenge = await this.prisma.challenge.findUnique({
       where: { id: challengeId },
-      include: { matchRequest: { include: { team: true } } },
+      include: {
+        matchRequest: { include: { team: true } },
+        challengingTeam: { select: { status: true } },
+      },
     });
     if (!challenge) {
       throw new NotFoundException('Challenge not found');
@@ -59,6 +71,14 @@ export class ChallengeService {
     // 2. is the logged-in user captain of the team that OWNS the match request?
     if (challenge.matchRequest.team.captainId !== userId) {
       throw new ForbiddenException('You are not authorized to accept this challenge');
+    }
+
+    // 2b. a match cannot be created when either team is suspended
+    if (challenge.matchRequest.team.status === 'SUSPENDED') {
+      throw new ForbiddenException('Your team has been suspended');
+    }
+    if (challenge.challengingTeam.status === 'SUSPENDED') {
+      throw new ForbiddenException('The challenging team has been suspended');
     }
 
     // 3. is this challenge still actually pending?

@@ -1,5 +1,6 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { ChallengeController } from './challenge.controller';
+import { ChallengeService } from './challenge.service';
 
 describe('ChallengeController', () => {
   let controller: ChallengeController;
@@ -7,6 +8,7 @@ describe('ChallengeController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ChallengeController],
+      providers: [{ provide: ChallengeService, useValue: {} }],
     }).compile();
 
     controller = module.get<ChallengeController>(ChallengeController);

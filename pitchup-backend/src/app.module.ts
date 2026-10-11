@@ -9,6 +9,7 @@ import { UserModule } from './user/user.module';
 import { MatchRequestModule } from './match-request/match-request.module';
 import { ChallengeModule } from './challenge/challenge.module';
 import { MatchModule } from './match/match.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { MatchModule } from './match/match.module';
     MatchRequestModule,
     ChallengeModule,
     MatchModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

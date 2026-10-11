@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   UnauthorizedException,
   Injectable,
 } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
+import { AccountStatus } from '../../generated/prisma/enums';
 
 @Injectable()
 export class AuthService {
@@ -55,6 +57,14 @@ export class AuthService {
 
     if (!passwordMatches) {
       throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // Checked only AFTER the password is correct, so strangers cannot use
+    // this message to find out which emails belong to suspended accounts.
+    if (user.status === AccountStatus.SUSPENDED) {
+      throw new ForbiddenException(
+        'This account has been suspended. Please contact support.',
+      );
     }
 
     const payload = { sub: user.id, email: user.email };

@@ -1,0 +1,188 @@
+.analytics-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.analytics-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.metric-box {
+  background-color: #ffffff;
+  padding: 1.25rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.metric-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.05em;
+}
+
+.metric-val {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.text-green { color: #10b981; }
+.text-orange { color: #f97316; }
+.text-purple { color: #8b5cf6; }
+.text-teal { color: #0d9488; }
+.text-red { color: #ef4444; }
+
+.analytics-charts-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.analytics-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 1.5rem;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.card-header h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.velocity-chart {
+  display: flex;
+  align-items: flex-end;
+  height: 140px;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding-bottom: 1.75rem;
+  position: relative;
+}
+
+.velocity-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  min-width: 22px;
+  height: 100%;
+  justify-content: flex-end;
+  position: relative;
+}
+
+.velocity-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+  justify-content: center;
+}
+
+.velocity-bar {
+  width: 7px;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.2s ease;
+}
+
+.bar-user {
+  background-color: #0284c7;
+}
+
+.bar-team {
+  background-color: #10b981;
+}
+
+.velocity-date {
+  position: absolute;
+  bottom: 0;
+  font-size: 0.65rem;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.analytics-subgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+}
+
+.format-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.format-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.format-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+
+.format-progress-track {
+  height: 8px;
+  background-color: #f1f5f9;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.format-progress-bar {
+  height: 100%;
+  background-color: #0284c7;
+  border-radius: 9999px;
+}
+
+.cities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.city-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background-color: #f8fafc;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.city-rank {
+  font-weight: 700;
+  color: #0284c7;
+  width: 30px;
+}
+
+.city-name {
+  font-weight: 600;
+  color: #1e293b;
+  flex: 1;
+}
+
+.city-count {
+  color: #64748b;
+  font-weight: 500;
+}

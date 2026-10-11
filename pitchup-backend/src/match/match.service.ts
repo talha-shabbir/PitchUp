@@ -50,8 +50,8 @@ export class MatchService {
     const match = await this.prisma.match.findUnique({
       where: { id },
       include: {
-        matchRequest: { include: { team: { select: { captainId: true } } } },
-        challenge: { include: { challengingTeam: { select: { captainId: true } } } },
+        matchRequest: { include: { team: { select: { captainId: true, status: true } } } },
+        challenge: { include: { challengingTeam: { select: { captainId: true, status: true } } } },
       },
     });
 
@@ -61,6 +61,25 @@ export class MatchService {
     const isChallengerCaptain = match.challenge.challengingTeam.captainId === userId;
     if (!isHostCaptain && !isChallengerCaptain) {
       throw new ForbiddenException('You are not part of this match');
+    }
+
+    // Suspension rules:
+    //  - a captain whose own team is suspended cannot change the match;
+    //  - if only the OTHER team is suspended, the active team may still
+    //    cancel (so it is not stuck with a dead match) but nothing else.
+    const hostSuspended = match.matchRequest.team.status === 'SUSPENDED';
+    const challengerSuspended =
+      match.challenge.challengingTeam.status === 'SUSPENDED';
+    const actingTeamSuspended =
+      (isHostCaptain && hostSuspended) ||
+      (isChallengerCaptain && challengerSuspended);
+    if (actingTeamSuspended) {
+      throw new ForbiddenException('Your team has been suspended');
+    }
+    if ((hostSuspended || challengerSuspended) && newStatus !== 'CANCELLED') {
+      throw new ForbiddenException(
+        'The other team has been suspended; you can only cancel this match',
+      );
     }
 
     if (!ALLOWED_TRANSITIONS[match.status].includes(newStatus)) {
