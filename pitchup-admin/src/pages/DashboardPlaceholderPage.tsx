@@ -219,17 +219,18 @@ export function DashboardPlaceholderPage() {
                               ['Match requests', day.matchRequests, 'requests-bar'],
                             ] as const).map(([label, value, className]) => (
                               <div
-                                className={`chart-bar ${className}`}
+                                className={`chart-bar ${className} ${value === 0 ? 'chart-bar-zero' : ''}`}
                                 key={label}
                                 title={`${label}: ${value}`}
                                 style={{
-                                  height: `${Math.max(
-                                    value > 0 ? 8 : 0,
-                                    (value / maxChartValue) * 140,
-                                  )}px`,
+                                  height: `${
+                                    value > 0
+                                      ? Math.max(10, (value / maxChartValue) * 140)
+                                      : 4
+                                  }px`,
                                 }}
                               >
-                                {value > 0 && <span className="chart-bar-badge">{value}</span>}
+                                <span className="chart-bar-badge">{value}</span>
                               </div>
                             ))}
                           </div>

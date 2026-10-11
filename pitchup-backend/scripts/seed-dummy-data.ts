@@ -150,21 +150,21 @@ async function main() {
     daysAgoCreated: number;
   }> = [
     { name: 'Islamabad Strikers XI', captainEmail: 'babar.azam@pitchup.pk', city: 'Islamabad', homeGround: 'F-9 Park Cricket Ground', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 26 },
-    { name: 'Margalla Kings', captainEmail: 'shadab.khan@pitchup.pk', city: 'Islamabad', homeGround: 'Diamond Cricket Ground', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.ACTIVE, daysAgoCreated: 24 },
-    { name: 'Capital Challengers', captainEmail: 'faheem.ashraf@pitchup.pk', city: 'Islamabad', homeGround: 'Shalimar Cricket Ground', skillLevel: SkillLevel.INTERMEDIATE, preferredFormat: PreferredFormat.ODI, status: AccountStatus.ACTIVE, daysAgoCreated: 21 },
-    { name: 'Rawalpindi Express Club', captainEmail: 'shoaib.akhtar@pitchup.pk', city: 'Rawalpindi', homeGround: 'Pindi Cricket Stadium Outer', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 25 },
-    { name: 'Chaklala Hawks', captainEmail: 'haider.ali@pitchup.pk', city: 'Rawalpindi', homeGround: 'Chaklala Scheme 3 Ground', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.ACTIVE, daysAgoCreated: 23 },
-    { name: 'Pindi Tape-Ball Stars', captainEmail: 'taimoor.mirza@pitchup.pk', city: 'Rawalpindi', homeGround: 'Commercial Market Ground', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.ACTIVE, daysAgoCreated: 18 },
-    { name: 'Lahore Qalandars Academy', captainEmail: 'shaheen.afridi@pitchup.pk', city: 'Lahore', homeGround: 'Model Town Cricket Club', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 28 },
-    { name: 'Gaddafi Tigers', captainEmail: 'fakhar.zaman@pitchup.pk', city: 'Lahore', homeGround: 'LCCA Ground Lahore', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.ODI, status: AccountStatus.ACTIVE, daysAgoCreated: 22 },
-    { name: 'DHA Lahore Royals', captainEmail: 'abdullah.shafique@pitchup.pk', city: 'Lahore', homeGround: 'DHA Phase 5 Sports Complex', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 17 },
-    { name: 'Karachi Coastal Kings', captainEmail: 'm.rizwan@pitchup.pk', city: 'Karachi', homeGround: 'Asghar Ali Shah Stadium', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 27 },
-    { name: 'Clifton Strikers', captainEmail: 'shan.masood@pitchup.pk', city: 'Karachi', homeGround: 'Moin Khan Academy', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.TEST, status: AccountStatus.ACTIVE, daysAgoCreated: 20 },
-    { name: 'Gulshan tape-ballers', captainEmail: 'saim.ayub@pitchup.pk', city: 'Karachi', homeGround: 'National Coaching Centre', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.ACTIVE, daysAgoCreated: 15 },
-    { name: 'Peshawar Zalmi Juniors', captainEmail: 'iftikhar.ahmed@pitchup.pk', city: 'Peshawar', homeGround: 'Arbab Niaz Stadium Outer', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 26 },
-    { name: 'Khyber Warriors', captainEmail: 'naseem.shah@pitchup.pk', city: 'Peshawar', homeGround: 'Hayatabad Sports Complex', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 16 },
-    { name: 'Rawalpindi Dispute XI', captainEmail: 'naveed.bhatti@pitchup.pk', city: 'Rawalpindi', homeGround: 'Satellite Town Ground', skillLevel: SkillLevel.BEGINNER, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.SUSPENDED, daysAgoCreated: 14 },
-    { name: 'Suspended Night Kings', captainEmail: 'malik.j@pitchup.pk', city: 'Islamabad', homeGround: 'G-10 Community Ground', skillLevel: SkillLevel.INTERMEDIATE, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.SUSPENDED, daysAgoCreated: 12 },
+    { name: 'Margalla Kings', captainEmail: 'shadab.khan@pitchup.pk', city: 'Islamabad', homeGround: 'Diamond Cricket Ground', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.ACTIVE, daysAgoCreated: 23 },
+    { name: 'Capital Challengers', captainEmail: 'faheem.ashraf@pitchup.pk', city: 'Islamabad', homeGround: 'Shalimar Cricket Ground', skillLevel: SkillLevel.INTERMEDIATE, preferredFormat: PreferredFormat.ODI, status: AccountStatus.ACTIVE, daysAgoCreated: 19 },
+    { name: 'Rawalpindi Express Club', captainEmail: 'shoaib.akhtar@pitchup.pk', city: 'Rawalpindi', homeGround: 'Pindi Cricket Stadium Outer', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 15 },
+    { name: 'Chaklala Hawks', captainEmail: 'haider.ali@pitchup.pk', city: 'Rawalpindi', homeGround: 'Chaklala Scheme 3 Ground', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.ACTIVE, daysAgoCreated: 10 },
+    { name: 'Pindi Tape-Ball Stars', captainEmail: 'taimoor.mirza@pitchup.pk', city: 'Rawalpindi', homeGround: 'Commercial Market Ground', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.ACTIVE, daysAgoCreated: 6 },
+    { name: 'Lahore Qalandars Academy', captainEmail: 'shaheen.afridi@pitchup.pk', city: 'Lahore', homeGround: 'Model Town Cricket Club', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 5 },
+    { name: 'Gaddafi Tigers', captainEmail: 'fakhar.zaman@pitchup.pk', city: 'Lahore', homeGround: 'LCCA Ground Lahore', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.ODI, status: AccountStatus.ACTIVE, daysAgoCreated: 4 },
+    { name: 'DHA Lahore Royals', captainEmail: 'abdullah.shafique@pitchup.pk', city: 'Lahore', homeGround: 'DHA Phase 5 Sports Complex', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 3 },
+    { name: 'Karachi Coastal Kings', captainEmail: 'm.rizwan@pitchup.pk', city: 'Karachi', homeGround: 'Asghar Ali Shah Stadium', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 3 },
+    { name: 'Clifton Strikers', captainEmail: 'shan.masood@pitchup.pk', city: 'Karachi', homeGround: 'Moin Khan Academy', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.TEST, status: AccountStatus.ACTIVE, daysAgoCreated: 2 },
+    { name: 'Gulshan tape-ballers', captainEmail: 'saim.ayub@pitchup.pk', city: 'Karachi', homeGround: 'National Coaching Centre', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.ACTIVE, daysAgoCreated: 2 },
+    { name: 'Peshawar Zalmi Juniors', captainEmail: 'iftikhar.ahmed@pitchup.pk', city: 'Peshawar', homeGround: 'Arbab Niaz Stadium Outer', skillLevel: SkillLevel.PROFESSIONAL, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 1 },
+    { name: 'Khyber Warriors', captainEmail: 'naseem.shah@pitchup.pk', city: 'Peshawar', homeGround: 'Hayatabad Sports Complex', skillLevel: SkillLevel.ADVANCED, preferredFormat: PreferredFormat.T20, status: AccountStatus.ACTIVE, daysAgoCreated: 1 },
+    { name: 'Rawalpindi Dispute XI', captainEmail: 'naveed.bhatti@pitchup.pk', city: 'Rawalpindi', homeGround: 'Satellite Town Ground', skillLevel: SkillLevel.BEGINNER, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.SUSPENDED, daysAgoCreated: 0 },
+    { name: 'Suspended Night Kings', captainEmail: 'malik.j@pitchup.pk', city: 'Islamabad', homeGround: 'G-10 Community Ground', skillLevel: SkillLevel.INTERMEDIATE, preferredFormat: PreferredFormat.TAPE_BALL, status: AccountStatus.SUSPENDED, daysAgoCreated: 0 },
   ];
 
   console.log(`🛡️ Seeding ${teamsData.length} teams...`);
@@ -188,6 +188,7 @@ async function main() {
           skillLevel: t.skillLevel,
           preferredFormat: t.preferredFormat,
           status: t.status,
+          createdAt: daysAgo(t.daysAgoCreated),
         },
       });
       createdTeams[t.name] = existing.id;
@@ -207,6 +208,11 @@ async function main() {
       createdTeams[t.name] = team.id;
     }
   }
+
+  console.log('🧹 Clearing old matches and requests for fresh idempotent seed...');
+  await prisma.match.deleteMany({});
+  await prisma.challenge.deleteMany({});
+  await prisma.matchRequest.deleteMany({});
 
   // 4. Define 24 Match Requests
   const requestsData: Array<{
