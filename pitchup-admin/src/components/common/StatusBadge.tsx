@@ -39,5 +39,10 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
 
   const label = normalized.replace('_', ' ')
 
-  return <span className={`badge badge-${variant}`}>{label}</span>
+  return (
+    <span className={`badge badge-${variant}`}>
+      <span className="badge-dot" aria-hidden="true" />
+      {label}
+    </span>
+  )
 }

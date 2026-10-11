@@ -1,79 +1,94 @@
 .analytics-page {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.75rem;
 }
 
 .analytics-metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1.25rem;
 }
 
 .metric-box {
   background-color: #ffffff;
-  padding: 1.25rem;
-  border-radius: 10px;
+  padding: 1.5rem;
+  border-radius: 12px;
   border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.metric-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.08);
 }
 
 .metric-title {
   font-size: 0.75rem;
   font-weight: 700;
   color: #64748b;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .metric-val {
-  font-size: 1.75rem;
+  font-size: 1.85rem;
   font-weight: 800;
   color: #0f172a;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
-.text-green { color: #10b981; }
-.text-orange { color: #f97316; }
-.text-purple { color: #8b5cf6; }
+.text-green { color: #059669; }
+.text-orange { color: #ea580c; }
+.text-purple { color: #7c3aed; }
 .text-teal { color: #0d9488; }
-.text-red { color: #ef4444; }
+.text-red { color: #dc2626; }
 
 .analytics-charts-grid {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.75rem;
 }
 
 .analytics-card {
   background-color: #ffffff;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid #e2e8f0;
-  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  padding: 1.75rem;
 }
 
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .card-header h3 {
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 800;
   color: #0f172a;
   margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .velocity-chart {
   display: flex;
   align-items: flex-end;
-  height: 140px;
+  height: 160px;
   gap: 0.35rem;
   overflow-x: auto;
-  padding-bottom: 1.75rem;
+  padding-bottom: 2rem;
   position: relative;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .velocity-bar-col {
@@ -90,15 +105,15 @@
 .velocity-bars {
   display: flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
   justify-content: center;
 }
 
 .velocity-bar {
-  width: 7px;
-  border-radius: 3px 3px 0 0;
-  transition: height 0.2s ease;
+  width: 8px;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.25s ease;
 }
 
 .bar-user {
@@ -113,32 +128,42 @@
   position: absolute;
   bottom: 0;
   font-size: 0.65rem;
+  font-weight: 600;
   color: #94a3b8;
   white-space: nowrap;
 }
 
 .analytics-subgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.75rem;
 }
 
 .format-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .format-item {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.5rem;
 }
 
 .format-info {
   display: flex;
   justify-content: space-between;
   font-size: 0.875rem;
+}
+
+.format-info strong {
+  color: #1e293b;
+}
+
+.format-info span {
+  color: #64748b;
+  font-size: 0.8rem;
 }
 
 .format-progress-track {
@@ -150,8 +175,9 @@
 
 .format-progress-bar {
   height: 100%;
-  background-color: #0284c7;
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%);
   border-radius: 9999px;
+  transition: width 0.3s ease;
 }
 
 .cities-list {
@@ -164,16 +190,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 0.75rem;
+  padding: 0.75rem 1rem;
   background-color: #f8fafc;
-  border-radius: 6px;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
   font-size: 0.875rem;
+  transition: all 0.15s ease;
+}
+
+.city-item:hover {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
 }
 
 .city-rank {
-  font-weight: 700;
+  font-weight: 800;
   color: #0284c7;
-  width: 30px;
+  width: 32px;
 }
 
 .city-name {
@@ -184,5 +218,15 @@
 
 .city-count {
   color: #64748b;
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .analytics-metrics-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .analytics-subgrid {
+    grid-template-columns: 1fr;
+  }
 }
