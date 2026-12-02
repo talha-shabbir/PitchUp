@@ -37,6 +37,14 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({ onLogout }) => {
       </View>
 
       <TouchableOpacity
+        style={styles.profileButton}
+        onPress={() => router.push('/profile')}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.profileText}>Profile</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
         style={styles.logoutButton}
         onPress={handleLogout}
         activeOpacity={0.7}
@@ -91,6 +99,19 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
     backgroundColor: colors.dangerBg,
+  },
+  profileButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: colors.primaryLight,
+    marginLeft: 'auto',
+    marginRight: spacing.xs,
+  },
+  profileText: {
+    color: colors.primaryDark,
+    fontSize: 13,
+    fontWeight: '700',
   },
   logoutText: {
     color: colors.error,

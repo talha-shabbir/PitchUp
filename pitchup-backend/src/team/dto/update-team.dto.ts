@@ -4,6 +4,10 @@ import { SkillLevel, PreferredFormat } from '../../../generated/prisma/enums';
 export class UpdateTeamDto {
   @IsOptional()
   @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
   homeGround?: string;
 
   @IsOptional()

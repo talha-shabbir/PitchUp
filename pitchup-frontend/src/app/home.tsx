@@ -279,6 +279,15 @@ export default function Home() {
             </Text>
           </TouchableOpacity>
         )}
+        {!teamLoading && myTeam && (
+          <TouchableOpacity
+            style={styles.noTeamBanner}
+            onPress={() => router.push('/team-management')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.noTeamBannerText}>Manage {myTeam.name} →</Text>
+          </TouchableOpacity>
+        )}
 
         <StatsGrid
           playedCount={playedCount}
