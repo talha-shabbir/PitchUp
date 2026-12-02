@@ -1,4 +1,4 @@
-import { colors } from '../theme';
+import type { BadgeTone } from '../components/ui/Badge';
 import type { MatchStatus } from '../api/match';
 
 export const STATUS_LABEL: Record<MatchStatus, string> = {
@@ -9,12 +9,12 @@ export const STATUS_LABEL: Record<MatchStatus, string> = {
     CANCELLED: 'Cancelled',
 };
 
-export const STATUS_BADGE: Record<MatchStatus, { bg: string; text: string }> = {
-    PENDING: { bg: colors.warningBg, text: colors.warningText },
-    CONFIRMED: { bg: colors.primaryLight, text: colors.primaryDark },
-    IN_PROGRESS: { bg: colors.warningBg, text: colors.warningText },
-    COMPLETED: { bg: colors.pillBg, text: colors.textMuted },
-    CANCELLED: { bg: colors.dangerBg, text: colors.error },
+export const STATUS_TONE: Record<MatchStatus, BadgeTone> = {
+    PENDING: 'warning',
+    CONFIRMED: 'success',
+    IN_PROGRESS: 'info',
+    COMPLETED: 'neutral',
+    CANCELLED: 'danger',
 };
 
 export interface StatusAction {

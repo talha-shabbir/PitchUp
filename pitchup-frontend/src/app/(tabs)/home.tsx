@@ -1,0 +1,306 @@
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { CalendarCheck, Plus, Search, Swords, Trophy, Users, X } from 'lucide-react-native';
+import { AppText, Chip, EmptyState, Input, Screen, SectionHeader, useToast } from '../../components/ui';
+import { MatchRequestCard } from '../../components/match/MatchRequestCard';
+import { DateFilterChip } from '../../components/match/DateFilterChip';
+import { HostMatchSheet, type HostMatchData } from '../../components/match/HostMatchSheet';
+import { createMatchRequest, getMatchRequests } from '../../api/matchRequest';
+import { sendChallenge } from '../../api/challenge';
+import { useIncomingChallenges, useMyMatches, useMyTeam } from '../../data/hooks';
+import { toMatchRequestItem, type MatchRequestItem } from '../../data/mappers';
+import { isActiveStatus } from '../../constants/matchStatus';
+import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
+import { colors, radius, shadow, spacing } from '../../theme';
+
+export default function Home() {
+  const toast = useToast();
+  const team = useMyTeam();
+  const matches = useMyMatches();
+  const challenges = useIncomingChallenges();
+
+  const [requests, setRequests] = useState<MatchRequestItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [format, setFormat] = useState<string>('ALL');
+  const [date, setDate] = useState<Date | null>(null);
+  const [hostOpen, setHostOpen] = useState(false);
+  const [posting, setPosting] = useState(false);
+
+  const loadRequests = useCallback(async () => {
+    try {
+      const raw = await getMatchRequests(date);
+      setRequests(raw.map(toMatchRequestItem));
+      setError(null);
+    } catch (err: any) {
+      setError(err.message || 'Failed to load match requests');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [date]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadRequests();
+    }, [loadRequests]),
+  );
+
+  const refresh = () => {
+    setRefreshing(true);
+    void loadRequests();
+    team.reload();
+    matches.reload();
+    challenges.reload();
+  };
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return requests.filter((r) => {
+      const formatOk = format === 'ALL' || r.format === format;
+      const queryOk =
+        !q || r.teamName.toLowerCase().includes(q) || r.ground.toLowerCase().includes(q) || r.city.toLowerCase().includes(q);
+      return formatOk && queryOk;
+    });
+  }, [requests, query, format]);
+
+  const myTeam = team.data;
+  const played = matches.data.filter((m) => m.status === 'COMPLETED').length;
+  const upcoming = matches.data.filter((m) => isActiveStatus(m.status)).length;
+
+  const handleChallenge = (item: MatchRequestItem) => {
+    if (!myTeam) {
+      toast.error('Create a team first', 'You need a team before you can challenge others.');
+      return;
+    }
+    Alert.alert('Send challenge?', `Challenge ${item.teamName} to a match at ${item.ground}.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Send',
+        onPress: async () => {
+          try {
+            await sendChallenge(item.id, myTeam.id);
+            toast.success('Challenge sent', `${item.teamName}'s captain will be notified.`);
+          } catch (err: any) {
+            toast.error('Could not send challenge', err.message);
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleHost = async (data: HostMatchData) => {
+    if (!myTeam) return false;
+    setPosting(true);
+    try {
+      await createMatchRequest(myTeam.id, {
+        ground: data.ground,
+        city: data.city || undefined,
+        matchDateTime: data.matchDateTime,
+        preferredFormat: data.format,
+        skillLevel: data.opponentLevel,
+      });
+      toast.success('Match request published', 'Teams can now challenge you.');
+      void loadRequests();
+      return true;
+    } catch (err: any) {
+      toast.error('Could not publish', err.message);
+      return false;
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  return (
+    <>
+      <Screen inTabs refreshing={refreshing} onRefresh={refresh}>
+        <View style={styles.header}>
+          <View style={styles.brand}>
+            <View style={styles.logo}>
+              <AppText variant="heading" color="#FFFFFF">
+                P
+              </AppText>
+            </View>
+            <View>
+              <AppText variant="overline" color={colors.textMuted}>
+                PitchUp
+              </AppText>
+              <AppText variant="title" numberOfLines={1}>
+                {myTeam ? myTeam.name : 'Welcome'}
+              </AppText>
+            </View>
+          </View>
+        </View>
+
+        {/* Hero */}
+        <View style={styles.hero}>
+          <View style={styles.heroIcon}>
+            <Trophy size={20} color="#FFFFFF" />
+          </View>
+          <AppText variant="title" color="#FFFFFF">
+            {myTeam ? 'Ready for your next match?' : 'Build your team'}
+          </AppText>
+          <AppText variant="body" color="rgba(255,255,255,0.82)" style={styles.heroText}>
+            {myTeam
+              ? 'Post an open match request or challenge a team below.'
+              : 'Create a team to host matches and challenge other sides.'}
+          </AppText>
+          {team.loading ? null : myTeam ? (
+            <Pressable style={styles.heroBtn} onPress={() => setHostOpen(true)} accessibilityRole="button">
+              <Plus size={18} color={colors.primary} />
+              <AppText variant="button" color={colors.primary}>
+                Host a match
+              </AppText>
+            </Pressable>
+          ) : (
+            <Pressable style={styles.heroBtn} onPress={() => router.push('/create-team')} accessibilityRole="button">
+              <Users size={18} color={colors.primary} />
+              <AppText variant="button" color={colors.primary}>
+                Create team
+              </AppText>
+            </Pressable>
+          )}
+        </View>
+
+        {/* Stats */}
+        <View style={styles.stats}>
+          <Stat icon={Trophy} value={played} label="Played" />
+          <Stat icon={CalendarCheck} value={upcoming} label="Upcoming" onPress={() => router.push('/matches')} />
+          <Stat icon={Swords} value={challenges.data.length} label="Challenges" onPress={() => router.push('/challenges')} />
+        </View>
+
+        <SectionHeader title="Open matches" meta={`${visible.length} available`} />
+
+        <Input
+          icon={Search}
+          placeholder="Search team, ground or city"
+          value={query}
+          onChangeText={setQuery}
+          returnKeyType="search"
+          right={
+            query ? (
+              <Pressable onPress={() => setQuery('')} hitSlop={10} accessibilityLabel="Clear search">
+                <X size={16} color={colors.textMuted} />
+              </Pressable>
+            ) : null
+          }
+        />
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filters}>
+          <Chip label="All formats" selected={format === 'ALL'} onPress={() => setFormat('ALL')} />
+          {PREFERRED_FORMATS.map((f) => (
+            <Chip key={f} label={formatLabels[f]} selected={format === f} onPress={() => setFormat(f)} />
+          ))}
+          <DateFilterChip value={date} onChange={setDate} />
+        </ScrollView>
+
+        {loading ? (
+          <ActivityIndicator color={colors.primary} style={styles.loader} />
+        ) : error ? (
+          <EmptyState icon={X} title="Couldn't load matches" message={error} actionLabel="Try again" onAction={loadRequests} />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            icon={Search}
+            title="No open matches"
+            message={query || format !== 'ALL' || date ? 'Try a different search or filter.' : 'Be the first to host a match.'}
+            actionLabel={myTeam ? 'Host a match' : undefined}
+            onAction={myTeam ? () => setHostOpen(true) : undefined}
+          />
+        ) : (
+          visible.map((item) => (
+            <MatchRequestCard
+              key={item.id}
+              item={item}
+              isOwnTeam={myTeam?.id === item.teamId}
+              onChallenge={() => handleChallenge(item)}
+            />
+          ))
+        )}
+      </Screen>
+
+      <HostMatchSheet visible={hostOpen} submitting={posting} onClose={() => setHostOpen(false)} onSubmit={handleHost} />
+    </>
+  );
+}
+
+function Stat({
+  icon: Icon,
+  value,
+  label,
+  onPress,
+}: {
+  icon: typeof Trophy;
+  value: number;
+  label: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [styles.stat, pressed && styles.pressed]}>
+      <Icon size={18} color={colors.primary} />
+      <AppText variant="stat" style={styles.statValue}>
+        {value}
+      </AppText>
+      <AppText variant="caption" color={colors.textMuted}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hero: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.lg,
+    padding: spacing.md - 4,
+    ...shadow.raised,
+  },
+  heroIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm - 4,
+  },
+  heroText: { marginTop: 6 },
+  heroBtn: {
+    marginTop: spacing.sm,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: radius.md,
+  },
+  stats: { flexDirection: 'row', gap: spacing.xs + 2, marginTop: spacing.sm },
+  stat: {
+    flex: 1,
+    backgroundColor: colors.background,
+    borderRadius: radius.default,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    gap: 2,
+  },
+  statValue: { marginTop: 8 },
+  pressed: { opacity: 0.85 },
+  filterRow: { flexGrow: 0 },
+  filters: { gap: 8, paddingBottom: spacing.sm, alignItems: 'center' },
+  loader: { marginTop: spacing.lg },
+});

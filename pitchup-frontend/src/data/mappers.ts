@@ -1,0 +1,89 @@
+import type { MatchStatus } from '../api/match';
+import { skillLabels, type SkillLevel } from '../constants/skills';
+import { formatDateTime } from '../lib/format';
+
+export interface MatchRequestItem {
+  id: string;
+  teamId: string;
+  teamName: string;
+  captainName: string;
+  city: string;
+  ground: string;
+  format: string;
+  opponentLevel: string;
+  dateTime: string;
+}
+
+export interface MyMatchItem {
+  id: string;
+  homeTeamId: string;
+  homeTeamName: string;
+  homeCaptainName: string;
+  homeCaptainEmail: string;
+  homeCaptainPhone: string | null;
+  challengingTeamId: string;
+  challengingTeamName: string;
+  challengingCaptainName: string;
+  challengingCaptainEmail: string;
+  challengingCaptainPhone: string | null;
+  ground: string;
+  dateTime: string;
+  format: string | null;
+  status: MatchStatus;
+}
+
+export interface ChallengeItem {
+  id: string;
+  challengingTeamName: string;
+  challengingCaptainName: string;
+  matchGround: string;
+  matchFormat: string | null;
+  matchDateTime: string;
+}
+
+export function toMatchRequestItem(raw: any): MatchRequestItem {
+  return {
+    id: raw.id,
+    teamId: raw.teamId,
+    teamName: raw.team.name,
+    captainName: raw.team.captain.name,
+    city: raw.city ?? raw.team.city ?? '',
+    ground: raw.ground,
+    format: raw.preferredFormat ?? 'Any',
+    opponentLevel: raw.skillLevel ? skillLabels[raw.skillLevel as SkillLevel] : 'Any level',
+    dateTime: formatDateTime(raw.matchDateTime),
+  };
+}
+
+export function toMyMatchItem(raw: any): MyMatchItem {
+  const host = raw.matchRequest.team;
+  const challenger = raw.challenge.challengingTeam;
+  return {
+    id: raw.id,
+    homeTeamId: host.id,
+    homeTeamName: host.name,
+    homeCaptainName: host.captain.name,
+    homeCaptainEmail: host.captain.email,
+    homeCaptainPhone: host.captain.phone ?? null,
+    challengingTeamId: challenger.id,
+    challengingTeamName: challenger.name,
+    challengingCaptainName: challenger.captain.name,
+    challengingCaptainEmail: challenger.captain.email,
+    challengingCaptainPhone: challenger.captain.phone ?? null,
+    ground: raw.ground,
+    dateTime: formatDateTime(raw.matchDateTime),
+    format: raw.format ?? null,
+    status: raw.status as MatchStatus,
+  };
+}
+
+export function toChallengeItem(raw: any): ChallengeItem {
+  return {
+    id: raw.id,
+    challengingTeamName: raw.challengingTeam.name,
+    challengingCaptainName: raw.challengingTeam.captain?.name ?? '',
+    matchGround: raw.matchRequest.ground,
+    matchFormat: raw.matchRequest.preferredFormat ?? null,
+    matchDateTime: formatDateTime(raw.matchRequest.matchDateTime),
+  };
+}

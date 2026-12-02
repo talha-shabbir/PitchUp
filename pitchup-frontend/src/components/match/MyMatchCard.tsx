@@ -1,0 +1,171 @@
+import React from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { CalendarDays, Hourglass, Mail, MapPin, Phone, Trophy } from 'lucide-react-native';
+import { AppText, Avatar, Badge, Button, Card } from '../ui';
+import { colors, radius, spacing } from '../../theme';
+import { formatName } from '../../lib/format';
+import { STATUS_LABEL, STATUS_TONE, getStatusActions } from '../../constants/matchStatus';
+import type { MatchStatus } from '../../api/match';
+import type { MyMatchItem } from '../../data/mappers';
+import { Detail } from './MatchRequestCard';
+
+interface Props {
+  match: MyMatchItem;
+  myTeamId?: string;
+  onStatusUpdate: (id: string, status: MatchStatus) => void;
+}
+
+export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
+  const isChallenger = match.challengingTeamId === myTeamId;
+  const opponent = isChallenger
+    ? { captain: match.homeCaptainName, email: match.homeCaptainEmail, phone: match.homeCaptainPhone }
+    : { captain: match.challengingCaptainName, email: match.challengingCaptainEmail, phone: match.challengingCaptainPhone };
+  const actions = getStatusActions(match.status, isChallenger);
+
+  return (
+    <Card style={styles.card}>
+      <View style={styles.header}>
+        <AppText variant="captionMedium" color={colors.textMuted}>
+          {formatName(match.format)}
+        </AppText>
+        <Badge label={STATUS_LABEL[match.status]} tone={STATUS_TONE[match.status]} />
+      </View>
+
+      <View style={styles.teams}>
+        <TeamSide name={match.homeTeamName} caption="Host" />
+        <View style={styles.vs}>
+          <AppText variant="overline" color={colors.textSubtle}>
+            vs
+          </AppText>
+        </View>
+        <TeamSide name={match.challengingTeamName} caption="Challenger" alignEnd />
+      </View>
+
+      <View style={styles.details}>
+        <Detail icon={CalendarDays} text={match.dateTime} />
+        <Detail icon={MapPin} text={match.ground} />
+      </View>
+
+      {match.status === 'PENDING' ? (
+        <View style={styles.note}>
+          <Hourglass size={16} color={colors.warningText} />
+          <AppText variant="caption" color={colors.warningText} style={styles.noteText}>
+            {isChallenger
+              ? `${match.homeTeamName} accepted your challenge. Confirm to lock in the match.`
+              : `Waiting for ${match.challengingTeamName} to confirm.`}
+          </AppText>
+        </View>
+      ) : null}
+      {match.status === 'COMPLETED' ? (
+        <View style={[styles.note, styles.noteNeutral]}>
+          <Trophy size={16} color={colors.textMuted} />
+          <AppText variant="caption" color={colors.textMuted} style={styles.noteText}>
+            Match completed. Scorecards arrive with live scoring.
+          </AppText>
+        </View>
+      ) : null}
+
+      {match.status !== 'CANCELLED' && match.status !== 'COMPLETED' ? (
+        <View style={styles.contact}>
+          <AppText variant="overline" color={colors.textSubtle}>
+            Opponent captain
+          </AppText>
+          <AppText variant="subheading" style={styles.captain}>
+            {opponent.captain}
+          </AppText>
+          <View style={styles.contactRow}>
+            {opponent.phone ? (
+              <ContactButton icon={Phone} label="Call" onPress={() => Linking.openURL(`tel:${opponent.phone}`)} />
+            ) : null}
+            <ContactButton icon={Mail} label="Email" onPress={() => Linking.openURL(`mailto:${opponent.email}`)} />
+          </View>
+        </View>
+      ) : null}
+
+      {actions.length > 0 ? (
+        <View style={styles.actions}>
+          {actions.map((action) => (
+            <Button
+              key={action.next}
+              title={action.label}
+              size="sm"
+              variant={action.variant === 'danger' ? 'outline' : 'primary'}
+              onPress={() => onStatusUpdate(match.id, action.next)}
+              style={styles.action}
+            />
+          ))}
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+function TeamSide({ name, caption, alignEnd }: { name: string; caption: string; alignEnd?: boolean }) {
+  return (
+    <View style={[styles.side, alignEnd && styles.sideEnd]}>
+      <Avatar name={name} size={40} />
+      <AppText variant="subheading" numberOfLines={2} align={alignEnd ? 'right' : 'left'} style={styles.sideName}>
+        {name}
+      </AppText>
+      <AppText variant="caption" color={colors.textSubtle}>
+        {caption}
+      </AppText>
+    </View>
+  );
+}
+
+function ContactButton({ icon: Icon, label, onPress }: { icon: typeof Phone; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.contactBtn, pressed && styles.contactBtnPressed]}>
+      <Icon size={15} color={colors.primary} />
+      <AppText variant="label" color={colors.primary}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginBottom: spacing.sm - 4 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  teams: { flexDirection: 'row', alignItems: 'flex-start', marginVertical: spacing.sm },
+  side: { flex: 1, gap: 6 },
+  sideEnd: { alignItems: 'flex-end' },
+  sideName: { marginTop: 2 },
+  vs: {
+    marginTop: 10,
+    width: 32,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.pillBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  details: { gap: 8, paddingTop: spacing.sm - 4, borderTopWidth: 1, borderTopColor: colors.divider },
+  note: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+    backgroundColor: colors.warningBg,
+    borderRadius: radius.sm,
+    padding: 10,
+    marginTop: spacing.sm - 4,
+  },
+  noteNeutral: { backgroundColor: colors.pillBg },
+  noteText: { flex: 1 },
+  contact: { marginTop: spacing.sm - 4, paddingTop: spacing.sm - 4, borderTopWidth: 1, borderTopColor: colors.divider },
+  captain: { marginTop: 2 },
+  contactRow: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xs },
+  contactBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primaryLight,
+  },
+  contactBtnPressed: { opacity: 0.8 },
+  actions: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm },
+  action: { flex: 1 },
+});

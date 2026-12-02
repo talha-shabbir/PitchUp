@@ -1,28 +1,26 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { colors, spacing, radius } from '../theme';
+import { Building2, MapPin, Shield } from 'lucide-react-native';
+import { AppText, Button, Card, Chip, Input, Screen, ScreenHeader, useToast } from '../components/ui';
 import { createTeam } from '../api/team';
-import { PREFERRED_FORMATS } from '../constants/formats';
+import { PREFERRED_FORMATS, formatLabels } from '../constants/formats';
+import { SKILL_LEVELS, skillLabels } from '../constants/skills';
+import { colors, spacing } from '../theme';
 
 export default function CreateTeam() {
+  const toast = useToast();
   const [name, setName] = useState('');
   const [homeGround, setHomeGround] = useState('');
   const [city, setCity] = useState('');
   const [format, setFormat] = useState<string | null>(null);
+  const [skill, setSkill] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async () => {
+  const submit = async () => {
     if (!name.trim()) {
-      Alert.alert('Missing name', 'Team name is required.');
+      setNameError('Team name is required');
       return;
     }
     setLoading(true);
@@ -32,104 +30,58 @@ export default function CreateTeam() {
         homeGround: homeGround.trim() || undefined,
         city: city.trim() || undefined,
         preferredFormat: format || undefined,
+        skillLevel: skill || undefined,
       });
+      toast.success('Team created', 'Add your players from the Team tab.');
       router.back();
     } catch (err: any) {
-      Alert.alert('Error', err.message || 'Failed to create team');
+      toast.error('Could not create team', err.message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={styles.screen}>
-      <Text style={styles.title}>Create Your Team</Text>
-
-      <Text style={styles.label}>Team Name *</Text>
-      <TextInput
-        style={styles.input}
-        value={name}
-        onChangeText={setName}
-        placeholder="e.g. Islamabad Wolves"
-        placeholderTextColor={colors.textMuted}
-      />
-
-      <Text style={styles.label}>Home Ground</Text>
-      <TextInput
-        style={styles.input}
-        value={homeGround}
-        onChangeText={setHomeGround}
-        placeholder="e.g. F-9 Park Ground"
-        placeholderTextColor={colors.textMuted}
-      />
-
-      <Text style={styles.label}>City</Text>
-      <TextInput
-        style={styles.input}
-        value={city}
-        onChangeText={setCity}
-        placeholder="e.g. Islamabad"
-        placeholderTextColor={colors.textMuted}
-      />
-
-      <Text style={styles.label}>Preferred Format</Text>
-      <View style={styles.formatRow}>
-        {PREFERRED_FORMATS.map((fmt) => (
-          <TouchableOpacity
-            key={fmt}
-            style={[styles.formatBtn, format === fmt && styles.formatBtnActive]}
-            onPress={() => setFormat(fmt)}
-          >
-            <Text style={[styles.formatBtnText, format === fmt && styles.formatBtnTextActive]}>
-              {fmt}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} disabled={loading}>
-        {loading ? (
-          <ActivityIndicator color="#FFF" />
-        ) : (
-          <Text style={styles.submitBtnText}>Create Team</Text>
-        )}
-      </TouchableOpacity>
-    </View>
+    <Screen>
+      <ScreenHeader back title="Create your team" subtitle="You'll be the captain. You can add players afterwards." />
+      <Card>
+        <Input
+          label="Team name"
+          required
+          icon={Shield}
+          placeholder="e.g. Islamabad Wolves"
+          value={name}
+          onChangeText={(v) => {
+            setName(v);
+            if (nameError) setNameError(null);
+          }}
+          error={nameError}
+        />
+        <Input label="Home ground" icon={MapPin} placeholder="e.g. F-9 Park Ground" value={homeGround} onChangeText={setHomeGround} />
+        <Input label="City" icon={Building2} placeholder="e.g. Islamabad" value={city} onChangeText={setCity} />
+        <AppText variant="label" color={colors.text} style={styles.label}>
+          Preferred format
+        </AppText>
+        <View style={styles.chips}>
+          {PREFERRED_FORMATS.map((f) => (
+            <Chip key={f} label={formatLabels[f]} selected={format === f} onPress={() => setFormat(format === f ? null : f)} />
+          ))}
+        </View>
+        <AppText variant="label" color={colors.text} style={styles.label}>
+          Skill level
+        </AppText>
+        <View style={styles.chips}>
+          {SKILL_LEVELS.map((s) => (
+            <Chip key={s} label={skillLabels[s]} selected={skill === s} onPress={() => setSkill(skill === s ? null : s)} />
+          ))}
+        </View>
+        <Button title="Create team" onPress={submit} loading={loading} />
+      </Card>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
-  title: { fontSize: 24, fontWeight: '800', color: colors.textDark, marginBottom: spacing.md },
-  label: { fontSize: 13, fontWeight: '700', color: colors.textDark, marginBottom: 4, marginTop: spacing.xs },
-  input: {
-    height: 48,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.default - 4,
-    paddingHorizontal: spacing.sm,
-    fontSize: 14,
-    color: colors.textDark,
-  },
-  formatRow: { flexDirection: 'row', gap: spacing.xs, marginTop: 4 },
-  formatBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-  },
-  formatBtnActive: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
-  formatBtnText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
-  formatBtnTextActive: { color: colors.primaryDark, fontWeight: '800' },
-  submitBtn: {
-    backgroundColor: colors.primary,
-    height: 52,
-    borderRadius: radius.default - 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
-  },
-  submitBtnText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
+  label: { marginBottom: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
 });

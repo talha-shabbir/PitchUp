@@ -1,0 +1,31 @@
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { colors } from '../../theme';
+import { AppText } from './AppText';
+
+// Initials on a tinted square; the colour is stable for a given name.
+const TINTS = [
+  { bg: '#E8F3EA', fg: '#1B5E20' },
+  { bg: '#EAF2FF', fg: '#1D4ED8' },
+  { bg: '#FFF1E6', fg: '#C2410C' },
+  { bg: '#F3EEFF', fg: '#6D28D9' },
+  { bg: '#E6F7F6', fg: '#0F766E' },
+];
+
+export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
+  const words = name.trim().split(/\s+/);
+  const initials = ((words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')).toUpperCase() || '?';
+  const hash = [...name].reduce((h, c) => h + c.charCodeAt(0), 0);
+  const tint = TINTS[hash % TINTS.length];
+  return (
+    <View style={[styles.box, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: tint.bg }]}>
+      <AppText variant="subheading" color={tint.fg} style={{ fontSize: size * 0.36 }}>
+        {initials}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
+});
