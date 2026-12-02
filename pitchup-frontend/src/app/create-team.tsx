@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { router } from 'expo-router';
-import { colors, spacing, radius, typography } from '../theme';
+import { colors, spacing, radius } from '../theme';
 import { createTeam } from '../api/team';
 import { PREFERRED_FORMATS } from '../constants/formats';
 

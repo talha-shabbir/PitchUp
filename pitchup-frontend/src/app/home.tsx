@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useFocusEffect } from 'expo-router';
+import React, { useState, useCallback } from 'react';
+import { router, useFocusEffect } from 'expo-router';
 
 import {
   View,
@@ -13,15 +13,13 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, radius, typography } from '../theme';
+import { colors, spacing, radius } from '../theme';
 import { getMatchRequests, createMatchRequest } from '../api/matchRequest';
 import { getMyMatches, updateMatchStatus } from '../api/match';
 import type { MatchStatus } from '../api/match';
 import { STATUS_LABEL, isActiveStatus } from '../constants/matchStatus';
 import { getMyTeam } from '@/api/team';
 import { sendChallenge, getIncomingChallenges, acceptChallenge, rejectChallenge } from '@/api/challenge';
-import { ChallengeItem } from '../components/home/ChallengesView';
-import { router } from 'expo-router';
 
 // Modular Components
 import { HomeHeader } from '../components/home/HomeHeader';
@@ -29,7 +27,7 @@ import { CaptainHero } from '../components/home/CaptainHero';
 import { StatsGrid } from '../components/home/StatsGrid';
 import { SegmentedTabs, HomeTab } from '../components/home/SegmentedTabs';
 import { MatchCard, MatchRequestItem } from '../components/home/MatchCard';
-import { ChallengesView } from '../components/home/ChallengesView';
+import { ChallengesView, ChallengeItem } from '../components/home/ChallengesView';
 import { HostMatchModal } from '../components/home/HostMatchModal';
 import { MyMatchesView, MyMatchItem } from '../components/home/MyMatchesView';
 import { DateFilterChip } from '../components/home/DateFilterChip';
@@ -108,7 +106,7 @@ export default function Home() {
     try {
       const team = await getMyTeam();
       setMyTeam(team);
-    } catch (err) {
+    } catch {
       setMyTeam(null);
     } finally {
       setTeamLoading(false);
@@ -143,7 +141,7 @@ export default function Home() {
     try {
       const raw = await getIncomingChallenges();
       setChallenges(raw.map(mapToChallengeItem));
-    } catch (err) {
+    } catch {
       setChallenges([]);
     }
   }, []);

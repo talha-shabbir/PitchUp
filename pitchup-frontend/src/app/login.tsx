@@ -126,7 +126,7 @@ export default function Login() {
 
         {/* Sign up */}
         <View style={styles.signupContainer}>
-          <Text style={styles.signupText}>Don't have an account?</Text>
+          <Text style={styles.signupText}>Don&apos;t have an account?</Text>
           <TouchableOpacity onPress={() => router.push('/signup')} activeOpacity={0.6}>
             <Text style={styles.signupLink}>Sign Up →</Text>
           </TouchableOpacity>
