@@ -13,6 +13,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { colors, spacing, radius } from '../../theme';
 import { PREFERRED_FORMATS } from '../../constants/formats';
 import type { PreferredFormat } from '../../constants/formats';
+import { SKILL_LEVELS, skillLabels, type SkillLevel } from '../../constants/skills';
 
 
 interface HostMatchModalProps {
@@ -23,6 +24,7 @@ interface HostMatchModalProps {
     city: string;
     matchDateTime: string;
     format: string;
+    opponentLevel?: SkillLevel;
   }) => void;
 }
 
@@ -36,6 +38,7 @@ export const HostMatchModal: React.FC<HostMatchModalProps> = ({
   const [dateTime, setDateTime] = useState(new Date());
   const [showPicker, setShowPicker] = useState(false);
   const [format, setFormat] = useState<PreferredFormat>(PREFERRED_FORMATS[0]);
+  const [opponentLevel, setOpponentLevel] = useState<SkillLevel | null>(null);
 
   const handleSubmit = () => {
     if (!ground.trim()) {
@@ -48,11 +51,13 @@ export const HostMatchModal: React.FC<HostMatchModalProps> = ({
       city: city.trim(),
       matchDateTime: dateTime.toISOString(),
       format,
+      opponentLevel: opponentLevel ?? undefined,
     });
 
     setGround('');
     setCity('');
     setDateTime(new Date());
+    setOpponentLevel(null);
     onClose();
   };
 
@@ -151,6 +156,24 @@ export const HostMatchModal: React.FC<HostMatchModalProps> = ({
             ))}
           </View>
 
+          <Text style={styles.modalInputLabel}>Looking For (Opponent Level)</Text>
+          <View style={[styles.modalFormatRow, styles.wrapRow]}>
+            {[null, ...SKILL_LEVELS].map((level) => {
+              const active = opponentLevel === level;
+              return (
+                <TouchableOpacity
+                  key={level ?? 'ANY'}
+                  style={[styles.modalFormatBtn, styles.levelBtn, active && styles.modalFormatBtnActive]}
+                  onPress={() => setOpponentLevel(level)}
+                >
+                  <Text style={[styles.modalFormatBtnText, active && styles.modalFormatBtnTextActive]}>
+                    {level ? skillLabels[level] : 'Any'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleSubmit} activeOpacity={0.85}>
             <Text style={styles.modalSubmitBtnText}>Publish Match Request 🚀</Text>
           </TouchableOpacity>
@@ -209,6 +232,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFF',
   },
+  wrapRow: { flexWrap: 'wrap' },
+  levelBtn: { flex: 0, flexGrow: 1, flexBasis: '30%' },
   modalFormatBtnActive: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
   modalFormatBtnText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
   modalFormatBtnTextActive: { color: colors.primaryDark, fontWeight: '800' },

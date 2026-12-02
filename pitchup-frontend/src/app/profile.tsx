@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
 import { getMyProfile, updateMyProfile } from '../api/user';
+import { getMatchHistory, type MatchHistoryItem } from '../api/match';
+import { STATUS_BADGE, STATUS_LABEL } from '../constants/matchStatus';
 import { PREFERRED_FORMATS } from '../constants/formats';
 import { colors, radius, spacing, typography } from '../theme';
 
@@ -14,6 +16,9 @@ export default function Profile() {
   const [skillLevel, setSkillLevel] = useState('');
   const [format, setFormat] = useState('');
   const [city, setCity] = useState('');
+  const [phone, setPhone] = useState('');
+  const [history, setHistory] = useState<MatchHistoryItem[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -25,10 +30,17 @@ export default function Profile() {
       setSkillLevel(data?.skillLevel ?? '');
       setFormat(data?.preferredFormat ?? '');
       setCity(data?.city ?? '');
+      setPhone(data?.phone ?? '');
     } catch (error: any) {
       Alert.alert('Error', error.message || 'Failed to load your profile');
     } finally {
       setLoading(false);
+    }
+    try {
+      setHistory(await getMatchHistory());
+      setHistoryError(null);
+    } catch (error: any) {
+      setHistoryError(error.message || 'Failed to load match history');
     }
   }, []);
 
@@ -42,7 +54,7 @@ export default function Profile() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const updated = await updateMyProfile({ role: role || undefined, skillLevel: skillLevel || undefined, preferredFormat: format || undefined, city: city.trim() || undefined });
+      const updated = await updateMyProfile({ role: role || undefined, skillLevel: skillLevel || undefined, preferredFormat: format || undefined, city: city.trim() || undefined, phone: phone.trim() || undefined });
       setProfile({ ...profile, ...updated });
       Alert.alert('Saved', 'Your profile has been updated.');
     } catch (error: any) {
@@ -67,9 +79,34 @@ export default function Profile() {
       <View style={styles.options}>{PREFERRED_FORMATS.map((item) => <Choice key={item} value={item} selected={format === item} onPress={setFormat} />)}</View>
       <Text style={styles.label}>City</Text>
       <TextInput style={styles.input} value={city} onChangeText={setCity} placeholder="Optional" placeholderTextColor={colors.textMuted} />
+      <Text style={styles.label}>Phone Number</Text>
+      <TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholder="+92 300 1234567" placeholderTextColor={colors.textMuted} keyboardType="phone-pad" />
+      <Text style={styles.hint}>Shared with the opposing captain once a match is arranged.</Text>
       <TouchableOpacity style={[styles.button, saving && styles.disabled]} onPress={handleSave} disabled={saving}>
         <Text style={styles.buttonText}>{saving ? 'Saving...' : 'Save Changes'}</Text>
       </TouchableOpacity>
+
+      <Text style={[styles.title, styles.sectionTitle]}>Match History</Text>
+      {historyError ? (
+        <Text style={styles.hint}>{historyError}</Text>
+      ) : history.length === 0 ? (
+        <Text style={styles.hint}>No matches yet. Matches you play for any of your teams will show up here.</Text>
+      ) : (
+        history.map((m) => (
+          <View key={m.id} style={styles.historyRow}>
+            <View style={styles.historyInfo}>
+              <Text style={styles.historyTeams}>{m.myTeam.name} vs {m.opponent.name}</Text>
+              <Text style={styles.historyMeta}>
+                {new Date(m.matchDateTime).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
+                {' · '}{m.ground}{m.format ? ` · ${m.format === 'TAPE_BALL' ? 'Tape Ball' : m.format}` : ''}
+              </Text>
+            </View>
+            <Text style={[styles.badge, { backgroundColor: STATUS_BADGE[m.status].bg, color: STATUS_BADGE[m.status].text }]}>
+              {STATUS_LABEL[m.status]}
+            </Text>
+          </View>
+        ))
+      )}
     </ScrollView>
   );
 }
@@ -93,5 +130,12 @@ const styles = StyleSheet.create({
   input: { height: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.default, paddingHorizontal: spacing.sm, color: colors.textDark, backgroundColor: colors.background },
   button: { marginTop: spacing.lg, height: 54, borderRadius: radius.default, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.6 },
+  hint: { color: colors.textMuted, fontSize: 12, marginTop: spacing.xs },
+  sectionTitle: { fontSize: 22, marginTop: spacing.xl, marginBottom: spacing.xs },
+  historyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm, marginBottom: spacing.xs, borderWidth: 1, borderColor: colors.border, borderRadius: radius.default, backgroundColor: colors.background },
+  historyInfo: { flex: 1 },
+  historyTeams: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+  historyMeta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  badge: { borderRadius: 6, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 3, fontSize: 10, fontWeight: '800' },
   buttonText: { ...typography.button, color: colors.background },
 });

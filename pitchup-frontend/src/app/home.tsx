@@ -18,6 +18,7 @@ import { getMatchRequests, createMatchRequest } from '../api/matchRequest';
 import { getMyMatches, updateMatchStatus } from '../api/match';
 import type { MatchStatus } from '../api/match';
 import { STATUS_LABEL, isActiveStatus } from '../constants/matchStatus';
+import { skillLabels, type SkillLevel } from '../constants/skills';
 import { getMyTeam } from '@/api/team';
 import { sendChallenge, getIncomingChallenges, acceptChallenge, rejectChallenge } from '@/api/challenge';
 
@@ -51,7 +52,7 @@ function mapToMatchRequestItem(raw: any): MatchRequestItem {
     city: raw.city ?? raw.team.city ?? 'Unknown',
     ground: raw.ground,
     format: raw.preferredFormat ?? 'Any',
-    skillLevel: raw.skillLevel ?? 'Any',
+    skillLevel: raw.skillLevel ? skillLabels[raw.skillLevel as SkillLevel] : 'Any level',
     dateTime: formatDateTime(raw.matchDateTime),
     status: raw.status,
   };
@@ -60,10 +61,16 @@ function mapToMatchRequestItem(raw: any): MatchRequestItem {
 function mapToMyMatchItem(raw: any): MyMatchItem {
   return {
     id: raw.id,
+    homeTeamId: raw.matchRequest.team.id,
     homeTeamName: raw.matchRequest.team.name,
     homeCaptainName: raw.matchRequest.team.captain.name,
+    homeCaptainEmail: raw.matchRequest.team.captain.email,
+    homeCaptainPhone: raw.matchRequest.team.captain.phone ?? null,
+    challengingTeamId: raw.challenge.challengingTeam.id,
     challengingTeamName: raw.challenge.challengingTeam.name,
     challengingCaptainName: raw.challenge.challengingTeam.captain.name,
+    challengingCaptainEmail: raw.challenge.challengingTeam.captain.email,
+    challengingCaptainPhone: raw.challenge.challengingTeam.captain.phone ?? null,
     ground: raw.ground,
     dateTime: formatDateTime(raw.matchDateTime),
     format: raw.format ?? 'Any',
@@ -184,8 +191,9 @@ export default function Home() {
   const handleAcceptChallenge = async (id: string) => {
     try {
       await acceptChallenge(id);
-      Alert.alert('Match Confirmed! 🏏', 'The match is now locked in.');
+      Alert.alert('Challenge Accepted! 🏏', 'The other captain now needs to confirm the match. You can track it in My Matches.');
       loadChallenges();
+      loadMyMatches();
       loadMatchRequests();
     } catch (err: any) {
       Alert.alert('Error', err.message || 'Failed to accept challenge');
@@ -225,6 +233,7 @@ export default function Home() {
     city: string;
     matchDateTime: string;
     format: string;
+    opponentLevel?: SkillLevel;
   }) => {
     if (!myTeam) {
       Alert.alert('No team', 'Create a team first.');
@@ -236,6 +245,7 @@ export default function Home() {
         city: data.city || undefined,
         matchDateTime: data.matchDateTime,
         preferredFormat: data.format,
+        skillLevel: data.opponentLevel,
       });
       Alert.alert('Match Request Posted! 🏏', 'Captains can now challenge your match.');
       loadMatchRequests(); // refresh feed to show the new one
@@ -394,6 +404,7 @@ export default function Home() {
             matches={myMatches}
             loading={myMatchesLoading}
             error={myMatchesError}
+            myTeamId={myTeam?.id}
             onStatusUpdate={handleMatchStatusUpdate}
           />
         )}

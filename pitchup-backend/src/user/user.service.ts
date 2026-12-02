@@ -17,6 +17,7 @@ export class UserService {
         skillLevel: true,
         preferredFormat: true,
         city: true,
+        phone: true,
         createdAt: true,
       },
     });

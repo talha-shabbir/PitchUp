@@ -13,6 +13,11 @@ export class MatchController {
         return this.matchService.findMine(req.user.userId);
     }
 
+    @Get('history')
+    findHistory(@Request() req) {
+        return this.matchService.findHistory(req.user.userId);
+    }
+
     @Patch(':id/status')
     updateStatus(
         @Param('id') id: string,

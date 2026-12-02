@@ -66,7 +66,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ item, onChallenge, isOwnTe
         </View>
         <View style={styles.tagPillsRow}>
           <View style={styles.infoPill}>
-            <Text style={styles.infoPillText}>🎯 {item.skillLevel}</Text>
+            <Text style={styles.infoPillText}>🎯 Wants: {item.skillLevel}</Text>
           </View>
         </View>
       </View>

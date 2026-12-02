@@ -9,6 +9,7 @@ export function updateMyProfile(data: {
   skillLevel?: string;
   preferredFormat?: string;
   city?: string;
+  phone?: string;
 }) {
   return apiClient('/user', {
     method: 'PATCH',

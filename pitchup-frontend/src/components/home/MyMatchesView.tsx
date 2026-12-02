@@ -1,15 +1,21 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors, radius, shadow, spacing } from '../../theme';
 import type { MatchStatus } from '../../api/match';
-import { STATUS_ACTIONS, STATUS_BADGE, STATUS_LABEL } from '../../constants/matchStatus';
+import { STATUS_BADGE, STATUS_LABEL, getStatusActions } from '../../constants/matchStatus';
 
 export interface MyMatchItem {
   id: string;
+  homeTeamId: string;
   homeTeamName: string;
   homeCaptainName: string;
+  homeCaptainEmail: string;
+  homeCaptainPhone: string | null;
+  challengingTeamId: string;
   challengingTeamName: string;
   challengingCaptainName: string;
+  challengingCaptainEmail: string;
+  challengingCaptainPhone: string | null;
   ground: string;
   dateTime: string;
   format: string;
@@ -20,6 +26,7 @@ interface MyMatchesViewProps {
   matches: MyMatchItem[];
   loading: boolean;
   error: string | null;
+  myTeamId?: string;
   onStatusUpdate: (id: string, status: MatchStatus) => void;
 }
 
@@ -27,6 +34,7 @@ export const MyMatchesView: React.FC<MyMatchesViewProps> = ({
   matches,
   loading,
   error,
+  myTeamId,
   onStatusUpdate,
 }) => {
   if (loading) {
@@ -49,7 +57,7 @@ export const MyMatchesView: React.FC<MyMatchesViewProps> = ({
     return (
       <View style={styles.emptyState}>
         <Text style={styles.emptyIcon}>🏏</Text>
-        <Text style={styles.emptyTitle}>No Confirmed Matches</Text>
+        <Text style={styles.emptyTitle}>No Matches Yet</Text>
         <Text style={styles.emptyText}>
           Accepted challenges will appear here.
         </Text>
@@ -59,8 +67,13 @@ export const MyMatchesView: React.FC<MyMatchesViewProps> = ({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Confirmed Matches</Text>
-      {matches.map((match) => (
+      <Text style={styles.sectionTitle}>Your Matches</Text>
+      {matches.map((match) => {
+        const isChallenger = match.challengingTeamId === myTeamId;
+        const opponent = isChallenger
+          ? { team: match.homeTeamName, captain: match.homeCaptainName, email: match.homeCaptainEmail, phone: match.homeCaptainPhone }
+          : { team: match.challengingTeamName, captain: match.challengingCaptainName, email: match.challengingCaptainEmail, phone: match.challengingCaptainPhone };
+        return (
         <View key={match.id} style={styles.matchCard}>
           <View style={styles.headerRow}>
             <Text style={styles.dateTime}>{match.dateTime}</Text>
@@ -95,7 +108,29 @@ export const MyMatchesView: React.FC<MyMatchesViewProps> = ({
             <Text style={styles.detail}>📍 {match.ground}</Text>
             <Text style={styles.detail}>🏏 {match.format}</Text>
           </View>
-          {STATUS_ACTIONS[match.status].map((action) => (
+
+          <View style={styles.contact}>
+            <Text style={styles.contactTitle}>Opponent captain · {opponent.captain}</Text>
+            <View style={styles.contactRow}>
+              {opponent.phone ? (
+                <TouchableOpacity style={styles.contactBtn} onPress={() => Linking.openURL(`tel:${opponent.phone}`)}>
+                  <Text style={styles.contactBtnText}>📞 {opponent.phone}</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity style={styles.contactBtn} onPress={() => Linking.openURL(`mailto:${opponent.email}`)}>
+                <Text style={styles.contactBtnText} numberOfLines={1}>✉️ {opponent.email}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {match.status === 'PENDING' && (
+            <Text style={styles.pendingNote}>
+              {isChallenger
+                ? `${match.homeTeamName} accepted your challenge. Confirm to lock in the match.`
+                : `Waiting for ${match.challengingTeamName} to confirm.`}
+            </Text>
+          )}
+          {getStatusActions(match.status, isChallenger).map((action) => (
             <TouchableOpacity
               key={action.next}
               style={[
@@ -115,7 +150,8 @@ export const MyMatchesView: React.FC<MyMatchesViewProps> = ({
             </TouchableOpacity>
           ))}
         </View>
-      ))}
+        );
+      })}
     </View>
   );
 };
@@ -212,6 +248,44 @@ const styles = StyleSheet.create({
   detail: {
     color: colors.textDark,
     fontSize: 13,
+  },
+  contact: {
+    borderTopColor: colors.divider,
+    borderTopWidth: 1,
+    marginTop: spacing.xs,
+    paddingTop: spacing.xs,
+  },
+  contactTitle: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  contactRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: 6,
+  },
+  contactBtn: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: 8,
+    maxWidth: '100%',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  contactBtnText: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  pendingNote: {
+    backgroundColor: colors.warningBg,
+    borderRadius: 8,
+    color: colors.warningText,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: spacing.sm,
+    padding: spacing.xs,
   },
   centeredState: {
     alignItems: 'center',

@@ -116,6 +116,8 @@ export class ChallengeService {
           ground: challenge.matchRequest.ground,
           matchDateTime: challenge.matchRequest.matchDateTime,
           format: challenge.matchRequest.preferredFormat,
+          // the challenging captain still has to confirm (accepted by both sides)
+          status: 'PENDING',
         },
       }),
     ]);

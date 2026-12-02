@@ -72,6 +72,7 @@ model User {
   skillLevel  SkillLevel?
   preferredFormat   PreferredFormat?
   city      String?
+  phone     String?
 }
 
 model Team {
@@ -140,6 +141,6 @@ model Match {
   ground         String
   matchDateTime  DateTime
   format         PreferredFormat?
-  status         MatchStatus  @default(CONFIRMED)
+  status         MatchStatus  @default(PENDING)
   createdAt      DateTime     @default(now())
 }

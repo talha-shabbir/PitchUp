@@ -10,7 +10,7 @@ export type MatchStatus =
 export interface MatchTeam {
   id: string;
   name: string;
-  captain: { name: string; email: string };
+  captain: { name: string; email: string; phone: string | null };
 }
 
 export interface Match {
@@ -32,4 +32,18 @@ export function updateMatchStatus(id: string, status: MatchStatus) {
     method: 'PATCH',
     body: JSON.stringify({ status }),
   });
+}
+
+export interface MatchHistoryItem {
+  id: string;
+  matchDateTime: string;
+  ground: string;
+  format: string | null;
+  status: MatchStatus;
+  myTeam: { id: string; name: string };
+  opponent: { id: string; name: string };
+}
+
+export function getMatchHistory(): Promise<MatchHistoryItem[]> {
+  return apiClient('/match/history');
 }

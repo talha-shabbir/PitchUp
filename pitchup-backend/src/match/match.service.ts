@@ -4,7 +4,7 @@ import { MatchStatus } from '../../generated/prisma/enums';
 
 
 const ALLOWED_TRANSITIONS: Record<MatchStatus, MatchStatus[]> = {
-    PENDING: [],
+    PENDING: ['CONFIRMED', 'CANCELLED'],
     CONFIRMED: ['IN_PROGRESS', 'CANCELLED'],
     IN_PROGRESS: ['COMPLETED'],
     COMPLETED: [],
@@ -30,14 +30,14 @@ export class MatchService {
                 matchRequest: {
                     include: {
                         team: {
-                            include: { captain: { select: { name: true, email: true } } },
+                            include: { captain: { select: { name: true, email: true, phone: true } } },
                         },
                     },
                 },
                 challenge: {
                     include: {
                         challengingTeam: {
-                            include: { captain: { select: { name: true, email: true } } },
+                            include: { captain: { select: { name: true, email: true, phone: true } } },
                         },
                     },
                 },
@@ -88,9 +88,77 @@ export class MatchService {
       );
     }
 
+    // The host already agreed by accepting the challenge, so only the
+    // challenging captain can confirm a pending match.
+    if (match.status === 'PENDING' && newStatus === 'CONFIRMED' && !isChallengerCaptain) {
+      throw new ForbiddenException(
+        'Waiting for the challenging captain to confirm this match',
+      );
+    }
+
     return this.prisma.match.update({
       where: { id },
       data: { status: newStatus },
+    });
+  }
+
+  // Every match the user is part of: as captain, or as a squad member of either team.
+  async findHistory(userId: string) {
+    const inTeam = {
+      OR: [{ captainId: userId }, { members: { some: { userId } } }],
+    };
+
+    const matches = await this.prisma.match.findMany({
+      where: {
+        OR: [
+          { matchRequest: { team: inTeam } },
+          { challenge: { challengingTeam: inTeam } },
+        ],
+      },
+      include: {
+        matchRequest: {
+          include: {
+            team: {
+              select: {
+                id: true,
+                name: true,
+                captainId: true,
+                members: { where: { userId }, select: { id: true } },
+              },
+            },
+          },
+        },
+        challenge: {
+          include: {
+            challengingTeam: {
+              select: {
+                id: true,
+                name: true,
+                captainId: true,
+                members: { where: { userId }, select: { id: true } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { matchDateTime: 'desc' },
+    });
+
+    return matches.map((m) => {
+      const host = m.matchRequest.team;
+      const challenger = m.challenge.challengingTeam;
+      const playedForHost = host.captainId === userId || host.members.length > 0;
+      const myTeam = playedForHost ? host : challenger;
+      const opponent = playedForHost ? challenger : host;
+      return {
+        id: m.id,
+        matchDateTime: m.matchDateTime,
+        ground: m.ground,
+        format: m.format,
+        status: m.status,
+        myTeam: { id: myTeam.id, name: myTeam.name },
+        opponent: { id: opponent.id, name: opponent.name },
+      };
     });
   }
 }

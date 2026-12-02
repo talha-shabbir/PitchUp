@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsOptional, IsString, Matches } from 'class-validator';
 import {
   Role,
   SkillLevel,
@@ -21,4 +21,11 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsString()
   city?: string;
+
+  // shown to the opposing captain once a match is arranged
+  @IsOptional()
+  @Matches(/^\+?[0-9][0-9\s-]{6,19}$/, {
+    message: 'phone must be a valid phone number, e.g. +92 300 1234567',
+  })
+  phone?: string;
 }

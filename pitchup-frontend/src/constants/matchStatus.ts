@@ -24,16 +24,27 @@ export interface StatusAction {
 }
 
 // Mirrors the server's transition rules. The server still enforces them.
-export const STATUS_ACTIONS: Record<MatchStatus, StatusAction[]> = {
-    PENDING: [],
-    CONFIRMED: [
-        { label: 'Start Match', next: 'IN_PROGRESS', variant: 'primary' },
-        { label: 'Cancel', next: 'CANCELLED', variant: 'danger' },
-    ],
-    IN_PROGRESS: [{ label: 'Mark Completed', next: 'COMPLETED', variant: 'primary' }],
-    COMPLETED: [],
-    CANCELLED: [],
-};
+// A pending match was accepted by the host; only the challenging captain confirms it.
+export function getStatusActions(status: MatchStatus, isChallenger: boolean): StatusAction[] {
+    switch (status) {
+        case 'PENDING':
+            return [
+                ...(isChallenger
+                    ? [{ label: 'Confirm Match', next: 'CONFIRMED' as const, variant: 'primary' as const }]
+                    : []),
+                { label: 'Cancel', next: 'CANCELLED', variant: 'danger' },
+            ];
+        case 'CONFIRMED':
+            return [
+                { label: 'Start Match', next: 'IN_PROGRESS', variant: 'primary' },
+                { label: 'Cancel', next: 'CANCELLED', variant: 'danger' },
+            ];
+        case 'IN_PROGRESS':
+            return [{ label: 'Mark Completed', next: 'COMPLETED', variant: 'primary' }];
+        default:
+            return [];
+    }
+}
 
 export const isActiveStatus = (status: MatchStatus) =>
-    status === 'CONFIRMED' || status === 'IN_PROGRESS';
+    status === 'PENDING' || status === 'CONFIRMED' || status === 'IN_PROGRESS';
