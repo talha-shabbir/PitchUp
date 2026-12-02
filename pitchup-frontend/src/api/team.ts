@@ -32,3 +32,31 @@ export function createTeam(data: {
     body: JSON.stringify(data),
   });
 }
+export type TeamMember = {
+  id: string;
+  name: string;
+  role: string | null;
+  userId: string | null;
+  createdAt: string;
+};
+
+export function getTeamMembers(teamId: string): Promise<TeamMember[]> {
+  return apiClient(`/team/${teamId}/members`);
+}
+
+// Pass `email` to add a registered player, or `name` for an unregistered one.
+export function addTeamMember(
+  teamId: string,
+  data: { email?: string; name?: string; role?: string },
+): Promise<TeamMember> {
+  return apiClient(`/team/${teamId}/members`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function removeTeamMember(teamId: string, memberId: string) {
+  return apiClient(`/team/${teamId}/members/${memberId}`, {
+    method: 'DELETE',
+  });
+}

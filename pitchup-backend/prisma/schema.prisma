@@ -67,6 +67,7 @@ model User {
   teamsAsCaptain Team[] 
   isAdmin   Boolean       @default(false)
   status    AccountStatus @default(ACTIVE)
+  teamMemberships TeamMember[]
   role      Role?
   skillLevel  SkillLevel?
   preferredFormat   PreferredFormat?
@@ -86,6 +87,20 @@ model Team {
   preferredFormat   PreferredFormat?
   matchRequests   MatchRequest[]
   challengeSent Challenge[]
+  members       TeamMember[]
+}
+
+model TeamMember {
+  id        String   @id @default(uuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  name      String
+  role      Role?
+  createdAt DateTime @default(now())
+
+  @@unique([teamId, userId])
 }
 
 model MatchRequest {
