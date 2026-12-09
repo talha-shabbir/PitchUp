@@ -12,6 +12,8 @@ export interface MatchRequestItem {
   format: string;
   opponentLevel: string;
   dateTime: string;
+  /** status of the challenge my team already sent to this request, if any */
+  myChallengeStatus: 'PENDING' | 'ACCEPTED' | 'REJECTED' | null;
 }
 
 export interface MyMatchItem {
@@ -53,6 +55,7 @@ export function toMatchRequestItem(raw: any): MatchRequestItem {
     format: raw.preferredFormat ?? 'Any',
     opponentLevel: raw.skillLevel ? skillLabels[raw.skillLevel as SkillLevel] : 'Any level',
     dateTime: formatDateTime(raw.matchDateTime),
+    myChallengeStatus: raw.myChallengeStatus ?? null,
   };
 }
 

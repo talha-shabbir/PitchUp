@@ -83,9 +83,14 @@ export default function Home() {
         onPress: async () => {
           try {
             await sendChallenge(item.id, myTeam.id);
+            // mark the card right away so the button can't be pressed again
+            setRequests((prev) =>
+              prev.map((r) => (r.id === item.id ? { ...r, myChallengeStatus: 'PENDING' } : r)),
+            );
             toast.success('Challenge sent', `${item.teamName}'s captain will be notified.`);
           } catch (err: any) {
             toast.error('Could not send challenge', err.message);
+            void loadRequests();
           }
         },
       },

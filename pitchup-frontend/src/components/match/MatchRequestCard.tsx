@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { CalendarDays, MapPin, Swords, Target } from 'lucide-react-native';
+import { CalendarDays, CircleCheck, CircleX, MapPin, Swords, Target } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card } from '../ui';
 import { colors, spacing } from '../../theme';
 import { formatName } from '../../lib/format';
@@ -40,6 +40,10 @@ export function MatchRequestCard({ item, isOwnTeam, onChallenge }: Props) {
             Your match request · waiting for challengers
           </AppText>
         </View>
+      ) : item.myChallengeStatus === 'REJECTED' ? (
+        <Button title="Challenge declined" icon={CircleX} size="sm" variant="secondary" disabled onPress={onChallenge} />
+      ) : item.myChallengeStatus ? (
+        <Button title="Challenge sent" icon={CircleCheck} size="sm" variant="secondary" disabled onPress={onChallenge} />
       ) : (
         <Button title="Send Challenge" icon={Swords} size="sm" variant="secondary" onPress={onChallenge} />
       )}
