@@ -25,10 +25,10 @@ export default function Matches() {
   const handleStatus = (id: string, status: MatchStatus) => {
     const destructive = status === 'CANCELLED';
     Alert.alert(
-      destructive ? 'Cancel this match?' : `Mark as ${STATUS_LABEL[status]}?`,
+      destructive ? 'Cancel this match?' : 'Confirm this match?',
       destructive ? 'Both teams will see the match as cancelled.' : undefined,
       [
-        { text: 'Not now', style: 'cancel' },
+        { text: 'Keep it', style: 'cancel' },
         {
           text: destructive ? 'Cancel match' : 'Confirm',
           style: destructive ? 'destructive' : 'default',

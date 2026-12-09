@@ -1,0 +1,251 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { CalendarDays, MapPin, Play, Radio, Undo2 } from 'lucide-react-native';
+import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../../components/ui';
+import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
+import { CreasePanel } from '../../../components/scoring/CreasePanel';
+import { ScoringPad } from '../../../components/scoring/ScoringPad';
+import { PlayerPicker } from '../../../components/scoring/PlayerPicker';
+import { Scorecard } from '../../../components/scoring/Scorecard';
+import { WicketSheet, type WicketData } from '../../../components/scoring/WicketSheet';
+import { Detail } from '../../../components/match/MatchRequestCard';
+import {
+  getScoring,
+  recordBall,
+  setPlayers,
+  undoBall,
+  type ExtraType,
+  type ScoringState,
+} from '../../../api/scoring';
+import { formatDateTime } from '../../../lib/format';
+import { colors, spacing } from '../../../theme';
+
+const POLL_MS = 5000;
+
+export default function LiveMatch() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const toast = useToast();
+  const [state, setState] = useState<ScoringState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<'live' | 'scorecard'>('live');
+  const [wicketExtra, setWicketExtra] = useState<ExtraType | null>(null);
+  const busyRef = useRef(false);
+
+  const load = useCallback(async () => {
+    if (busyRef.current) return;
+    try {
+      setState(await getScoring(id));
+      setError(null);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }, [id]);
+
+  // refresh on focus, and keep polling while the match is live
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+  const live = state?.status === 'IN_PROGRESS';
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(() => void load(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [live, load]);
+
+  const act = async (fn: () => Promise<ScoringState>) => {
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const next = await fn();
+      setState(next);
+      if (next.status === 'COMPLETED' && state?.status !== 'COMPLETED') {
+        toast.success('Match complete', next.resultText ?? undefined);
+        setView('scorecard');
+      }
+      return true;
+    } catch (e: any) {
+      toast.error('Not recorded', e.message);
+      return false;
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  if (error && !state) {
+    return (
+      <Screen>
+        <ScreenHeader back title="Match" />
+        <EmptyState icon={Radio} title="Couldn't load the match" message={error} actionLabel="Try again" onAction={load} />
+      </Screen>
+    );
+  }
+  if (!state) {
+    return (
+      <Screen>
+        <ActivityIndicator color={colors.primary} style={styles.loader} />
+      </Screen>
+    );
+  }
+
+  const current = state.innings.find((i) => i.status === 'IN_PROGRESS');
+  const shown = current ?? state.innings.at(-1);
+  const batting = current ? (current.battingTeamId === state.home.id ? state.home : state.away) : null;
+  const bowling = current ? (current.bowlingTeamId === state.home.id ? state.home : state.away) : null;
+  const player = (pid: string | null) => [...state.home.players, ...state.away.players].find((p) => p.id === pid);
+  const scoring = state.isScorer && live && current && batting && bowling;
+
+  const undo = () =>
+    Alert.alert('Undo last ball?', 'The last delivery will be removed from the scorecard.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Undo', style: 'destructive', onPress: () => void act(() => undoBall(id)) },
+    ]);
+
+  const onWicket = async (data: WicketData) => {
+    const ok = await act(() =>
+      recordBall(id, {
+        runs: data.runs,
+        extraType: wicketExtra ?? 'NONE',
+        isWicket: true,
+        wicketType: data.wicketType,
+        dismissedId: data.dismissedId,
+        fielderId: data.fielderId,
+      }),
+    );
+    if (ok) setWicketExtra(null);
+  };
+
+  // what the scorer has to do next
+  let scorerPanel: React.ReactNode = null;
+  if (scoring) {
+    const unavailable = (pid: string) =>
+      current.outBatsmen.includes(pid)
+        ? 'Out'
+        : pid === current.strikerId || pid === current.nonStrikerId
+          ? 'At the crease'
+          : null;
+    if (!current.strikerId || !current.nonStrikerId) {
+      const slot = !current.strikerId ? 'strikerId' : 'nonStrikerId';
+      const opening = current.legalBalls === 0 && current.outBatsmen.length === 0;
+      scorerPanel = (
+        <PlayerPicker
+          title={opening ? (slot === 'strikerId' ? 'Opening striker' : 'Opening non-striker') : slot === 'strikerId' ? 'New batter (on strike)' : 'New batter (non-striker)'}
+          subtitle={`${batting.name} batting`}
+          players={batting.players}
+          disabledReason={unavailable}
+          onPick={(pid) => void act(() => setPlayers(id, { [slot]: pid }))}
+        />
+      );
+    } else if (!current.bowlerId) {
+      scorerPanel = (
+        <PlayerPicker
+          title={current.legalBalls === 0 ? 'Opening bowler' : `Bowler for over ${Math.floor(current.legalBalls / 6) + 1}`}
+          subtitle={`${bowling.name} bowling`}
+          players={bowling.players}
+          disabledReason={(pid) => (pid === current.previousOverBowlerId ? 'Bowled the last over' : null)}
+          onPick={(pid) => void act(() => setPlayers(id, { bowlerId: pid }))}
+        />
+      );
+    } else {
+      scorerPanel = (
+        <>
+          <CreasePanel innings={current} />
+          <View style={styles.gap} />
+          <ScoringPad
+            busy={busy}
+            onRuns={(runs, extraType) => void act(() => recordBall(id, { runs, extraType }))}
+            onWicket={(extraType) => setWicketExtra(extraType)}
+            onUndo={undo}
+          />
+        </>
+      );
+    }
+  }
+
+  return (
+    <Screen>
+      <ScreenHeader back title={`${state.home.name} vs ${state.away.name}`} />
+      <View style={styles.details}>
+        <Detail icon={MapPin} text={state.ground} />
+        <Detail icon={CalendarDays} text={formatDateTime(state.matchDateTime)} />
+      </View>
+
+      <ScoreHeader state={state} innings={shown} />
+
+      {state.status === 'CONFIRMED' ? (
+        <Card style={styles.block}>
+          <AppText variant="subheading">Ready to play?</AppText>
+          <AppText variant="caption" color={colors.textMuted} style={styles.blockText}>
+            {state.canStart
+              ? 'Record the toss and openers to start ball-by-ball scoring. You will be the scorer.'
+              : `Scoring opens at ${new Date(state.scoringOpensAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. Either captain can start it.`}
+          </AppText>
+          {state.canStart ? (
+            <Button title="Start scoring" icon={Play} onPress={() => router.push({ pathname: '/match/[id]/start', params: { id } })} />
+          ) : null}
+        </Card>
+      ) : null}
+
+      {state.innings.length ? (
+        <View style={styles.tabs}>
+          <Chip label={live ? 'Live' : 'Summary'} selected={view === 'live'} onPress={() => setView('live')} />
+          <Chip label="Scorecard" selected={view === 'scorecard'} onPress={() => setView('scorecard')} />
+          {live ? (
+            <View style={styles.liveDot}>
+              <View style={styles.dot} />
+              <AppText variant="captionMedium" color={colors.error}>
+                Live
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {view === 'scorecard' ? (
+        <Scorecard state={state} />
+      ) : scoring ? (
+        scorerPanel
+      ) : current ? (
+        <>
+          <CreasePanel innings={current} />
+          <AppText variant="caption" color={colors.textMuted} align="center" style={styles.note}>
+            Updates automatically every few seconds.
+          </AppText>
+        </>
+      ) : state.status === 'COMPLETED' ? (
+        <Scorecard state={state} />
+      ) : null}
+
+      {state.isScorer && state.status === 'COMPLETED' ? (
+        <Button title="Undo last ball" icon={Undo2} variant="ghost" onPress={undo} style={styles.note} />
+      ) : null}
+
+      <WicketSheet
+        visible={wicketExtra !== null}
+        extraType={wicketExtra ?? 'NONE'}
+        striker={player(current?.strikerId ?? null)}
+        nonStriker={player(current?.nonStrikerId ?? null)}
+        fielders={bowling?.players ?? []}
+        busy={busy}
+        onClose={() => setWicketExtra(null)}
+        onConfirm={onWicket}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  loader: { marginTop: spacing.xl },
+  details: { gap: 6, marginTop: -spacing.sm, marginBottom: spacing.sm },
+  block: { marginTop: spacing.sm, gap: spacing.xs },
+  blockText: { marginBottom: spacing.xs },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: spacing.sm },
+  liveDot: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.error },
+  gap: { height: spacing.sm - 4 },
+  note: { marginTop: spacing.sm },
+});

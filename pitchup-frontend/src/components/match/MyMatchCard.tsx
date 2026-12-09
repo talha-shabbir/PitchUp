@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { CalendarDays, Hourglass, Mail, MapPin, Phone, Trophy } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { CalendarDays, ClipboardList, Hourglass, Mail, MapPin, Phone, Play, Radio, Trophy } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card } from '../ui';
 import { colors, radius, spacing } from '../../theme';
 import { formatName } from '../../lib/format';
@@ -57,10 +58,10 @@ export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
         </View>
       ) : null}
       {match.status === 'COMPLETED' ? (
-        <View style={[styles.note, styles.noteNeutral]}>
-          <Trophy size={16} color={colors.textMuted} />
-          <AppText variant="caption" color={colors.textMuted} style={styles.noteText}>
-            Match completed. Scorecards arrive with live scoring.
+        <View style={[styles.note, styles.noteResult]}>
+          <Trophy size={16} color={colors.primary} />
+          <AppText variant="captionMedium" color={colors.primaryDark} style={styles.noteText}>
+            {match.resultText ?? 'Match completed'}
           </AppText>
         </View>
       ) : null}
@@ -82,6 +83,17 @@ export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
         </View>
       ) : null}
 
+      {match.status === 'CONFIRMED' || match.status === 'IN_PROGRESS' || match.status === 'COMPLETED' ? (
+        <Button
+          title={match.status === 'CONFIRMED' ? 'Open match' : match.status === 'IN_PROGRESS' ? 'Live score' : 'View scorecard'}
+          icon={match.status === 'CONFIRMED' ? Play : match.status === 'IN_PROGRESS' ? Radio : ClipboardList}
+          size="sm"
+          variant={match.status === 'COMPLETED' ? 'outline' : 'primary'}
+          onPress={() => router.push({ pathname: '/match/[id]', params: { id: match.id } })}
+          style={styles.open}
+        />
+      ) : null}
+
       {actions.length > 0 ? (
         <View style={styles.actions}>
           {actions.map((action) => (
@@ -89,7 +101,7 @@ export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
               key={action.next}
               title={action.label}
               size="sm"
-              variant={action.variant === 'danger' ? 'outline' : 'primary'}
+              variant={action.variant === 'danger' ? 'ghost' : 'primary'}
               onPress={() => onStatusUpdate(match.id, action.next)}
               style={styles.action}
             />
@@ -151,7 +163,8 @@ const styles = StyleSheet.create({
     padding: 10,
     marginTop: spacing.sm - 4,
   },
-  noteNeutral: { backgroundColor: colors.pillBg },
+  noteResult: { backgroundColor: colors.primaryLight },
+  open: { marginTop: spacing.sm },
   noteText: { flex: 1 },
   contact: { marginTop: spacing.sm - 4, paddingTop: spacing.sm - 4, borderTopWidth: 1, borderTopColor: colors.divider },
   captain: { marginTop: 2 },

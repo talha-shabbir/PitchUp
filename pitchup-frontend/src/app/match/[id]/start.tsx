@@ -1,0 +1,174 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Minus, Play, Plus } from 'lucide-react-native';
+import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../../components/ui';
+import { PlayerPicker } from '../../../components/scoring/PlayerPicker';
+import { getScoring, startMatch, type ScoringState } from '../../../api/scoring';
+import { colors, radius, spacing } from '../../../theme';
+
+const DEFAULT_OVERS: Record<string, number> = { T20: 20, ODI: 50, TAPE_BALL: 10 };
+
+export default function StartMatch() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const toast = useToast();
+  const [state, setState] = useState<ScoringState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tossWinner, setTossWinner] = useState<string | null>(null);
+  const [decision, setDecision] = useState<'BAT' | 'BOWL' | null>(null);
+  const [overs, setOvers] = useState(20);
+  const [striker, setStriker] = useState<string | null>(null);
+  const [nonStriker, setNonStriker] = useState<string | null>(null);
+  const [bowler, setBowler] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+
+  useEffect(() => {
+    getScoring(id)
+      .then((s) => {
+        setState(s);
+        setOvers(DEFAULT_OVERS[s.format ?? ''] ?? 20);
+      })
+      .catch((e) => setError(e.message));
+  }, [id]);
+
+  const sides = useMemo(() => {
+    if (!state || !tossWinner || !decision) return null;
+    const winner = tossWinner === state.home.id ? state.home : state.away;
+    const loser = winner === state.home ? state.away : state.home;
+    return decision === 'BAT' ? { batting: winner, bowling: loser } : { batting: loser, bowling: winner };
+  }, [state, tossWinner, decision]);
+
+  const changeSides = (fn: () => void) => {
+    fn();
+    setStriker(null);
+    setNonStriker(null);
+    setBowler(null);
+  };
+
+  const start = async () => {
+    if (!tossWinner || !decision || !striker || !nonStriker || !bowler) return;
+    setStarting(true);
+    try {
+      await startMatch(id, { tossWinnerTeamId: tossWinner, tossDecision: decision, oversPerInnings: overs, strikerId: striker, nonStrikerId: nonStriker, bowlerId: bowler });
+      toast.success('Match started', 'Good luck to both teams!');
+      router.replace({ pathname: '/match/[id]', params: { id } });
+    } catch (e: any) {
+      toast.error('Could not start the match', e.message);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  if (error) {
+    return (
+      <Screen>
+        <ScreenHeader back title="Start match" />
+        <EmptyState icon={Play} title="Couldn't load the match" message={error} />
+      </Screen>
+    );
+  }
+  if (!state) {
+    return (
+      <Screen>
+        <ActivityIndicator color={colors.primary} style={styles.loader} />
+      </Screen>
+    );
+  }
+  if (!state.canStart) {
+    const opens = new Date(state.scoringOpensAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return (
+      <Screen>
+        <ScreenHeader back title="Start match" />
+        <EmptyState
+          icon={Play}
+          title={state.status === 'CONFIRMED' ? 'Not time yet' : 'This match cannot be started'}
+          message={state.status === 'CONFIRMED' ? `Scoring opens at ${opens}, 30 minutes before the start.` : `The match is ${state.status.toLowerCase().replace('_', ' ')}.`}
+        />
+      </Screen>
+    );
+  }
+
+  const ready = !!(tossWinner && decision && striker && nonStriker && bowler);
+
+  return (
+    <Screen>
+      <ScreenHeader back title="Start match" subtitle={`${state.home.name} vs ${state.away.name} · ${state.ground}`} />
+
+      <Card style={styles.section}>
+        <AppText variant="label" color={colors.text} style={styles.label}>
+          Who won the toss?
+        </AppText>
+        <View style={styles.chips}>
+          {[state.home, state.away].map((t) => (
+            <Chip key={t.id} label={t.name} selected={tossWinner === t.id} onPress={() => changeSides(() => setTossWinner(t.id))} />
+          ))}
+        </View>
+        <AppText variant="label" color={colors.text} style={styles.label}>
+          They chose to
+        </AppText>
+        <View style={styles.chips}>
+          <Chip label="Bat first" selected={decision === 'BAT'} onPress={() => changeSides(() => setDecision('BAT'))} />
+          <Chip label="Bowl first" selected={decision === 'BOWL'} onPress={() => changeSides(() => setDecision('BOWL'))} />
+        </View>
+        <AppText variant="label" color={colors.text} style={styles.label}>
+          Overs per innings
+        </AppText>
+        <View style={styles.stepper}>
+          <Pressable onPress={() => setOvers((o) => Math.max(1, o - 1))} style={styles.stepBtn} accessibilityLabel="Fewer overs">
+            <Minus size={18} color={colors.textDark} />
+          </Pressable>
+          <AppText variant="title" style={styles.overs}>
+            {overs}
+          </AppText>
+          <Pressable onPress={() => setOvers((o) => Math.min(50, o + 1))} style={styles.stepBtn} accessibilityLabel="More overs">
+            <Plus size={18} color={colors.textDark} />
+          </Pressable>
+          <View style={styles.presets}>
+            {[5, 10, 20].map((n) => (
+              <Chip key={n} label={String(n)} selected={overs === n} onPress={() => setOvers(n)} />
+            ))}
+          </View>
+        </View>
+      </Card>
+
+      {sides ? (
+        <>
+          <AppText variant="heading" style={styles.sectionTitle}>
+            {sides.batting.name} bat first
+          </AppText>
+          <PlayerPicker title="Striker" subtitle="Faces the first ball" players={sides.batting.players} selectedId={striker} disabledIds={[nonStriker]} onPick={setStriker} />
+          <PlayerPicker title="Non-striker" players={sides.batting.players} selectedId={nonStriker} disabledIds={[striker]} onPick={setNonStriker} />
+          <PlayerPicker title={`Opening bowler (${sides.bowling.name})`} players={sides.bowling.players} selectedId={bowler} onPick={setBowler} />
+        </>
+      ) : (
+        <AppText variant="caption" color={colors.textMuted} align="center" style={styles.hint}>
+          Choose the toss result to pick the openers.
+        </AppText>
+      )}
+
+      <Button title="Start match" icon={Play} onPress={start} disabled={!ready} loading={starting} style={styles.submit} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  loader: { marginTop: spacing.xl },
+  section: { marginBottom: spacing.sm },
+  sectionTitle: { marginVertical: spacing.xs },
+  label: { marginBottom: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  stepBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  overs: { minWidth: 36, textAlign: 'center' },
+  presets: { flexDirection: 'row', gap: 6, marginLeft: 'auto' },
+  hint: { marginVertical: spacing.md },
+  submit: { marginTop: spacing.xs },
+});

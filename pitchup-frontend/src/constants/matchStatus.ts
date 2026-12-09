@@ -34,13 +34,11 @@ export function getStatusActions(status: MatchStatus, isChallenger: boolean): St
                     : []),
                 { label: 'Cancel', next: 'CANCELLED', variant: 'danger' },
             ];
+        // starting and finishing a match happens through live scoring
         case 'CONFIRMED':
-            return [
-                { label: 'Start Match', next: 'IN_PROGRESS', variant: 'primary' },
-                { label: 'Cancel', next: 'CANCELLED', variant: 'danger' },
-            ];
+            return [{ label: 'Cancel', next: 'CANCELLED', variant: 'danger' }];
         case 'IN_PROGRESS':
-            return [{ label: 'Mark Completed', next: 'COMPLETED', variant: 'primary' }];
+            return [{ label: 'Abandon', next: 'CANCELLED', variant: 'danger' }];
         default:
             return [];
     }

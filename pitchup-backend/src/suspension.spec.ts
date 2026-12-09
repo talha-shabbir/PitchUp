@@ -197,8 +197,15 @@ describe('MatchService.updateStatus', () => {
 
   it('keeps the existing behaviour when both teams are ACTIVE', async () => {
     findUnique.mockResolvedValue(matchRow('ACTIVE', 'ACTIVE'));
-    await service.updateStatus('m1', 'chal-captain', 'IN_PROGRESS' as any);
+    await service.updateStatus('m1', 'chal-captain', 'CANCELLED' as any);
     expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves starting a match to live scoring', async () => {
+    findUnique.mockResolvedValue(matchRow('ACTIVE', 'ACTIVE'));
+    await expect(service.updateStatus('m1', 'host-captain', 'IN_PROGRESS' as any)).rejects.toThrow(
+      'Cannot change status',
+    );
   });
 
   it('still enforces the existing transition rules', async () => {

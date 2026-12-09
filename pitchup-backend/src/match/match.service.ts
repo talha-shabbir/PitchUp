@@ -5,8 +5,10 @@ import { MatchStatus } from '../../generated/prisma/enums';
 
 const ALLOWED_TRANSITIONS: Record<MatchStatus, MatchStatus[]> = {
     PENDING: ['CONFIRMED', 'CANCELLED'],
-    CONFIRMED: ['IN_PROGRESS', 'CANCELLED'],
-    IN_PROGRESS: ['COMPLETED'],
+    // a match goes IN_PROGRESS -> COMPLETED through live scoring (/scoring)
+    CONFIRMED: ['CANCELLED'],
+    // a match in progress can still be abandoned
+    IN_PROGRESS: ['CANCELLED'],
     COMPLETED: [],
     CANCELLED: [],
 };

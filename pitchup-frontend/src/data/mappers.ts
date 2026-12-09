@@ -30,6 +30,7 @@ export interface MyMatchItem {
   dateTime: string;
   format: string | null;
   status: MatchStatus;
+  resultText: string | null;
 }
 
 export interface ChallengeItem {
@@ -74,6 +75,7 @@ export function toMyMatchItem(raw: any): MyMatchItem {
     dateTime: formatDateTime(raw.matchDateTime),
     format: raw.format ?? null,
     status: raw.status as MatchStatus,
+    resultText: raw.resultText ?? null,
   };
 }
 

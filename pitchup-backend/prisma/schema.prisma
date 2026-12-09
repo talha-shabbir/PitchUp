@@ -68,6 +68,7 @@ model User {
   isAdmin   Boolean       @default(false)
   status    AccountStatus @default(ACTIVE)
   teamMemberships TeamMember[]
+  matchesScored   Match[] @relation("MatchScorer")
   role      Role?
   skillLevel  SkillLevel?
   preferredFormat   PreferredFormat?
@@ -143,4 +144,127 @@ model Match {
   format         PreferredFormat?
   status         MatchStatus  @default(PENDING)
   createdAt      DateTime     @default(now())
+
+  // live scoring (6.5)
+  scorerId         String?
+  scorer           User?         @relation("MatchScorer", fields: [scorerId], references: [id])
+  oversPerInnings  Int?
+  tossWinnerTeamId String?
+  tossDecision     TossDecision?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  winnerTeamId     String?
+  resultText       String?
+  innings          Innings[]
+}
+
+enum TossDecision {
+  BAT
+  BOWL
+}
+
+enum InningsStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ExtraType {
+  NONE
+  WIDE
+  NO_BALL
+  BYE
+  LEG_BYE
+}
+
+enum WicketType {
+  BOWLED
+  CAUGHT
+  LBW
+  RUN_OUT
+  STUMPED
+  HIT_WICKET
+}
+
+model Innings {
+  id            String        @id @default(uuid())
+  matchId       String
+  match         Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  number        Int
+  battingTeamId String
+  bowlingTeamId String
+  status        InningsStatus @default(IN_PROGRESS)
+  target        Int?
+  // running totals, kept in sync with the balls
+  runs          Int           @default(0)
+  wickets       Int           @default(0)
+  legalBalls    Int           @default(0)
+  extras        Int           @default(0)
+  // who is at the crease right now (TeamMember ids); null = scorer must pick
+  strikerId     String?
+  nonStrikerId  String?
+  bowlerId      String?
+  createdAt     DateTime      @default(now())
+  completedAt   DateTime?
+
+  balls          Ball[]
+  battingFigures BattingFigure[]
+  bowlingFigures BowlingFigure[]
+
+  @@unique([matchId, number])
+}
+
+model Ball {
+  id           String      @id @default(uuid())
+  inningsId    String
+  innings      Innings     @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+  sequence     Int
+  overNumber   Int
+  ballInOver   Int
+  batsmanId    String
+  nonStrikerId String
+  bowlerId     String
+  runs         Int
+  extraType    ExtraType   @default(NONE)
+  extras       Int         @default(0)
+  isWicket     Boolean     @default(false)
+  wicketType   WicketType?
+  dismissedId  String?
+  fielderId    String?
+  createdAt    DateTime    @default(now())
+
+  @@unique([inningsId, sequence])
+}
+
+// Stored when an innings ends; the statistics module (6.6) builds on these.
+model BattingFigure {
+  id          String   @id @default(uuid())
+  inningsId   String
+  innings     Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+  memberId    String
+  userId      String?
+  position    Int
+  runs        Int
+  balls       Int
+  fours       Int
+  sixes       Int
+  isOut       Boolean
+  dismissal   String?
+
+  @@unique([inningsId, memberId])
+}
+
+model BowlingFigure {
+  id        String   @id @default(uuid())
+  inningsId String
+  innings   Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+  memberId  String
+  userId    String?
+  balls     Int
+  runs      Int
+  wickets   Int
+  maidens   Int
+  wides     Int
+  noBalls   Int
+
+  @@unique([inningsId, memberId])
 }

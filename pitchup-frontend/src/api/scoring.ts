@@ -1,0 +1,134 @@
+import { apiClient } from './client';
+import type { MatchStatus } from './match';
+
+export type ExtraType = 'NONE' | 'WIDE' | 'NO_BALL' | 'BYE' | 'LEG_BYE';
+export type WicketType = 'BOWLED' | 'CAUGHT' | 'LBW' | 'RUN_OUT' | 'STUMPED' | 'HIT_WICKET';
+
+export interface Player {
+  id: string;
+  name: string;
+  role: string | null;
+}
+
+export interface ScoreTeam {
+  id: string;
+  name: string;
+  captainId: string;
+  players: Player[];
+}
+
+export interface BattingRow {
+  memberId: string;
+  name: string;
+  position: number;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  isOut: boolean;
+  dismissal: string | null;
+  strikeRate: number;
+}
+
+export interface BowlingRow {
+  memberId: string;
+  name: string;
+  overs: string;
+  balls: number;
+  runs: number;
+  wickets: number;
+  maidens: number;
+  wides: number;
+  noBalls: number;
+  economy: number;
+}
+
+export interface InningsState {
+  id: string;
+  number: number;
+  status: 'IN_PROGRESS' | 'COMPLETED';
+  battingTeamId: string;
+  bowlingTeamId: string;
+  runs: number;
+  wickets: number;
+  overs: string;
+  legalBalls: number;
+  target: number | null;
+  runRate: number;
+  requiredRunRate: number | null;
+  runsNeeded: number | null;
+  ballsLeft: number;
+  extras: { total: number; wides: number; noBalls: number; byes: number; legByes: number };
+  strikerId: string | null;
+  nonStrikerId: string | null;
+  bowlerId: string | null;
+  previousOverBowlerId: string | null;
+  outBatsmen: string[];
+  thisOver: { label: string; isWicket: boolean; extraType: ExtraType; runs: number }[];
+  batting: BattingRow[];
+  bowling: BowlingRow[];
+  fallOfWickets: { wicket: number; runs: number; overs: string; batsman: string }[];
+}
+
+export interface ScoringState {
+  id: string;
+  status: MatchStatus;
+  ground: string;
+  matchDateTime: string;
+  format: string | null;
+  oversPerInnings: number | null;
+  toss: { winnerTeamId: string; decision: 'BAT' | 'BOWL' } | null;
+  resultText: string | null;
+  winnerTeamId: string | null;
+  home: ScoreTeam;
+  away: ScoreTeam;
+  scorerId: string | null;
+  isScorer: boolean;
+  canStart: boolean;
+  scoringOpensAt: string;
+  innings: InningsState[];
+  currentInnings: number | null;
+}
+
+export function getScoring(matchId: string): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}`);
+}
+
+export function startMatch(
+  matchId: string,
+  data: {
+    tossWinnerTeamId: string;
+    tossDecision: 'BAT' | 'BOWL';
+    oversPerInnings: number;
+    strikerId: string;
+    nonStrikerId: string;
+    bowlerId: string;
+  },
+): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}/start`, { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function setPlayers(
+  matchId: string,
+  data: { strikerId?: string; nonStrikerId?: string; bowlerId?: string },
+): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}/players`, { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function recordBall(
+  matchId: string,
+  data: {
+    runs: number;
+    extraType: ExtraType;
+    isWicket?: boolean;
+    wicketType?: WicketType;
+    dismissedId?: string;
+    fielderId?: string;
+  },
+): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}/ball`, { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function undoBall(matchId: string): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}/undo`, { method: 'POST' });
+}
