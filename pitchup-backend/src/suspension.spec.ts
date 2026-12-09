@@ -65,11 +65,24 @@ describe('MatchRequestService', () => {
 
   it('hides requests of suspended teams from the public board, keeping OPEN + filters', async () => {
     matchRequest.findMany.mockResolvedValue([]);
-    await service.findAll({ city: 'Lahore' } as any);
+    await service.findAll({ city: 'Lahore' } as any, 'u1');
     const where = matchRequest.findMany.mock.calls[0][0].where;
     expect(where.status).toBe('OPEN');
     expect(where.team).toEqual({ status: 'ACTIVE' });
     expect(where.city).toBe('Lahore');
+  });
+
+  it("flags requests the caller's team already challenged", async () => {
+    matchRequest.findMany.mockResolvedValue([
+      { id: 'r1', challenges: [{ status: 'PENDING' }] },
+      { id: 'r2', challenges: [] },
+    ]);
+    const result: any[] = await service.findAll({} as any, 'u1');
+    const include = matchRequest.findMany.mock.calls[0][0].include;
+    expect(include.challenges.where).toEqual({ challengingTeam: { captainId: 'u1' } });
+    expect(result[0].myChallengeStatus).toBe('PENDING');
+    expect(result[1].myChallengeStatus).toBeNull();
+    expect(result[0].challenges).toBeUndefined();
   });
 
   it("still has the teammate's findMine() method", () => {
@@ -82,7 +95,7 @@ describe('ChallengeService', () => {
     matchRequest: { findUnique: jest.fn() },
     team: { findUnique: jest.fn() },
     challenge: {
-      create: jest.fn(), findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn(),
+      create: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn(),
     },
     match: { create: jest.fn() },
     $transaction: jest.fn(),
@@ -118,6 +131,14 @@ describe('ChallengeService', () => {
       db.challenge.create.mockResolvedValue({ id: 'c1' });
       await service.create('r1', 'ch', 'u2');
       expect(db.challenge.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('blocks the same team challenging the same request twice', async () => {
+      db.matchRequest.findUnique.mockResolvedValue(openRequest('ACTIVE'));
+      db.team.findUnique.mockResolvedValue(challenger('ACTIVE'));
+      db.challenge.findFirst.mockResolvedValueOnce({ status: 'PENDING' });
+      await expect(service.create('r1', 'ch', 'u2')).rejects.toThrow('already challenged');
+      expect(db.challenge.create).not.toHaveBeenCalled();
     });
   });
 

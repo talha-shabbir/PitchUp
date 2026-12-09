@@ -34,8 +34,8 @@ export class MatchRequestService {
     return matchRequest;
   }
 
-  async findAll(filters: FilterMatchRequestDto) {
-    return this.prisma.matchRequest.findMany({
+  async findAll(filters: FilterMatchRequestDto, userId: string) {
+    const requests = await this.prisma.matchRequest.findMany({
       where: {
         status: 'OPEN',
         // requests from suspended teams are hidden from the public board
@@ -58,8 +58,19 @@ export class MatchRequestService {
             },
           },
         },
+        // only the caller's own challenge (if any), so the app can show "Challenge sent"
+        challenges: {
+          where: { challengingTeam: { captainId: userId } },
+          select: { status: true },
+          take: 1,
+        },
       },
     });
+
+    return requests.map(({ challenges, ...request }) => ({
+      ...request,
+      myChallengeStatus: challenges[0]?.status ?? null,
+    }));
   }
 
   async findMine(userId: string) {

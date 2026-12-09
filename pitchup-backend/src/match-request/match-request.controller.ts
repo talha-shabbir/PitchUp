@@ -21,7 +21,7 @@ export class MatchRequestController {
 
     @UseGuards(JwtAuthGuard)
     @Get()
-    findAll(@Query() filters: FilterMatchRequestDto) {
-        return this.matchRequestService.findAll(filters);
+    findAll(@Query() filters: FilterMatchRequestDto, @Request() req) {
+        return this.matchRequestService.findAll(filters, req.user.userId);
     }
 }

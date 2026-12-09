@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -44,6 +44,19 @@ export class ChallengeService {
     }
     if (matchRequest.team.status === 'SUSPENDED') {
       throw new ForbiddenException('This match request is no longer available');
+    }
+
+    // 6. one challenge per team per match request — no spamming the host
+    const existing = await this.prisma.challenge.findFirst({
+      where: { matchRequestId, challengingTeamId },
+      select: { status: true },
+    });
+    if (existing) {
+      throw new ConflictException(
+        existing.status === 'REJECTED'
+          ? 'This team already declined your challenge'
+          : 'You have already challenged this team for this match',
+      );
     }
 
     // all checks passed — create the challenge
