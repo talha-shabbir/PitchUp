@@ -11,6 +11,7 @@ import { ChallengeModule } from './challenge/challenge.module';
 import { MatchModule } from './match/match.module';
 import { AdminModule } from './admin/admin.module';
 import { ScoringModule } from './scoring/scoring.module';
+import { StatsModule } from './stats/stats.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ScoringModule } from './scoring/scoring.module';
     MatchModule,
     AdminModule,
     ScoringModule,
+    StatsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
