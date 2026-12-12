@@ -42,13 +42,18 @@ async function main() {
   // 1. Ensure primary administrator is intact
   await prisma.user.upsert({
     where: { email: 'admin@pitchup.pk' },
-    update: { isAdmin: true, status: AccountStatus.ACTIVE },
+    update: {
+      isAdmin: true,
+      status: AccountStatus.ACTIVE,
+      emailVerified: true,
+    },
     create: {
       name: 'PitchUp Admin',
       email: 'admin@pitchup.pk',
       password: await bcrypt.hash('AdminPassword123!', 12),
       isAdmin: true,
       status: AccountStatus.ACTIVE,
+      emailVerified: true,
       city: 'Islamabad',
     },
   });
@@ -122,6 +127,7 @@ async function main() {
         preferredFormat: u.preferredFormat,
         city: u.city,
         status: u.status,
+        emailVerified: true,
       },
       create: {
         name: u.name,
@@ -132,6 +138,7 @@ async function main() {
         preferredFormat: u.preferredFormat,
         city: u.city,
         status: u.status,
+        emailVerified: true, // dummy accounts: skip the email code
         createdAt: daysAgo(u.daysAgoCreated),
       },
     });

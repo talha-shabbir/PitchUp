@@ -38,7 +38,13 @@ export interface ProvisioningPrisma {
       select: { id: true; isAdmin: true; status: true };
     }): Promise<ExistingUser | null>;
     create(args: {
-      data: { name: string; email: string; password: string; isAdmin: true };
+      data: {
+        name: string;
+        email: string;
+        password: string;
+        isAdmin: true;
+        emailVerified: true;
+      };
       select: { id: true };
     }): Promise<{ id: string }>;
     update(args: {
@@ -54,7 +60,7 @@ export async function provisionAdmin(
   prisma: ProvisioningPrisma,
   input: ProvisionInput,
 ): Promise<ProvisionResult> {
-  const email = input.email?.trim();
+  const email = input.email?.trim().toLowerCase();
   if (!email || !EMAIL_PATTERN.test(email)) {
     throw new Error('A valid email address is required.');
   }
@@ -95,7 +101,14 @@ export async function provisionAdmin(
 
   const passwordHash = await bcrypt.hash(input.password, 12);
   const created = await prisma.user.create({
-    data: { name, email, password: passwordHash, isAdmin: true },
+    // Created by someone with server access, so no email code is needed.
+    data: {
+      name,
+      email,
+      password: passwordHash,
+      isAdmin: true,
+      emailVerified: true,
+    },
     select: { id: true },
   });
   return { action: 'created', userId: created.id, email };
