@@ -5,6 +5,8 @@ import { CircleAlert, Lock, Mail } from 'lucide-react-native';
 import { AppText, Button, Input } from '../components/ui';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { login } from '../api/auth';
+import { ApiError } from '../api/client';
+import { pendingVerification } from '../lib/pendingVerification';
 import { saveToken } from '../storage/token';
 import { colors, radius, spacing } from '../theme';
 
@@ -26,6 +28,12 @@ export default function Login() {
       await saveToken(data.access_token);
       router.replace('/home');
     } catch (err: any) {
+      // Right password, but the email was never verified: go enter the code.
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        pendingVerification.set({ email: email.trim().toLowerCase(), password });
+        router.push('/verify-email');
+        return;
+      }
       setError(err?.message || 'Could not log in. Please try again.');
     } finally {
       setLoading(false);

@@ -5,6 +5,7 @@ import { Lock, Mail, UserRound } from 'lucide-react-native';
 import { AppText, Button, Input, useToast } from '../components/ui';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { signup } from '../api/auth';
+import { pendingVerification } from '../lib/pendingVerification';
 import { colors, spacing } from '../theme';
 
 type Field = 'name' | 'email' | 'password' | 'confirm' | 'form';
@@ -32,9 +33,12 @@ export default function Signup() {
     if (!validate()) return;
     setLoading(true);
     try {
-      await signup(name.trim(), email.trim(), password);
-      toast.success('Account created', 'Log in to get started.');
-      router.replace('/login');
+      const cleanEmail = email.trim().toLowerCase();
+      await signup(name.trim(), cleanEmail, password);
+      // Remember these in memory so the code screen can finish the job.
+      pendingVerification.set({ email: cleanEmail, password });
+      toast.success('Check your email', 'We sent you a 6-digit code.');
+      router.replace('/verify-email');
     } catch (err: any) {
       setErrors({ form: err?.message || 'Could not create your account.' });
     } finally {
