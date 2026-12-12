@@ -12,7 +12,9 @@ const TINTS = [
   { bg: '#E6F7F6', fg: '#0F766E' },
 ];
 
-export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
+export function Avatar({ name: rawName, size = 44 }: { name?: string | null; size?: number }) {
+  // Show "?" instead of crashing if a name is ever missing.
+  const name = rawName ?? '';
   const words = name.trim().split(/\s+/);
   const initials = ((words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')).toUpperCase() || '?';
   const hash = [...name].reduce((h, c) => h + c.charCodeAt(0), 0);

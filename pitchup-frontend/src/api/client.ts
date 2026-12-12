@@ -29,12 +29,21 @@ export async function apiClient(endpoint: string, options: RequestInit = {}) {
     },
   });
 
-  const data = await response.json().catch(() => ({}));
+  // An empty body means "nothing" (e.g. GET /team/mine for a user with no
+  // team), so return null rather than {}: an empty object is truthy and
+  // screens would treat it as real data.
+  const text = await response.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null; // not JSON (e.g. an HTML error page from a proxy)
+  }
 
   if (!response.ok) {
     // NestJS validation errors send `message` as a list of strings.
-    const message = Array.isArray(data.message) ? data.message[0] : data.message;
-    throw new ApiError(message || 'Something went wrong', response.status, data.code);
+    const message = Array.isArray(data?.message) ? data.message[0] : data?.message;
+    throw new ApiError(message || 'Something went wrong', response.status, data?.code);
   }
 
   return data;
