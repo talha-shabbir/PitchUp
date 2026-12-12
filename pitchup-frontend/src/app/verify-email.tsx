@@ -7,9 +7,9 @@ import { AuthLayout } from '../components/auth/AuthLayout';
 import { resendCode, verifyEmail } from '../api/auth';
 import { saveToken } from '../storage/token';
 import { pendingVerification } from '../lib/pendingVerification';
-import { colors, fonts, radius, spacing } from '../theme';
+import { CODE_LENGTH, CodeInput } from '../components/auth/CodeInput';
+import { colors, radius, spacing } from '../theme';
 
-const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60; // matches the backend's resend cooldown
 
 export default function VerifyEmail() {
@@ -50,13 +50,6 @@ export default function VerifyEmail() {
     }
   };
 
-  const onChange = (text: string) => {
-    const digits = text.replace(/\D/g, '').slice(0, CODE_LENGTH);
-    setCode(digits);
-    setError(null);
-    if (digits.length === CODE_LENGTH) submit(digits); // auto-submit on the 6th digit
-  };
-
   const resend = async () => {
     setError(null);
     try {
@@ -95,28 +88,17 @@ export default function VerifyEmail() {
         </View>
       ) : null}
 
-      {/* One invisible input does the typing; the 6 boxes only display it.
-          This keeps paste and the keyboard's "code from email" suggestion working. */}
-      <Pressable onPress={() => inputRef.current?.focus()} style={styles.boxes}>
-        {Array.from({ length: CODE_LENGTH }, (_, i) => {
-          const active = i === code.length && !loading;
-          return (
-            <View key={i} style={[styles.box, active && styles.boxActive, !!error && styles.boxError]}>
-              <AppText style={styles.digit}>{code[i] ?? ''}</AppText>
-            </View>
-          );
-        })}
-      </Pressable>
-      <TextInput
-        ref={inputRef}
+      <CodeInput
         value={code}
-        onChangeText={onChange}
-        keyboardType="number-pad"
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
-        maxLength={CODE_LENGTH}
+        onChange={(digits) => {
+          setCode(digits);
+          setError(null);
+        }}
+        onComplete={submit} // auto-submit on the 6th digit
+        error={!!error}
+        disabled={loading}
         autoFocus
-        style={styles.hiddenInput}
+        inputRef={inputRef}
       />
 
       <Button
@@ -158,22 +140,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   errorText: { flex: 1 },
-  boxes: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginBottom: spacing.sm },
-  box: {
-    flex: 1,
-    aspectRatio: 0.85,
-    maxWidth: 56,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.inputBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  boxActive: { borderColor: colors.primary, borderWidth: 1.5 },
-  boxError: { borderColor: colors.error },
-  digit: { fontFamily: fonts.bold, fontSize: 24, color: colors.textDark },
-  hiddenInput: { position: 'absolute', opacity: 0, width: 1, height: 1 },
   submit: { marginTop: spacing.xs },
   resendRow: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: spacing.sm },
 });
