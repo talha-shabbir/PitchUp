@@ -74,6 +74,21 @@ model User {
   preferredFormat   PreferredFormat?
   city      String?
   phone     String?
+  // false until the user types the OTP we email them. Unverified users can't log in.
+  emailVerified Boolean   @default(false)
+  emailOtp      EmailOtp?
+}
+
+// The current email verification code for one user (at most one at a time).
+// We store a bcrypt hash of the code, never the code itself.
+model EmailOtp {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  lastSentAt DateTime @default(now())
 }
 
 model Team {
