@@ -40,6 +40,9 @@ export function Input({ label, hint, error, icon: Icon, password = false, requir
           ref={ref}
           placeholderTextColor={colors.textSubtle}
           secureTextEntry={hidden}
+          // passwords: no auto-capital first letter, no autocorrect or suggestions
+          // (screens can still override these by passing their own props)
+          {...(password && { autoCapitalize: 'none', autoCorrect: false, spellCheck: false })}
           {...rest}
           onFocus={(e) => {
             setFocused(true);
