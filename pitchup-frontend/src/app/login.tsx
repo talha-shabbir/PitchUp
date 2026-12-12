@@ -88,6 +88,15 @@ export default function Login() {
         returnKeyType="go"
         onSubmitEditing={handleLogin}
       />
+      <Pressable
+        onPress={() => router.push({ pathname: '/forgot-password', params: { email: email.trim() } })}
+        hitSlop={8}
+        style={styles.forgot}
+      >
+        <AppText variant="link" color={colors.primary}>
+          Forgot password?
+        </AppText>
+      </Pressable>
       <Button title="Log in" onPress={handleLogin} loading={loading} style={styles.submit} />
     </AuthLayout>
   );
@@ -104,6 +113,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   errorText: { flex: 1 },
+  forgot: { alignSelf: 'flex-end', marginTop: -spacing.xxs, marginBottom: spacing.sm },
   submit: { marginTop: spacing.xs },
   footerRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
 });

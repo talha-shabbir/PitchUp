@@ -23,6 +23,22 @@ export function verifyEmail(email: string, code: string, password: string) {
   });
 }
 
+// Emails a reset code if the account exists (same reply either way).
+export function forgotPassword(email: string) {
+  return apiClient('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+// Returns { access_token } when the code is right.
+export function resetPassword(email: string, code: string, newPassword: string) {
+  return apiClient('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ email, code, newPassword }),
+  });
+}
+
 export function resendCode(email: string) {
   return apiClient('/auth/resend-code', {
     method: 'POST',

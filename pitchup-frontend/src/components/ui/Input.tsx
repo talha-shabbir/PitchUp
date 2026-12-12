@@ -12,9 +12,11 @@ interface InputProps extends TextInputProps {
   password?: boolean;
   required?: boolean;
   right?: React.ReactNode;
+  // Lets a screen focus this field, e.g. jump to it from another input.
+  ref?: React.Ref<TextInput>;
 }
 
-export function Input({ label, hint, error, icon: Icon, password = false, required, right, style, ...rest }: InputProps) {
+export function Input({ label, hint, error, icon: Icon, password = false, required, right, style, ref, ...rest }: InputProps) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(password);
 
@@ -35,6 +37,7 @@ export function Input({ label, hint, error, icon: Icon, password = false, requir
       >
         {Icon ? <Icon size={18} color={focused ? colors.primary : colors.textSubtle} /> : null}
         <TextInput
+          ref={ref}
           placeholderTextColor={colors.textSubtle}
           secureTextEntry={hidden}
           {...rest}
