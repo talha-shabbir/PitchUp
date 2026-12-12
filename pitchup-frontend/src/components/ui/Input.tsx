@@ -52,7 +52,10 @@ export function Input({ label, hint, error, icon: Icon, password = false, requir
             setFocused(false);
             rest.onBlur?.(e);
           }}
-          style={[styles.input, style]}
+          // Android draws the hidden-password dots with our custom font (Inter),
+          // which makes them jump and lag while typing; use the system font for
+          // the dots only (the placeholder keeps Inter because the field is empty)
+          style={[styles.input, hidden && !!rest.value && styles.secureText, style]}
         />
         {right}
         {password ? (
@@ -101,5 +104,6 @@ const styles = StyleSheet.create({
     color: colors.textDark,
     paddingVertical: 12,
   },
+  secureText: { fontFamily: undefined, letterSpacing: 2 },
   below: { marginTop: 6 },
 });
