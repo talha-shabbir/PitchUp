@@ -212,7 +212,13 @@ function TeamEditor({
         {members.map((m, i) => {
           const isCaptain = m.userId === t.captainId;
           return (
-            <View key={m.id} style={[styles.member, i > 0 && styles.memberBorder]}>
+            <Pressable
+              key={m.id}
+              // registered players open their career stats; guests have no profile
+              disabled={!m.userId}
+              onPress={() => m.userId && router.push({ pathname: '/player/[userId]', params: { userId: m.userId } })}
+              style={({ pressed }) => [styles.member, i > 0 && styles.memberBorder, pressed && styles.memberPressed]}
+            >
               <Avatar name={m.name} size={38} />
               <View style={styles.memberInfo}>
                 <View style={styles.memberNameRow}>
@@ -231,7 +237,7 @@ function TeamEditor({
                   <Trash2 size={17} color={colors.textSubtle} />
                 </Pressable>
               ) : null}
-            </View>
+            </Pressable>
           );
         })}
       </Card>
@@ -314,6 +320,7 @@ const styles = StyleSheet.create({
   identityText: { flex: 1, gap: 4 },
   member: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.sm, paddingVertical: 12 },
   memberBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
+  memberPressed: { backgroundColor: colors.surface },
   memberInfo: { flex: 1 },
   memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   flexShrink: { flexShrink: 1 },
