@@ -45,6 +45,32 @@ describe('JwtStrategy.validate', () => {
     ).rejects.toThrow(UnauthorizedException);
   });
 
+  describe('after a password reset', () => {
+    const resetAt = new Date('2026-12-12T10:00:00Z');
+    const resetSec = resetAt.getTime() / 1000;
+    beforeEach(() =>
+      findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'u1@x.com',
+        isAdmin: false,
+        status: 'ACTIVE',
+        passwordChangedAt: resetAt,
+      }),
+    );
+
+    it('rejects a token issued before the reset (logs out other devices)', async () => {
+      await expect(
+        strategy.validate({ sub: 'u1', email: 'u1@x.com', iat: resetSec - 60 }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('accepts a token issued in the same second as the reset or later', async () => {
+      await expect(
+        strategy.validate({ sub: 'u1', email: 'u1@x.com', iat: resetSec }),
+      ).resolves.toMatchObject({ userId: 'u1' });
+    });
+  });
+
   it('never selects the password column', async () => {
     findUnique.mockResolvedValue({
       id: 'u1',

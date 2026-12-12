@@ -21,13 +21,30 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: {
     sub: string;
     email: string;
+    iat?: number; // "issued at", in seconds; added by the JWT library
   }): Promise<AuthenticatedUser> {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, isAdmin: true, status: true },
+      select: {
+        id: true,
+        email: true,
+        isAdmin: true,
+        status: true,
+        passwordChangedAt: true,
+      },
     });
 
     if (!user || user.status === AccountStatus.SUSPENDED) {
+      throw new UnauthorizedException();
+    }
+
+    // A token from before the last password reset no longer works, so a
+    // reset logs out every other device (e.g. someone who stole the old one).
+    // iat is in whole seconds, so compare in whole seconds too.
+    if (
+      user.passwordChangedAt &&
+      (payload.iat ?? 0) < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
       throw new UnauthorizedException();
     }
 
