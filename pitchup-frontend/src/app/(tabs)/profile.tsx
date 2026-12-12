@@ -5,6 +5,8 @@ import { Building2, History, LogOut, Phone, Save } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, useToast } from '../../components/ui';
 import { getMyProfile, updateMyProfile } from '../../api/user';
 import { getMatchHistory, type MatchHistoryItem } from '../../api/match';
+import { getMyStats, type PlayerStats } from '../../api/stats';
+import { CareerStats } from '../../components/stats';
 import { clearToken } from '../../storage/token';
 import { STATUS_LABEL, STATUS_TONE } from '../../constants/matchStatus';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
@@ -17,6 +19,7 @@ export default function Profile() {
   const toast = useToast();
   const [profile, setProfile] = useState<any>(null);
   const [history, setHistory] = useState<MatchHistoryItem[]>([]);
+  const [stats, setStats] = useState<PlayerStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -30,9 +33,14 @@ export default function Profile() {
 
   const load = useCallback(async () => {
     try {
-      const [p, h] = await Promise.all([getMyProfile(), getMatchHistory().catch(() => [])]);
+      const [p, h, st] = await Promise.all([
+        getMyProfile(),
+        getMatchHistory().catch(() => []),
+        getMyStats().catch(() => null),
+      ]);
       setProfile(p);
       setHistory(h);
+      setStats(st);
       setRole(p?.role ?? '');
       setSkill(p?.skillLevel ?? '');
       setFormat(p?.preferredFormat ?? '');
@@ -95,7 +103,6 @@ export default function Profile() {
     );
   }
 
-  const played = history.filter((m) => m.status === 'COMPLETED').length;
   const summary = [profile?.role ? roleLabels[profile.role as keyof typeof roleLabels] : null, profile?.city].filter(Boolean).join(' · ');
 
   return (
@@ -120,10 +127,13 @@ export default function Profile() {
       </View>
 
       <View style={styles.stats}>
-        <MiniStat value={history.length} label="Matches" />
-        <MiniStat value={played} label="Played" />
+        <MiniStat value={stats?.matches ?? 0} label="Matches" />
+        <MiniStat value={stats?.batting.runs ?? 0} label="Runs" />
+        <MiniStat value={stats?.bowling.wickets ?? 0} label="Wickets" />
         <MiniStat value={profile?.skillLevel ? skillLabels[profile.skillLevel as keyof typeof skillLabels] : '—'} label="Level" />
       </View>
+
+      {stats ? <CareerStats stats={stats} emptyMessage="Your batting and bowling stats appear here after your first completed match." /> : null}
 
       <SectionHeader title="Match history" meta={history.length ? `${history.length} total` : undefined} />
       {history.length === 0 ? (
