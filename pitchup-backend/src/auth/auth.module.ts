@@ -6,7 +6,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { MailModule } from '../mail/mail.module';
-import { EmailVerificationService } from './email-verification.service';
+import { OtpService } from './otp.service';
 
 @Module({
   imports: [
@@ -22,6 +22,6 @@ import { EmailVerificationService } from './email-verification.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, EmailVerificationService, JwtStrategy],
+  providers: [AuthService, OtpService, JwtStrategy],
 })
 export class AuthModule {}

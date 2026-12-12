@@ -76,19 +76,32 @@ model User {
   phone     String?
   // false until the user types the OTP we email them. Unverified users can't log in.
   emailVerified Boolean   @default(false)
-  emailOtp      EmailOtp?
+  emailOtps     EmailOtp[]
+  // Set when the password is reset. Login tokens issued before this moment
+  // are rejected, so a reset logs out every other device.
+  passwordChangedAt DateTime?
 }
 
-// The current email verification code for one user (at most one at a time).
+// What an emailed code is for. A sign-up code can't be used to reset a
+// password, and the other way round.
+enum OtpPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+// A user's current emailed code for one purpose (at most one per purpose).
 // We store a bcrypt hash of the code, never the code itself.
 model EmailOtp {
-  id         String   @id @default(uuid())
-  userId     String   @unique
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String     @id @default(uuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    OtpPurpose @default(VERIFY_EMAIL)
   codeHash   String
   expiresAt  DateTime
-  attempts   Int      @default(0)
-  lastSentAt DateTime @default(now())
+  attempts   Int        @default(0)
+  lastSentAt DateTime   @default(now())
+
+  @@unique([userId, purpose])
 }
 
 model Team {

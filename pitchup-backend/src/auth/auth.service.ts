@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   UnauthorizedException,
@@ -11,8 +12,10 @@ import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ResendCodeDto } from './dto/resend-code.dto';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
-import { AccountStatus } from '../../generated/prisma/enums';
-import { EmailVerificationService } from './email-verification.service';
+import { AccountStatus, OtpPurpose } from '../../generated/prisma/enums';
+import { EXPIRED_MESSAGE, OtpService } from './otp.service';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 // The app looks for this code to send the user to the "enter code" screen.
 export const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
@@ -22,7 +25,7 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
-    private verification: EmailVerificationService,
+    private otp: OtpService,
   ) {}
 
   /**
@@ -63,7 +66,9 @@ export class AuthService {
       }
     }
 
-    await this.verification.sendCode(user, { skipIfRecent: true });
+    await this.otp.sendCode(user, OtpPurpose.VERIFY_EMAIL, {
+      skipIfRecent: true,
+    });
 
     return {
       email: user.email,
@@ -99,7 +104,9 @@ export class AuthService {
 
     if (!user.emailVerified) {
       // Make sure they have a working code waiting in their inbox.
-      await this.verification.sendCode(user, { skipIfRecent: true });
+      await this.otp.sendCode(user, OtpPurpose.VERIFY_EMAIL, {
+        skipIfRecent: true,
+      });
       throw new ForbiddenException({
         statusCode: 403,
         error: 'Forbidden',
@@ -128,14 +135,16 @@ export class AuthService {
     }
 
     if (!user.emailVerified) {
-      await this.verification.checkCode(user.id, dto.code);
+      await this.otp.checkCode(user.id, OtpPurpose.VERIFY_EMAIL, dto.code);
       // Both writes succeed together or not at all.
       await this.prisma.$transaction([
         this.prisma.user.update({
           where: { id: user.id },
           data: { emailVerified: true },
         }),
-        this.prisma.emailOtp.delete({ where: { userId: user.id } }),
+        this.prisma.emailOtp.deleteMany({
+          where: { userId: user.id, purpose: OtpPurpose.VERIFY_EMAIL },
+        }),
       ]);
     }
 
@@ -149,13 +158,71 @@ export class AuthService {
     });
 
     if (user && !user.emailVerified) {
-      await this.verification.sendCode(user);
+      await this.otp.sendCode(user, OtpPurpose.VERIFY_EMAIL);
     }
 
     // Same answer whether or not the account exists.
     return {
       message: 'If that account needs verifying, a new code is on its way.',
     };
+  }
+
+  /**
+   * Emails a password reset code. Always gives the same answer, so this
+   * can't be used to find out which emails have accounts.
+   */
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+
+    if (user && user.status !== AccountStatus.SUSPENDED) {
+      // skipIfRecent: asking twice within a minute just keeps the first code,
+      // instead of a 429 that would reveal the account exists.
+      await this.otp.sendCode(user, OtpPurpose.RESET_PASSWORD, {
+        skipIfRecent: true,
+      });
+    }
+
+    return {
+      message:
+        'If an account exists for that email, a reset code is on its way.',
+    };
+  }
+
+  /**
+   * Checks the reset code, saves the new password and logs the user in.
+   * Every login token issued before now stops working (see JwtStrategy).
+   */
+  async resetPassword(dto: ResetPasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+
+    // Same error as an expired code, so a stranger can't tell whether
+    // the email has an account.
+    if (!user || user.status === AccountStatus.SUSPENDED) {
+      throw new BadRequestException(EXPIRED_MESSAGE);
+    }
+
+    await this.otp.checkCode(user.id, OtpPurpose.RESET_PASSWORD, dto.code);
+
+    const password = await bcrypt.hash(dto.newPassword, 10);
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          password,
+          passwordChangedAt: new Date(),
+          // The code reached their inbox, so they own this email.
+          emailVerified: true,
+        },
+      }),
+      // Used codes are deleted; a pending sign-up code is no longer needed.
+      this.prisma.emailOtp.deleteMany({ where: { userId: user.id } }),
+    ]);
+
+    return this.issueToken(user);
   }
 
   private async issueToken(user: { id: string; email: string }) {

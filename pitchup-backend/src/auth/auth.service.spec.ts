@@ -2,7 +2,7 @@
 import { JwtService } from '@nestjs/jwt';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { EmailVerificationService } from './email-verification.service';
+import { OtpService } from './otp.service';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -13,7 +13,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: PrismaService, useValue: {} },
         { provide: JwtService, useValue: {} },
-        { provide: EmailVerificationService, useValue: {} },
+        { provide: OtpService, useValue: {} },
       ],
     }).compile();
 

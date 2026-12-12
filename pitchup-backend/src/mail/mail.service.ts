@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
+import { OtpPurpose } from '../../generated/prisma/enums';
 
 /**
  * Sends emails through Gmail's SMTP server using nodemailer.
@@ -36,23 +37,25 @@ export class MailService {
     }
   }
 
-  async sendVerificationCode(to: string, name: string, code: string) {
-    const subject = `${code} is your PitchUp verification code`;
+  /** Emails a 6-digit code, worded for what the code is for. */
+  async sendCode(to: string, name: string, code: string, purpose: OtpPurpose) {
+    const copy = COPY[purpose];
+    const subject = `${code} is your PitchUp ${copy.subjectLabel}`;
     const text =
       `Hi ${name},\n\n` +
-      `Your PitchUp verification code is: ${code}\n\n` +
-      `It expires in 10 minutes. If you didn't create a PitchUp account, ignore this email.`;
+      `${copy.instruction} ${code}\n\n` +
+      `It expires in 10 minutes. ${copy.ignore}`;
     const html = `
       <div style="font-family:Arial,sans-serif;max-width:420px;margin:auto">
-        <h2 style="color:#1B5E20">Verify your email</h2>
+        <h2 style="color:#1B5E20">${copy.heading}</h2>
         <p>Hi ${escapeHtml(name)},</p>
-        <p>Enter this code in the PitchUp app to finish creating your account:</p>
+        <p>${copy.instruction}</p>
         <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#111A14">${code}</p>
-        <p style="color:#6B7A71">It expires in 10 minutes. If you didn't create a PitchUp account, ignore this email.</p>
+        <p style="color:#6B7A71">It expires in 10 minutes. ${copy.ignore}</p>
       </div>`;
 
     if (!this.transporter) {
-      this.logger.log(`[DEV EMAIL] to=${to} code=${code}`);
+      this.logger.log(`[DEV EMAIL] ${purpose} to=${to} code=${code}`);
       return;
     }
     await this.transporter.sendMail({
@@ -64,6 +67,27 @@ export class MailService {
     });
   }
 }
+
+// The wording of each kind of code email.
+const COPY: Record<
+  OtpPurpose,
+  { subjectLabel: string; heading: string; instruction: string; ignore: string }
+> = {
+  VERIFY_EMAIL: {
+    subjectLabel: 'verification code',
+    heading: 'Verify your email',
+    instruction:
+      'Enter this code in the PitchUp app to finish creating your account:',
+    ignore: "If you didn't create a PitchUp account, ignore this email.",
+  },
+  RESET_PASSWORD: {
+    subjectLabel: 'password reset code',
+    heading: 'Reset your password',
+    instruction: 'Enter this code in the PitchUp app to choose a new password:',
+    ignore:
+      "If you didn't ask to reset your password, ignore this email. Your password won't change.",
+  },
+};
 
 // The user's name goes into HTML, so neutralise characters like < and >.
 function escapeHtml(value: string) {
