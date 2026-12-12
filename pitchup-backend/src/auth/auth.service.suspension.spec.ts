@@ -15,7 +15,11 @@ describe('AuthService.login and account status', () => {
   beforeEach(() => {
     findUnique.mockReset();
     signAsync.mockClear();
-    service = new AuthService({ user: { findUnique } } as any, { signAsync } as any);
+    service = new AuthService(
+      { user: { findUnique } } as any,
+      { signAsync } as any,
+      {} as any, // email verification is not used: these users are verified
+    );
   });
 
   const user = (status: string) => ({
@@ -23,6 +27,7 @@ describe('AuthService.login and account status', () => {
     email: 'u1@x.com',
     password: hash,
     status,
+    emailVerified: true,
   });
 
   it('logs in an ACTIVE user and returns a token', async () => {
