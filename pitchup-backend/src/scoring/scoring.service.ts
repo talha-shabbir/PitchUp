@@ -23,6 +23,7 @@ import {
   wicketError,
   type BallRecord,
 } from './scoring.engine';
+import { buildMatchSummary, shareText } from './summary.engine';
 
 // Scoring opens this long before the scheduled start (warm-up, toss).
 export const START_WINDOW_MINUTES = 30;
@@ -666,6 +667,26 @@ export class ScoringService {
       };
     });
 
+    // post-match summary (6.8) — only once the result is final
+    const summary =
+      match.status === 'COMPLETED'
+        ? buildMatchSummary({
+            teams: [host, away],
+            userIds: new Map(
+              [...host.members, ...away.members].map((m) => [m.id, m.userId]),
+            ),
+            innings,
+            winnerTeamId: match.winnerTeamId,
+            resultText: match.resultText,
+            toss: match.tossWinnerTeamId
+              ? {
+                  winnerTeamId: match.tossWinnerTeamId,
+                  decision: match.tossDecision,
+                }
+              : null,
+          })
+        : null;
+
     return {
       id: match.id,
       status: match.status,
@@ -690,6 +711,10 @@ export class ScoringService {
       innings,
       currentInnings:
         innings.find((i) => i.status === 'IN_PROGRESS')?.number ?? null,
+      summary,
+      shareText: summary
+        ? shareText(summary, match.ground, match.matchDateTime)
+        : null,
     };
   }
 }
