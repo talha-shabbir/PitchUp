@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Building2, History, LogOut, Phone, Save } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, useToast } from '../../components/ui';
@@ -141,7 +141,13 @@ export default function Profile() {
       ) : (
         <Card padded={false}>
           {history.map((m, i) => (
-            <View key={m.id} style={[styles.historyRow, i > 0 && styles.border]}>
+            <Pressable
+              key={m.id}
+              // finished matches open their scorecard
+              disabled={m.status !== 'COMPLETED'}
+              onPress={() => router.push({ pathname: '/match/[id]/scorecard', params: { id: m.id } })}
+              style={({ pressed }) => [styles.historyRow, i > 0 && styles.border, pressed && styles.pressed]}
+            >
               <View style={styles.flex}>
                 <AppText variant="subheading" numberOfLines={1}>
                   vs {m.opponent.name}
@@ -151,7 +157,7 @@ export default function Profile() {
                 </AppText>
               </View>
               <Badge label={STATUS_LABEL[m.status]} tone={STATUS_TONE[m.status]} />
-            </View>
+            </Pressable>
           ))}
         </Card>
       )}
@@ -238,6 +244,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', gap: 2 },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.sm, paddingVertical: 12 },
   border: { borderTopWidth: 1, borderTopColor: colors.divider },
+  pressed: { backgroundColor: colors.surface },
   flex: { flex: 1 },
   label: { marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
