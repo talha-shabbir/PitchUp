@@ -88,6 +88,33 @@ export interface ScoringState {
   scoringOpensAt: string;
   innings: InningsState[];
   currentInnings: number | null;
+  /** post-match summary (6.8); null until the match is COMPLETED */
+  summary: MatchSummary | null;
+  /** plain-text scorecard for the Share button; null until COMPLETED */
+  shareText: string | null;
+}
+
+export interface PerformerLine {
+  memberId: string;
+  name: string;
+  /** e.g. "54* (38)" for batters, "3/21 (4.0)" for bowlers */
+  text: string;
+}
+
+export interface MatchSummary {
+  result: string | null;
+  toss: string | null;
+  innings: { teamId: string; team: string; score: string; overs: string }[];
+  playerOfTheMatch: {
+    memberId: string;
+    userId: string | null;
+    name: string;
+    teamId: string;
+    team: string;
+    points: number;
+    reason: string;
+  } | null;
+  topPerformers: { teamId: string; team: string; batters: PerformerLine[]; bowlers: PerformerLine[] }[];
 }
 
 export function getScoring(matchId: string): Promise<ScoringState> {
