@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CalendarDays, MapPin, Play, Radio, Undo2 } from 'lucide-react-native';
+import { CalendarDays, ClipboardList, MapPin, Play, Radio, Undo2 } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
@@ -218,6 +218,15 @@ export default function LiveMatch() {
         </>
       ) : state.status === 'COMPLETED' ? (
         <Scorecard state={state} />
+      ) : null}
+
+      {state.status === 'COMPLETED' ? (
+        <Button
+          title="Full scorecard"
+          icon={ClipboardList}
+          onPress={() => router.push({ pathname: '/match/[id]/scorecard', params: { id } })}
+          style={styles.note}
+        />
       ) : null}
 
       {state.isScorer && state.status === 'COMPLETED' ? (

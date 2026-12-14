@@ -89,7 +89,11 @@ export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
           icon={match.status === 'CONFIRMED' ? Play : match.status === 'IN_PROGRESS' ? Radio : ClipboardList}
           size="sm"
           variant={match.status === 'COMPLETED' ? 'outline' : 'primary'}
-          onPress={() => router.push({ pathname: '/match/[id]', params: { id: match.id } })}
+          onPress={() =>
+            match.status === 'COMPLETED'
+              ? router.push({ pathname: '/match/[id]/scorecard', params: { id: match.id } })
+              : router.push({ pathname: '/match/[id]', params: { id: match.id } })
+          }
           style={styles.open}
         />
       ) : null}
