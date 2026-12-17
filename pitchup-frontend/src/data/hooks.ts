@@ -3,7 +3,15 @@ import { useFocusEffect } from 'expo-router';
 import { getMyTeam } from '../api/team';
 import { getMyMatches } from '../api/match';
 import { getIncomingChallenges } from '../api/challenge';
-import { toChallengeItem, toMyMatchItem, type ChallengeItem, type MyMatchItem } from './mappers';
+import { getRecommendedMatchRequests } from '../api/recommendation';
+import {
+  toChallengeItem,
+  toMatchRequestItem,
+  toMyMatchItem,
+  type ChallengeItem,
+  type MatchRequestItem,
+  type MyMatchItem,
+} from './mappers';
 
 // Loads data when the screen gains focus and exposes a manual reload
 // (used for pull-to-refresh and after actions).
@@ -48,6 +56,12 @@ function useFocusedLoader<T>(fetcher: () => Promise<T>, initial: T) {
 const fetchTeam = () => getMyTeam();
 const fetchMatches = async () => (await getMyMatches()).map(toMyMatchItem);
 const fetchChallenges = async () => ((await getIncomingChallenges()) as any[]).map(toChallengeItem);
+const fetchRecommendations = async () =>
+  (await getRecommendedMatchRequests()).map((r) => ({
+    item: toMatchRequestItem(r.matchRequest),
+    score: r.score,
+    reasons: r.reasons,
+  }));
 
 export function useMyTeam() {
   return useFocusedLoader<any>(fetchTeam, null);
@@ -59,4 +73,15 @@ export function useMyMatches() {
 
 export function useIncomingChallenges() {
   return useFocusedLoader<ChallengeItem[]>(fetchChallenges, []);
+}
+
+export interface RecommendedItem {
+  item: MatchRequestItem;
+  score: number;
+  reasons: string[];
+}
+
+// Top open match requests for the caller's team (6.3). Empty when they have no team.
+export function useRecommendations() {
+  return useFocusedLoader<RecommendedItem[]>(fetchRecommendations, []);
 }
