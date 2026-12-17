@@ -10,9 +10,11 @@ interface Props {
   item: MatchRequestItem;
   isOwnTeam: boolean;
   onChallenge: () => void;
+  // why this request was recommended (6.3); shown as small badges when given
+  reasons?: string[];
 }
 
-export function MatchRequestCard({ item, isOwnTeam, onChallenge }: Props) {
+export function MatchRequestCard({ item, isOwnTeam, onChallenge, reasons }: Props) {
   return (
     <Card style={styles.card}>
       <View style={styles.top}>
@@ -33,6 +35,14 @@ export function MatchRequestCard({ item, isOwnTeam, onChallenge }: Props) {
         <Detail icon={MapPin} text={item.city ? `${item.ground}, ${item.city}` : item.ground} />
         <Detail icon={Target} text={`Looking for ${item.opponentLevel.toLowerCase()} opponents`} />
       </View>
+
+      {reasons && reasons.length > 0 ? (
+        <View style={styles.reasons}>
+          {reasons.map((r) => (
+            <Badge key={r} label={r} tone="info" />
+          ))}
+        </View>
+      ) : null}
 
       {isOwnTeam ? (
         <View style={styles.own}>
@@ -69,6 +79,7 @@ const styles = StyleSheet.create({
   details: { gap: 8, marginVertical: spacing.sm - 2 },
   detail: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   detailText: { flex: 1 },
+  reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.sm - 2 },
   own: {
     backgroundColor: colors.primaryLight,
     borderRadius: 10,
