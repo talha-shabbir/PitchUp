@@ -186,7 +186,7 @@ describe('ChallengeService', () => {
 describe('MatchService.updateStatus', () => {
   const findUnique = jest.fn();
   const update = jest.fn();
-  const service = new MatchService({ match: { findUnique, update } } as any);
+  const service = new MatchService({ match: { findUnique, update } } as any, { notify: jest.fn() } as any);
 
   beforeEach(() => { jest.clearAllMocks(); update.mockResolvedValue({ id: 'm1' }); });
 

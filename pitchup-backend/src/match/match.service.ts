@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationService } from '../notification/notification.service';
 import { MatchStatus } from '../../generated/prisma/enums';
 
 
@@ -16,7 +17,10 @@ const ALLOWED_TRANSITIONS: Record<MatchStatus, MatchStatus[]> = {
 
 @Injectable()
 export class MatchService {
-    constructor(private prisma: PrismaService) { }
+    constructor(
+      private prisma: PrismaService,
+      private notifications: NotificationService,
+    ) { }
 
     async findMine(userId: string) {
         return this.prisma.match.findMany({
@@ -52,8 +56,8 @@ export class MatchService {
     const match = await this.prisma.match.findUnique({
       where: { id },
       include: {
-        matchRequest: { include: { team: { select: { captainId: true, status: true } } } },
-        challenge: { include: { challengingTeam: { select: { captainId: true, status: true } } } },
+        matchRequest: { include: { team: { select: { captainId: true, status: true, name: true } } } },
+        challenge: { include: { challengingTeam: { select: { captainId: true, status: true, name: true } } } },
       },
     });
 
@@ -98,10 +102,27 @@ export class MatchService {
       );
     }
 
-    return this.prisma.match.update({
+    const updated = await this.prisma.match.update({
       where: { id },
       data: { status: newStatus },
     });
+
+    // tell the OTHER captain (the one who didn't press the button)
+    if (newStatus === 'CONFIRMED' || newStatus === 'CANCELLED') {
+      const host = match.matchRequest.team;
+      const away = match.challenge.challengingTeam;
+      const [actor, other] = isHostCaptain ? [host, away] : [away, host];
+      const confirmed = newStatus === 'CONFIRMED';
+      await this.notifications.notify({
+        userId: other.captainId,
+        type: confirmed ? 'MATCH_CONFIRMED' : 'MATCH_CANCELLED',
+        title: confirmed ? 'Match confirmed' : 'Match cancelled',
+        body: `${actor.name} ${confirmed ? 'confirmed' : 'cancelled'} the match at ${match.ground}.`,
+        matchId: match.id,
+      });
+    }
+
+    return updated;
   }
 
   // Every match the user is part of: as captain, or as a squad member of either team.
