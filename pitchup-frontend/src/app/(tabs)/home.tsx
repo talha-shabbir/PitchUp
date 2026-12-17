@@ -6,9 +6,10 @@ import { AppText, Chip, EmptyState, Input, Screen, SectionHeader, useToast } fro
 import { MatchRequestCard } from '../../components/match/MatchRequestCard';
 import { DateFilterChip } from '../../components/match/DateFilterChip';
 import { HostMatchSheet, type HostMatchData } from '../../components/match/HostMatchSheet';
+import { RecommendedSection } from '../../components/match/RecommendedSection';
 import { createMatchRequest, getMatchRequests } from '../../api/matchRequest';
 import { sendChallenge } from '../../api/challenge';
-import { useIncomingChallenges, useMyMatches, useMyTeam } from '../../data/hooks';
+import { useIncomingChallenges, useMyMatches, useMyTeam, useRecommendations } from '../../data/hooks';
 import { toMatchRequestItem, type MatchRequestItem } from '../../data/mappers';
 import { isActiveStatus } from '../../constants/matchStatus';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
@@ -19,6 +20,7 @@ export default function Home() {
   const team = useMyTeam();
   const matches = useMyMatches();
   const challenges = useIncomingChallenges();
+  const recommendations = useRecommendations();
 
   const [requests, setRequests] = useState<MatchRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,6 +57,7 @@ export default function Home() {
     team.reload();
     matches.reload();
     challenges.reload();
+    recommendations.reload();
   };
 
   const visible = useMemo(() => {
@@ -87,6 +90,8 @@ export default function Home() {
             setRequests((prev) =>
               prev.map((r) => (r.id === item.id ? { ...r, myChallengeStatus: 'PENDING' } : r)),
             );
+            // a challenged request is no longer recommended
+            recommendations.reload();
             toast.success('Challenge sent', `${item.teamName}'s captain will be notified.`);
           } catch (err: any) {
             toast.error('Could not send challenge', err.message);
@@ -176,6 +181,8 @@ export default function Home() {
           <Stat icon={CalendarCheck} value={upcoming} label="Upcoming" onPress={() => router.push('/matches')} />
           <Stat icon={Swords} value={challenges.data.length} label="Challenges" onPress={() => router.push('/challenges')} />
         </View>
+
+        <RecommendedSection items={recommendations.data} onChallenge={handleChallenge} />
 
         <SectionHeader title="Open matches" meta={`${visible.length} available`} />
 
