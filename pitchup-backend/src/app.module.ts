@@ -13,6 +13,7 @@ import { AdminModule } from './admin/admin.module';
 import { ScoringModule } from './scoring/scoring.module';
 import { StatsModule } from './stats/stats.module';
 import { RecommendationModule } from './recommendation/recommendation.module';
+import { NotificationModule } from './notification/notification.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { RecommendationModule } from './recommendation/recommendation.module';
     ScoringModule,
     StatsModule,
     RecommendationModule,
+    NotificationModule,
   ],
   controllers: [AppController],
   providers: [AppService],
