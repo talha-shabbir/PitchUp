@@ -7,6 +7,7 @@ import { MatchRequestCard } from '../../components/match/MatchRequestCard';
 import { DateFilterChip } from '../../components/match/DateFilterChip';
 import { HostMatchSheet, type HostMatchData } from '../../components/match/HostMatchSheet';
 import { RecommendedSection } from '../../components/match/RecommendedSection';
+import { NotificationBell } from '../../components/notifications/NotificationBell';
 import { createMatchRequest, getMatchRequests } from '../../api/matchRequest';
 import { sendChallenge } from '../../api/challenge';
 import { useIncomingChallenges, useMyMatches, useMyTeam, useRecommendations } from '../../data/hooks';
@@ -143,6 +144,7 @@ export default function Home() {
               </AppText>
             </View>
           </View>
+          <NotificationBell />
         </View>
 
         {/* Hero */}
