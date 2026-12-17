@@ -96,12 +96,14 @@ describe('ChallengeService', () => {
     team: { findUnique: jest.fn() },
     challenge: {
       create: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
     },
     match: { create: jest.fn() },
     $transaction: jest.fn(),
   };
   db.matchRequest.update = jest.fn();
-  const service = new ChallengeService(db);
+  const notifications = { notify: jest.fn() };
+  const service = new ChallengeService(db, notifications as any);
 
   beforeEach(() => { jest.clearAllMocks(); });
 

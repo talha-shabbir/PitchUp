@@ -1,15 +1,28 @@
-import { Injectable, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationService } from '../notification/notification.service';
 
 @Injectable()
 export class ChallengeService {
-  constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationService,
+  ) {}
 
-  async create(matchRequestId: string, challengingTeamId: string, userId: string) {
+  async create(
+    matchRequestId: string,
+    challengingTeamId: string,
+    userId: string,
+  ) {
     // 1. does the match request exist?
     const matchRequest = await this.prisma.matchRequest.findUnique({
       where: { id: matchRequestId },
-      include: { team: { select: { status: true } } },
+      include: { team: { select: { status: true, captainId: true } } },
     });
     if (!matchRequest) {
       throw new NotFoundException('Match request not found');
@@ -35,7 +48,9 @@ export class ChallengeService {
 
     // 4. is the team challenging its own match request?
     if (matchRequest.teamId === challengingTeamId) {
-      throw new ForbiddenException('You cannot challenge your own match request');
+      throw new ForbiddenException(
+        'You cannot challenge your own match request',
+      );
     }
 
     // 5. suspended teams can neither challenge nor be challenged
@@ -60,12 +75,22 @@ export class ChallengeService {
     }
 
     // all checks passed — create the challenge
-    return this.prisma.challenge.create({
+    const challenge = await this.prisma.challenge.create({
       data: {
         matchRequestId,
         challengingTeamId,
       },
     });
+
+    // tell the host captain someone wants to play them
+    await this.notifications.notify({
+      userId: matchRequest.team.captainId,
+      type: 'CHALLENGE_RECEIVED',
+      title: 'New challenge',
+      body: `${challengingTeam.name} challenged you for your match at ${matchRequest.ground}.`,
+    });
+
+    return challenge;
   }
 
   async accept(challengeId: string, userId: string) {
@@ -74,7 +99,7 @@ export class ChallengeService {
       where: { id: challengeId },
       include: {
         matchRequest: { include: { team: true } },
-        challengingTeam: { select: { status: true } },
+        challengingTeam: { select: { status: true, captainId: true } },
       },
     });
     if (!challenge) {
@@ -83,7 +108,9 @@ export class ChallengeService {
 
     // 2. is the logged-in user captain of the team that OWNS the match request?
     if (challenge.matchRequest.team.captainId !== userId) {
-      throw new ForbiddenException('You are not authorized to accept this challenge');
+      throw new ForbiddenException(
+        'You are not authorized to accept this challenge',
+      );
     }
 
     // 2b. a match cannot be created when either team is suspended
@@ -103,6 +130,16 @@ export class ChallengeService {
     if (challenge.matchRequest.status !== 'OPEN') {
       throw new ForbiddenException('This match request is no longer open');
     }
+
+    // the other pending challengers are declined below; remember who they are
+    const declined = await this.prisma.challenge.findMany({
+      where: {
+        matchRequestId: challenge.matchRequestId,
+        id: { not: challengeId },
+        status: 'PENDING',
+      },
+      select: { challengingTeam: { select: { captainId: true } } },
+    });
 
     // 5. all checks passed — cascade in one transaction
     const [, , , match] = await this.prisma.$transaction([
@@ -135,28 +172,60 @@ export class ChallengeService {
       }),
     ]);
 
+    const host = challenge.matchRequest.team.name;
+    const ground = challenge.matchRequest.ground;
+    await this.notifications.notify([
+      {
+        userId: challenge.challengingTeam.captainId,
+        type: 'CHALLENGE_ACCEPTED',
+        title: 'Challenge accepted',
+        body: `${host} accepted your challenge at ${ground}. Confirm the match to lock it in.`,
+        matchId: match.id,
+      },
+      ...declined.map((d) => ({
+        userId: d.challengingTeam.captainId,
+        type: 'CHALLENGE_REJECTED' as const,
+        title: 'Challenge declined',
+        body: `${host} picked another opponent for the match at ${ground}.`,
+      })),
+    ]);
+
     return match;
   }
 
   async reject(challengeId: string, userId: string) {
     const challenge = await this.prisma.challenge.findUnique({
       where: { id: challengeId },
-      include: { matchRequest: { include: { team: true } } },
+      include: {
+        matchRequest: { include: { team: true } },
+        challengingTeam: { select: { captainId: true } },
+      },
     });
     if (!challenge) {
       throw new NotFoundException('Challenge not found');
     }
     if (challenge.matchRequest.team.captainId !== userId) {
-      throw new ForbiddenException('You are not authorized to reject this challenge');
+      throw new ForbiddenException(
+        'You are not authorized to reject this challenge',
+      );
     }
     if (challenge.status !== 'PENDING') {
       throw new ForbiddenException('This challenge has already been resolved');
     }
 
-    return this.prisma.challenge.update({
+    const rejected = await this.prisma.challenge.update({
       where: { id: challengeId },
       data: { status: 'REJECTED' },
     });
+
+    await this.notifications.notify({
+      userId: challenge.challengingTeam.captainId,
+      type: 'CHALLENGE_REJECTED',
+      title: 'Challenge declined',
+      body: `${challenge.matchRequest.team.name} declined your challenge for the match at ${challenge.matchRequest.ground}.`,
+    });
+
+    return rejected;
   }
 
   async findIncoming(userId: string) {
@@ -175,5 +244,4 @@ export class ChallengeService {
       },
     });
   }
-
 }
