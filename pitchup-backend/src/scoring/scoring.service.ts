@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationService } from '../notification/notification.service';
 import { StartMatchDto } from './dto/start-match.dto';
 import { SetPlayersDto } from './dto/set-players.dto';
 import { RecordBallDto } from './dto/record-ball.dto';
@@ -52,7 +53,10 @@ type LoadedTeam = LoadedMatch['matchRequest']['team'];
 
 @Injectable()
 export class ScoringService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationService,
+  ) {}
 
   // ---------- reading ----------
 
@@ -135,6 +139,16 @@ export class ScoringService {
         },
       }),
     ]);
+
+    // the captain who pressed start already knows; tell the other one
+    const other = host.captainId === userId ? away : host;
+    await this.notifications.notify({
+      userId: other.captainId,
+      type: 'MATCH_STARTED',
+      title: 'Match started',
+      body: `${host.name} vs ${away.name} is live. Follow the score.`,
+      matchId,
+    });
 
     return this.getState(matchId, userId);
   }
@@ -289,6 +303,7 @@ export class ScoringService {
       fielderId,
     };
 
+    let resultText: string | null = null;
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.ball.create({ data: ball });
@@ -318,7 +333,7 @@ export class ScoringService {
             where: { inningsId: innings.id },
             orderBy: { sequence: 'asc' },
           });
-          await this.completeInnings(
+          resultText = await this.completeInnings(
             tx,
             match,
             { ...innings, runs, wickets, legalBalls },
@@ -336,6 +351,20 @@ export class ScoringService {
         );
       }
       throw err;
+    }
+
+    // sent after the transaction commits, so a rolled-back ball never notifies
+    if (resultText) {
+      const { host, away } = this.teams(match);
+      await this.notifications.notify(
+        [host, away].map((team) => ({
+          userId: team.captainId,
+          type: 'MATCH_COMPLETED' as const,
+          title: 'Match finished',
+          body: `${host.name} vs ${away.name}: ${resultText}. Tap to see the scorecard.`,
+          matchId,
+        })),
+      );
     }
 
     return this.getState(matchId, userId);
@@ -420,7 +449,8 @@ export class ScoringService {
     match: LoadedMatch,
     innings: LoadedInnings,
     balls: BallRecord[],
-  ) {
+  ): Promise<string | null> {
+    // returns the result text when this innings finished the match, else null
     const { batting, bowling } = this.sides(match, innings);
     const name = this.namer(match);
     const members = new Map(
@@ -478,7 +508,7 @@ export class ScoringService {
           target: innings.runs + 1,
         },
       });
-      return;
+      return null;
     }
 
     const first = match.innings[0];
@@ -513,6 +543,7 @@ export class ScoringService {
         resultText,
       },
     });
+    return resultText;
   }
 
   private async load(matchId: string) {
