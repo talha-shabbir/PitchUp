@@ -80,6 +80,7 @@ model User {
   // Set when the password is reset. Login tokens issued before this moment
   // are rejected, so a reset logs out every other device.
   passwordChangedAt DateTime?
+  notifications     Notification[]
 }
 
 // What an emailed code is for. A sign-up code can't be used to reset a
@@ -295,4 +296,31 @@ model BowlingFigure {
   noBalls   Int
 
   @@unique([inningsId, memberId])
+}
+
+// 6.9 Notifications: in-app messages such as "Lions challenged your team".
+// Other services create these; the app lists them and shows an unread count.
+enum NotificationType {
+  CHALLENGE_RECEIVED
+  CHALLENGE_ACCEPTED
+  CHALLENGE_REJECTED
+  MATCH_CONFIRMED
+  MATCH_CANCELLED
+  MATCH_STARTED
+  MATCH_COMPLETED
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  // set for match-related notifications so the app can open the match when tapped
+  matchId   String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
 }
