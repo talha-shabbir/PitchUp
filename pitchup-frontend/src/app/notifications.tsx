@@ -36,6 +36,9 @@ const ICONS: Record<NotificationType, LucideIcon> = {
 // where tapping a notification takes you
 function open(n: AppNotification) {
   if (n.type === 'CHALLENGE_RECEIVED') return router.push('/challenges');
+  // the Confirm button for a pending match lives on its card in the Matches tab,
+  // and a cancelled match has nothing to open, so both go to that list
+  if (n.type === 'CHALLENGE_ACCEPTED' || n.type === 'MATCH_CANCELLED') return router.push('/matches');
   if (!n.matchId) return;
   if (n.type === 'MATCH_COMPLETED') {
     return router.push({ pathname: '/match/[id]/scorecard', params: { id: n.matchId } });
