@@ -12,6 +12,7 @@ import { MatchModule } from './match/match.module';
 import { AdminModule } from './admin/admin.module';
 import { ScoringModule } from './scoring/scoring.module';
 import { StatsModule } from './stats/stats.module';
+import { RecommendationModule } from './recommendation/recommendation.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { StatsModule } from './stats/stats.module';
     AdminModule,
     ScoringModule,
     StatsModule,
+    RecommendationModule,
   ],
   controllers: [AppController],
   providers: [AppService],
