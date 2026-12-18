@@ -11,6 +11,9 @@ import {
   MatchStatus,
   AccountStatus,
 } from '../generated/prisma/enums';
+import { MIN_ADMIN_PASSWORD_LENGTH } from '../src/admin/admin-provisioning';
+
+const ADMIN_EMAIL = 'admin@pitchup.pk';
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -33,30 +36,53 @@ function daysAhead(days: number, hour = 16): Date {
   return d;
 }
 
+// The admin password comes from the environment, never from this file:
+// anything committed to git can be read by everyone who can see the repo.
+function readAdminPassword(): string {
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password || password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    throw new Error(
+      `Set ADMIN_PASSWORD (at least ${MIN_ADMIN_PASSWORD_LENGTH} characters) in your .env file to create the admin account.`,
+    );
+  }
+  return password;
+}
+
 async function main() {
   console.log('🌱 Starting PitchUp database seeding...');
   await prisma.$connect();
 
   const hashedPassword = await bcrypt.hash('Password123!', 10);
 
-  // 1. Ensure primary administrator is intact
-  await prisma.user.upsert({
-    where: { email: 'admin@pitchup.pk' },
-    update: {
-      isAdmin: true,
-      status: AccountStatus.ACTIVE,
-      emailVerified: true,
-    },
-    create: {
-      name: 'PitchUp Admin',
-      email: 'admin@pitchup.pk',
-      password: await bcrypt.hash('AdminPassword123!', 12),
-      isAdmin: true,
-      status: AccountStatus.ACTIVE,
-      emailVerified: true,
-      city: 'Islamabad',
-    },
+  // 1. Ensure primary administrator is intact.
+  // A password is only needed the first time; an existing admin keeps theirs.
+  const existingAdmin = await prisma.user.findUnique({
+    where: { email: ADMIN_EMAIL },
+    select: { id: true },
   });
+
+  if (existingAdmin) {
+    await prisma.user.update({
+      where: { id: existingAdmin.id },
+      data: {
+        isAdmin: true,
+        status: AccountStatus.ACTIVE,
+        emailVerified: true,
+      },
+    });
+  } else {
+    await prisma.user.create({
+      data: {
+        name: 'PitchUp Admin',
+        email: ADMIN_EMAIL,
+        password: await bcrypt.hash(readAdminPassword(), 12),
+        isAdmin: true,
+        status: AccountStatus.ACTIVE,
+        emailVerified: true,
+        city: 'Islamabad',
+      },
+    });
+  }
 
   // 2. Define 35 realistic players & captains across Pakistan
   const usersData: Array<{
