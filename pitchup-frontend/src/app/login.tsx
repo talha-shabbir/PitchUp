@@ -1,20 +1,23 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { CircleAlert, Lock, Mail } from 'lucide-react-native';
 import { AppText, Button, Input } from '../components/ui';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { login } from '../api/auth';
 import { ApiError } from '../api/client';
 import { pendingVerification } from '../lib/pendingVerification';
+import { SESSION_EXPIRED_MESSAGE } from '../lib/session';
 import { saveToken } from '../storage/token';
 import { colors, radius, spacing } from '../theme';
 
 export default function Login() {
+  // set when we were sent here because the login expired (see lib/session.ts)
+  const { expired } = useLocalSearchParams<{ expired?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(expired ? SESSION_EXPIRED_MESSAGE : null);
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {

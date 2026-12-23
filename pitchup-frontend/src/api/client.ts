@@ -1,4 +1,5 @@
 import { API_URL } from '../config';
+import { SESSION_EXPIRED_MESSAGE, endSession } from '../lib/session';
 import { getToken } from '../storage/token';
 
 /**
@@ -38,6 +39,13 @@ export async function apiClient(endpoint: string, options: RequestInit = {}) {
     data = text ? JSON.parse(text) : null;
   } catch {
     data = null; // not JSON (e.g. an HTML error page from a proxy)
+  }
+
+  // 401 with a token means our login is no longer valid. The /auth endpoints are
+  // skipped because there a 401 means "wrong password".
+  if (response.status === 401 && token && !endpoint.startsWith('/auth/')) {
+    await endSession(token);
+    throw new ApiError(SESSION_EXPIRED_MESSAGE, 401);
   }
 
   if (!response.ok) {
