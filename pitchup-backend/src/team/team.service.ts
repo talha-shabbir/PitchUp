@@ -9,6 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateTeamDto } from './dto/create-team.dto';
 import { UpdateTeamDto } from './dto/update-team.dto';
 import { AddMemberDto } from './dto/add-member.dto';
+import { memberRole } from './member-role';
+import type { Role } from '../../generated/prisma/enums';
 
 const MEMBER_SELECT = {
   id: true,
@@ -16,7 +18,15 @@ const MEMBER_SELECT = {
   role: true,
   userId: true,
   createdAt: true,
+  user: { select: { role: true } }, // the player's current profile role
 } as const;
+
+// What the app receives: one `role`, without the nested user.
+function toMember<
+  T extends { role: Role | null; user: { role: Role | null } | null },
+>({ user, ...member }: T) {
+  return { ...member, role: memberRole({ role: member.role, user }) };
+}
 
 @Injectable()
 export class TeamService {
@@ -83,7 +93,8 @@ export class TeamService {
         members: { select: MEMBER_SELECT, orderBy: { createdAt: 'asc' } },
       },
     });
-    return team; // null if they don't have one — that's fine, frontend checks for null
+    if (!team) return null; // no team yet: that's fine, the app checks for null
+    return { ...team, members: team.members.map(toMember) };
   }
 
   // Any logged-in user can view a squad (opponents need it for scoring).
@@ -91,11 +102,12 @@ export class TeamService {
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });
     if (!team) throw new NotFoundException('Team not found');
 
-    return this.prisma.teamMember.findMany({
+    const members = await this.prisma.teamMember.findMany({
       where: { teamId },
       select: MEMBER_SELECT,
       orderBy: { createdAt: 'asc' },
     });
+    return members.map(toMember);
   }
 
   async addMember(teamId: string, dto: AddMemberDto, userId: string) {
@@ -116,7 +128,7 @@ export class TeamService {
       });
       if (existing) throw new ConflictException(`${player.name} is already in this team`);
 
-      return this.prisma.teamMember.create({
+      const added = await this.prisma.teamMember.create({
         data: {
           teamId,
           userId: player.id,
@@ -125,6 +137,7 @@ export class TeamService {
         },
         select: MEMBER_SELECT,
       });
+      return toMember(added);
     }
 
     const name = dto.name?.trim();
@@ -132,10 +145,11 @@ export class TeamService {
       throw new BadRequestException('Provide either a player email or a name');
     }
 
-    return this.prisma.teamMember.create({
+    const guest = await this.prisma.teamMember.create({
       data: { teamId, name, role: dto.role },
       select: MEMBER_SELECT,
     });
+    return toMember(guest);
   }
 
   async removeMember(teamId: string, memberId: string, userId: string) {
