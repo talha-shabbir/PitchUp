@@ -52,7 +52,7 @@ function TeamEditor({
   team: any;
   refreshing: boolean;
   onRefresh: () => void;
-  onSaved: () => void;
+  onSaved: () => Promise<void>;
 }) {
   const toast = useToast();
   const [name, setName] = useState<string>(t.name ?? '');
@@ -63,7 +63,8 @@ function TeamEditor({
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
 
-  const [members, setMembers] = useState<TeamMember[]>(t.members ?? []);
+  // straight from the loaded team, so roles changed on a profile show up here
+  const members: TeamMember[] = t.members ?? [];
   const [addMode, setAddMode] = useState<'email' | 'name'>('email');
   const [newPlayer, setNewPlayer] = useState('');
   const [newRole, setNewRole] = useState<PlayerRole | ''>('');
@@ -124,7 +125,7 @@ function TeamEditor({
         ...(addMode === 'email' ? { email: value } : { name: value }),
         role: newRole || undefined,
       });
-      setMembers((prev) => [...prev, member]);
+      await onSaved();
       setNewPlayer('');
       setNewRole('');
       toast.success('Player added', `${member.name} joined the squad.`);
@@ -144,7 +145,7 @@ function TeamEditor({
         onPress: async () => {
           try {
             await removeTeamMember(t.id, member.id);
-            setMembers((prev) => prev.filter((m) => m.id !== member.id));
+            await onSaved();
             toast.show('Player removed');
           } catch (err: any) {
             toast.error('Could not remove player', err.message);
