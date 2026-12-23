@@ -1,26 +1,55 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarDays } from 'lucide-react-native';
 import { Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../components/ui';
 import { MyMatchCard } from '../../components/match/MyMatchCard';
 import { updateMatchStatus, type MatchStatus } from '../../api/match';
 import { useMyMatches, useMyTeam } from '../../data/hooks';
+import type { MyMatchItem } from '../../data/mappers';
 import { STATUS_LABEL, isActiveStatus } from '../../constants/matchStatus';
 import { colors, spacing } from '../../theme';
 
-type Filter = 'upcoming' | 'past';
+type Filter = 'upcoming' | 'played' | 'cancelled';
+
+const FILTERS: Record<Filter, { label: string; includes: (m: MyMatchItem) => boolean; emptyTitle: string; emptyMessage: string }> = {
+  upcoming: {
+    label: 'Upcoming',
+    includes: (m) => isActiveStatus(m.status),
+    emptyTitle: 'No upcoming matches',
+    emptyMessage: 'Accepted challenges show up here. Find an opponent on the Home tab.',
+  },
+  played: {
+    label: 'Played',
+    includes: (m) => m.status === 'COMPLETED',
+    emptyTitle: 'No played matches yet',
+    emptyMessage: 'Finished matches and their scorecards will be listed here.',
+  },
+  cancelled: {
+    label: 'Cancelled',
+    includes: (m) => m.status === 'CANCELLED',
+    emptyTitle: 'No cancelled matches',
+    emptyMessage: 'Matches that you or your opponent cancel will be listed here.',
+  },
+};
+
+const isFilter = (value: unknown): value is Filter => typeof value === 'string' && value in FILTERS;
 
 export default function Matches() {
   const toast = useToast();
   const team = useMyTeam();
   const matches = useMyMatches();
-  const [filter, setFilter] = useState<Filter>('upcoming');
+  // The selected list lives in the URL (/matches?filter=played), so other
+  // screens can open the one they need.
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const filter: Filter = isFilter(params.filter) ? params.filter : 'upcoming';
 
-  const list = useMemo(
-    () => matches.data.filter((m) => (filter === 'upcoming' ? isActiveStatus(m.status) : !isActiveStatus(m.status))),
-    [matches.data, filter],
-  );
+  const list = useMemo(() => {
+    const items = matches.data.filter(FILTERS[filter].includes);
+    // The server sends the earliest match first. That suits upcoming matches;
+    // for finished ones the most recent should be on top.
+    return filter === 'upcoming' ? items : items.reverse();
+  }, [matches.data, filter]);
 
   const handleStatus = (id: string, status: MatchStatus) => {
     const destructive = status === 'CANCELLED';
@@ -51,8 +80,9 @@ export default function Matches() {
       <ScreenHeader title="Matches" subtitle="Your arranged fixtures and results." />
 
       <View style={styles.tabs}>
-        <Chip label="Upcoming" selected={filter === 'upcoming'} onPress={() => setFilter('upcoming')} />
-        <Chip label="Past" selected={filter === 'past'} onPress={() => setFilter('past')} />
+        {(Object.keys(FILTERS) as Filter[]).map((f) => (
+          <Chip key={f} label={FILTERS[f].label} selected={filter === f} onPress={() => router.setParams({ filter: f })} />
+        ))}
       </View>
 
       {matches.loading ? (
@@ -62,12 +92,8 @@ export default function Matches() {
       ) : list.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
-          title={filter === 'upcoming' ? 'No upcoming matches' : 'No past matches yet'}
-          message={
-            filter === 'upcoming'
-              ? 'Accepted challenges show up here. Find an opponent on the Home tab.'
-              : 'Completed and cancelled matches will be listed here.'
-          }
+          title={FILTERS[filter].emptyTitle}
+          message={FILTERS[filter].emptyMessage}
           actionLabel={filter === 'upcoming' ? 'Find opponents' : undefined}
           onAction={filter === 'upcoming' ? () => router.push('/home') : undefined}
         />
