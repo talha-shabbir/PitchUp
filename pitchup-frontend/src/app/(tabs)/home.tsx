@@ -75,6 +75,8 @@ export default function Home() {
   const played = matches.data.filter((m) => m.status === 'COMPLETED').length;
   const upcoming = matches.data.filter((m) => isActiveStatus(m.status)).length;
 
+  const openMatches = (filter: 'upcoming' | 'played') => router.push({ pathname: '/matches', params: { filter } });
+
   const handleChallenge = (item: MatchRequestItem) => {
     if (!myTeam) {
       toast.error('Create a team first', 'You need a team before you can challenge others.');
@@ -179,8 +181,8 @@ export default function Home() {
 
         {/* Stats */}
         <View style={styles.stats}>
-          <Stat icon={Trophy} value={played} label="Played" />
-          <Stat icon={CalendarCheck} value={upcoming} label="Upcoming" onPress={() => router.push('/matches')} />
+          <Stat icon={Trophy} value={played} label="Played" onPress={() => openMatches('played')} />
+          <Stat icon={CalendarCheck} value={upcoming} label="Upcoming" onPress={() => openMatches('upcoming')} />
           <Stat icon={Swords} value={challenges.data.length} label="Challenges" onPress={() => router.push('/challenges')} />
         </View>
 
