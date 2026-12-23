@@ -37,6 +37,15 @@ describe('AuthService.login and account status', () => {
     ).resolves.toEqual({ access_token: 'signed-token' });
   });
 
+  it.each([
+    ['player', false, '30d'],
+    ['admin', true, '1d'],
+  ])('gives a %s the right session length', async (_who, isAdmin, expiresIn) => {
+    findUnique.mockResolvedValue({ ...user('ACTIVE'), isAdmin });
+    await service.login({ email: 'u1@x.com', password: 'correct-password' });
+    expect(signAsync).toHaveBeenCalledWith(expect.anything(), { expiresIn });
+  });
+
   it('blocks a SUSPENDED user with the correct password (403) and issues no token', async () => {
     findUnique.mockResolvedValue(user('SUSPENDED'));
     await expect(

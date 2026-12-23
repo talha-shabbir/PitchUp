@@ -20,6 +20,11 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 // The app looks for this code to send the user to the "enter code" screen.
 export const EMAIL_NOT_VERIFIED = 'EMAIL_NOT_VERIFIED';
 
+// How long a login lasts. Players stay signed in on their phone; admins can
+// suspend accounts and cancel matches, so they must log in again every day.
+export const PLAYER_SESSION = '30d';
+export const ADMIN_SESSION = '1d';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -225,8 +230,13 @@ export class AuthService {
     return this.issueToken(user);
   }
 
-  private async issueToken(user: { id: string; email: string }) {
+  private async issueToken(user: {
+    id: string;
+    email: string;
+    isAdmin: boolean;
+  }) {
     const payload = { sub: user.id, email: user.email };
-    return { access_token: await this.jwt.signAsync(payload) };
+    const expiresIn = user.isAdmin ? ADMIN_SESSION : PLAYER_SESSION;
+    return { access_token: await this.jwt.signAsync(payload, { expiresIn }) };
   }
 }
