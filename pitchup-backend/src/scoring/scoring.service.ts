@@ -40,7 +40,7 @@ const teamInclude = {
       name: true,
       role: true,
       userId: true,
-      user: { select: { role: true } },
+      user: { select: { role: true, photo: true } },
     },
   },
 };
@@ -620,6 +620,7 @@ export class ScoringService {
         id: m.id,
         name: m.name,
         role: memberRole(m),
+        photo: m.user?.photo ?? null,
       })),
     });
     const isCaptain = host.captainId === userId || away.captainId === userId;

@@ -46,6 +46,7 @@ export class StatsService {
         role: true,
         city: true,
         skillLevel: true,
+        photo: true,
       },
     });
     if (!user) throw new NotFoundException('Player not found');
@@ -195,7 +196,12 @@ export class StatsService {
     // names come from the roster; a removed player keeps their numbers
     const members = await this.prisma.teamMember.findMany({
       where: { id: { in: [...topBat, ...topBowl].map((r) => r.memberId) } },
-      select: { id: true, name: true, userId: true },
+      select: {
+        id: true,
+        name: true,
+        userId: true,
+        user: { select: { photo: true } },
+      },
     });
     const who = (memberId: string) => {
       const m = members.find((x) => x.id === memberId);
@@ -203,6 +209,7 @@ export class StatsService {
         memberId,
         name: m?.name ?? 'Former player',
         userId: m?.userId ?? null,
+        photo: m?.user?.photo ?? null,
       };
     };
 

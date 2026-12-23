@@ -18,14 +18,21 @@ const MEMBER_SELECT = {
   role: true,
   userId: true,
   createdAt: true,
-  user: { select: { role: true } }, // the player's current profile role
+  user: { select: { role: true, photo: true } }, // from the player's profile
 } as const;
 
-// What the app receives: one `role`, without the nested user.
+// What the app receives: one `role` and `photo`, without the nested user.
 function toMember<
-  T extends { role: Role | null; user: { role: Role | null } | null },
+  T extends {
+    role: Role | null;
+    user: { role: Role | null; photo: string | null } | null;
+  },
 >({ user, ...member }: T) {
-  return { ...member, role: memberRole({ role: member.role, user }) };
+  return {
+    ...member,
+    role: memberRole({ role: member.role, user }),
+    photo: user?.photo ?? null,
+  };
 }
 
 @Injectable()
