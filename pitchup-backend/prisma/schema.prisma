@@ -74,6 +74,8 @@ model User {
   preferredFormat   PreferredFormat?
   city      String?
   phone     String?
+  // file name of the profile picture inside the uploads folder; null = no photo
+  photo     String?
   // false until the user types the OTP we email them. Unverified users can't log in.
   emailVerified Boolean   @default(false)
   emailOtps     EmailOtp[]
