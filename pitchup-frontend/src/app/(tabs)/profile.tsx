@@ -2,11 +2,12 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Building2, History, LogOut, Phone, Save } from 'lucide-react-native';
-import { AppText, Avatar, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, useToast } from '../../components/ui';
+import { AppText, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, useToast } from '../../components/ui';
 import { getMyProfile, updateMyProfile } from '../../api/user';
 import { getMatchHistory, type MatchHistoryItem } from '../../api/match';
 import { getMyStats, type PlayerStats } from '../../api/stats';
 import { CareerStats } from '../../components/stats';
+import { ProfilePhoto } from '../../components/profile/ProfilePhoto';
 import { clearToken } from '../../storage/token';
 import { STATUS_LABEL, STATUS_TONE } from '../../constants/matchStatus';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
@@ -115,7 +116,11 @@ export default function Profile() {
       }}
     >
       <View style={styles.identity}>
-        <Avatar name={profile?.name ?? '?'} size={64} />
+        <ProfilePhoto
+          name={profile?.name ?? '?'}
+          photo={profile?.photo ?? null}
+          onChange={(photo) => setProfile((p: any) => ({ ...p, photo }))}
+        />
         <View style={styles.identityText}>
           <AppText variant="display" numberOfLines={1}>
             {profile?.name}
