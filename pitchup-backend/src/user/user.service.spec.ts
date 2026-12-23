@@ -1,5 +1,6 @@
 ﻿import { Test, TestingModule } from '@nestjs/testing';
 import { UserService } from './user.service';
+import { PhotoStorage } from './photo-storage';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('UserService', () => {
@@ -10,6 +11,7 @@ describe('UserService', () => {
       providers: [
         UserService,
         { provide: PrismaService, useValue: {} },
+        { provide: PhotoStorage, useValue: {} },
       ],
     }).compile();
 

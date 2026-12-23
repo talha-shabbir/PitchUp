@@ -3,6 +3,9 @@
 /node_modules
 /build
 
+# profile pictures uploaded by users
+/uploads
+
 # Logs
 logs
 *.log

@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PhotoStorage } from './photo-storage';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UserService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private photos: PhotoStorage,
+  ) {}
 
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
@@ -18,6 +22,7 @@ export class UserService {
         preferredFormat: true,
         city: true,
         phone: true,
+        photo: true,
         createdAt: true,
       },
     });
@@ -33,5 +38,30 @@ export class UserService {
 
     const { password, ...safeUser } = updatedUser;
     return safeUser;
+  }
+
+  /** Saves a new profile picture, then deletes the one it replaces. */
+  async setPhoto(userId: string, data: Buffer) {
+    const photo = await this.photos.save(data);
+    try {
+      return await this.replacePhoto(userId, photo);
+    } catch (err) {
+      await this.photos.remove(photo); // don't leave a file nobody uses
+      throw err;
+    }
+  }
+
+  removePhoto(userId: string) {
+    return this.replacePhoto(userId, null);
+  }
+
+  private async replacePhoto(userId: string, photo: string | null) {
+    const before = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { photo: true },
+    });
+    await this.prisma.user.update({ where: { id: userId }, data: { photo } });
+    if (before.photo) await this.photos.remove(before.photo);
+    return { photo };
   }
 }
