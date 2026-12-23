@@ -37,7 +37,7 @@ export function PlayerPicker({ title, subtitle, players, selectedId, disabledIds
             onPress={() => onPick(p.id)}
             style={({ pressed }) => [styles.row, selected && styles.selected, pressed && styles.pressed, reason && styles.disabled]}
           >
-            <Avatar name={p.name} size={34} />
+            <Avatar name={p.name} photo={p.photo} size={34} />
             <View style={styles.flex}>
               <AppText variant="bodyMedium" numberOfLines={1}>
                 {p.name}

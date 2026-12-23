@@ -8,6 +8,7 @@ export interface Leader {
   memberId: string;
   name: string;
   userId: string | null;
+  photo: string | null;
   /** big number on the right, e.g. "142" runs or "9" wickets */
   value: string;
   /** small line under the name, e.g. "5 innings · SR 131" */
@@ -24,7 +25,7 @@ export function LeadersCard({ title, unit, leaders }: { title: string; unit: str
       {leaders.map((l) => {
         const row = (
           <>
-            <Avatar name={l.name} size={34} />
+            <Avatar name={l.name} photo={l.photo} size={34} />
             <View style={styles.flex}>
               <AppText variant="bodyMedium" numberOfLines={1}>
                 {l.name}

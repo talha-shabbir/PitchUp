@@ -36,6 +36,7 @@ export type TeamMember = {
   id: string;
   name: string;
   role: string | null;
+  photo: string | null;
   userId: string | null;
   createdAt: string;
 };

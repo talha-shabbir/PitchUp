@@ -220,7 +220,7 @@ function TeamEditor({
               onPress={() => m.userId && router.push({ pathname: '/player/[userId]', params: { userId: m.userId } })}
               style={({ pressed }) => [styles.member, i > 0 && styles.memberBorder, pressed && styles.memberPressed]}
             >
-              <Avatar name={m.name} size={38} />
+              <Avatar name={m.name} photo={m.photo} size={38} />
               <View style={styles.memberInfo}>
                 <View style={styles.memberNameRow}>
                   <AppText variant="subheading" numberOfLines={1} style={styles.flexShrink}>

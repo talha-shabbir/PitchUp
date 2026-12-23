@@ -53,7 +53,7 @@ export default function PlayerScreen() {
       ) : (
         <>
           <View style={styles.identity}>
-            <Avatar name={p.name} size={64} />
+            <Avatar name={p.name} photo={p.photo} size={64} />
             <View style={styles.identityText}>
               <AppText variant="display" numberOfLines={1}>
                 {p.name}

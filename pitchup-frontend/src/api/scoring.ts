@@ -8,6 +8,7 @@ export interface Player {
   id: string;
   name: string;
   role: string | null;
+  photo: string | null;
 }
 
 export interface ScoreTeam {

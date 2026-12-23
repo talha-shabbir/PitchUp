@@ -43,7 +43,7 @@ export interface FormEntry {
 }
 
 export interface PlayerStats {
-  player: { id: string; name: string; role: string | null; city: string | null; skillLevel: string | null };
+  player: { id: string; name: string; role: string | null; city: string | null; skillLevel: string | null; photo: string | null };
   matches: number;
   batting: BattingStats;
   bowling: BowlingStats;
@@ -64,8 +64,8 @@ export interface TeamStats {
     lowestTotal: { runs: number; wickets: number; overs: string } | null;
     recentResults: { matchId: string; date: string; opponent: string; result: ResultLetter }[];
   };
-  topRunScorers: { memberId: string; name: string; userId: string | null; runs: number; balls: number; innings: number }[];
-  topWicketTakers: { memberId: string; name: string; userId: string | null; wickets: number; runs: number; balls: number }[];
+  topRunScorers: { memberId: string; name: string; userId: string | null; photo: string | null; runs: number; balls: number; innings: number }[];
+  topWicketTakers: { memberId: string; name: string; userId: string | null; photo: string | null; wickets: number; runs: number; balls: number }[];
 }
 
 export function getMyStats(): Promise<PlayerStats> {

@@ -6,3 +6,6 @@ import Constants from 'expo-constants';
 const devHost = Constants.expoConfig?.hostUri?.split(':')[0];
 
 export const API_URL = devHost ? `http://${devHost}:3000` : 'http://localhost:3000';
+
+/** Full address of a profile picture; the API only sends its file name. */
+export const photoUrl = (fileName: string) => `${API_URL}/uploads/${fileName}`;
