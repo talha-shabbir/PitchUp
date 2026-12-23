@@ -19,9 +19,11 @@ export function Avatar({ name: rawName, size = 44 }: { name?: string | null; siz
   const initials = ((words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')).toUpperCase() || '?';
   const hash = [...name].reduce((h, c) => h + c.charCodeAt(0), 0);
   const tint = TINTS[hash % TINTS.length];
+  const fontSize = size * 0.36;
   return (
     <View style={[styles.box, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: tint.bg }]}>
-      <AppText variant="subheading" color={tint.fg} style={{ fontSize: size * 0.36 }}>
+      {/* line height grows with the letters, otherwise big avatars cut off their tops */}
+      <AppText variant="subheading" color={tint.fg} style={{ fontSize, lineHeight: Math.ceil(fontSize * 1.25) }}>
         {initials}
       </AppText>
     </View>
