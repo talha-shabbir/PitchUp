@@ -8,6 +8,7 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
+import { memberRole } from '../team/member-role';
 import { StartMatchDto } from './dto/start-match.dto';
 import { SetPlayersDto } from './dto/set-players.dto';
 import { RecordBallDto } from './dto/record-ball.dto';
@@ -34,7 +35,13 @@ type Tx = Prisma.TransactionClient;
 const teamInclude = {
   members: {
     orderBy: { createdAt: 'asc' as const },
-    select: { id: true, name: true, role: true, userId: true },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      userId: true,
+      user: { select: { role: true } },
+    },
   },
 };
 
@@ -609,7 +616,11 @@ export class ScoringService {
       id: t.id,
       name: t.name,
       captainId: t.captainId,
-      players: t.members.map((m) => ({ id: m.id, name: m.name, role: m.role })),
+      players: t.members.map((m) => ({
+        id: m.id,
+        name: m.name,
+        role: memberRole(m),
+      })),
     });
     const isCaptain = host.captainId === userId || away.captainId === userId;
     const opensAt = this.opensAt(match);
