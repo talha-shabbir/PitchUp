@@ -6,7 +6,7 @@ PitchUp is a mobile app for local cricket teams. Captains find opponents, schedu
 
 | Area | What it does |
 |---|---|
-| **Accounts** | Sign-up with email verification codes, password reset, player profiles |
+| **Accounts** | Sign-up with email verification codes, password reset, player profiles with photos |
 | **Teams** | Create a team, manage the squad, set city, skill level and preferred format |
 | **Finding a match** | Post a match request, browse open ones, send and answer challenges |
 | **Recommendations** | Ranks open requests by city, skill level, format, date and how active the host is, and shows the reasons |
@@ -65,7 +65,7 @@ Edit `.env`:
 | `JWT_SECRET` | A long random string; `.env.example` has a command to generate one |
 | `MAIL_USER`, `MAIL_PASS` | A Gmail address and app password. **Set both to `""` for local development**, and codes are printed in the backend terminal instead of emailed |
 | `ADMIN_PASSWORD` | At least 12 characters. Needed only if you load the sample data below |
-| `PORT`, `CORS_ORIGINS` | Optional; the defaults work locally |
+| `PORT`, `CORS_ORIGINS`, `UPLOADS_DIR` | Optional; the defaults work locally. Profile pictures are saved in `pitchup-backend/uploads` |
 
 Create the tables and start the API on `http://localhost:3000`:
 
