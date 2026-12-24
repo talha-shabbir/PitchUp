@@ -234,6 +234,7 @@ export class ChallengeService {
         status: 'PENDING',
         matchRequest: {
           team: { captainId: userId },
+          matchDateTime: { gt: new Date() }, // expired ones can't be accepted
         },
       },
       include: {

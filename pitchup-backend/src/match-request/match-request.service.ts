@@ -43,12 +43,11 @@ export class MatchRequestService {
         ...(filters.city && { city: filters.city }),
         ...(filters.preferredFormat && { preferredFormat: filters.preferredFormat }),
         ...(filters.skillLevel && { skillLevel: filters.skillLevel }),
-        ...((filters.dateFrom || filters.dateTo) && {
-          matchDateTime: {
-            ...(filters.dateFrom && { gte: new Date(filters.dateFrom) }),
-            ...(filters.dateTo && { lt: new Date(filters.dateTo) }),
-          },
-        }),
+        matchDateTime: {
+          gt: new Date(), // expired requests stay in the database but are not shown
+          ...(filters.dateFrom && { gte: new Date(filters.dateFrom) }),
+          ...(filters.dateTo && { lt: new Date(filters.dateTo) }),
+        },
       },
       include: {
         team: {
