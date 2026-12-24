@@ -2,8 +2,8 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import type { cropRect } from './cropMath';
 
-const PHOTO_SIZE = 512; // pixels; plenty for the biggest avatar we show
-const EDIT_SIZE = 1600; // longest side while cropping: still sharp when zoomed in
+const PHOTO_SIZE = 1024; // pixels; sharp when the photo is opened full screen
+const EDIT_SIZE = 2048; // longest side while cropping: still sharp when zoomed in
 
 export interface PickedPhoto {
   uri: string;

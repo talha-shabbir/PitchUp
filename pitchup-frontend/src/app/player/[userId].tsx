@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { UserX } from 'lucide-react-native';
-import { AppText, Avatar, EmptyState, Screen, ScreenHeader } from '../../components/ui';
+import { AppText, EmptyState, Screen, ScreenHeader } from '../../components/ui';
+import { PlayerPhoto } from '../../components/profile/PlayerPhoto';
 import { CareerStats } from '../../components/stats';
 import { getPlayerStats, type PlayerStats } from '../../api/stats';
 import { roleLabels } from '../../constants/roles';
@@ -53,7 +54,7 @@ export default function PlayerScreen() {
       ) : (
         <>
           <View style={styles.identity}>
-            <Avatar name={p.name} photo={p.photo} size={64} />
+            <PlayerPhoto name={p.name} photo={p.photo} />
             <View style={styles.identityText}>
               <AppText variant="display" numberOfLines={1}>
                 {p.name}
