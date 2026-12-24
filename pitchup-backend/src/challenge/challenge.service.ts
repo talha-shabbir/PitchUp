@@ -33,6 +33,11 @@ export class ChallengeService {
       throw new ForbiddenException('This match request is no longer open');
     }
 
+    // 1c. has its date passed?
+    if (matchRequest.matchDateTime <= new Date()) {
+      throw new ForbiddenException('This match date has passed');
+    }
+
     // 2. does the challenging team exist?
     const challengingTeam = await this.prisma.team.findUnique({
       where: { id: challengingTeamId },
@@ -129,6 +134,11 @@ export class ChallengeService {
     // 4. defensive check — match request should still be open
     if (challenge.matchRequest.status !== 'OPEN') {
       throw new ForbiddenException('This match request is no longer open');
+    }
+
+    // 4b. a match cannot be created in the past
+    if (challenge.matchRequest.matchDateTime <= new Date()) {
+      throw new ForbiddenException('This match date has passed');
     }
 
     // the other pending challengers are declined below; remember who they are

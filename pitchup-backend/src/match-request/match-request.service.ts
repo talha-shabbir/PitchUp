@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMatchRequestDto } from './dto/create-match-request.dto';
 import { FilterMatchRequestDto } from './dto/filter-match-request.dto';
@@ -23,6 +28,12 @@ export class MatchRequestService {
     // 3b. a suspended team cannot post match requests
     if (team.status === 'SUSPENDED') {
       throw new ForbiddenException('This team has been suspended');
+    }
+    // 3c. nobody can play a match in the past
+    if (new Date(dto.matchDateTime) <= new Date()) {
+      throw new BadRequestException(
+        'Please choose a date and time in the future',
+      );
     }
     // 4. otherwise create the MatchRequest
     const matchRequest = await this.prisma.matchRequest.create({
