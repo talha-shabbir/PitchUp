@@ -9,7 +9,7 @@ import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { Inter_800ExtraBold } from '@expo-google-fonts/inter/800ExtraBold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ToastProvider } from '../components/ui';
+import { ConfirmProvider, ToastProvider } from '../components/ui';
 import { colors } from '../theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -32,10 +32,12 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ToastProvider>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.screenBg } }}>
-          <Stack.Screen name="(tabs)" />
-        </Stack>
+        <ConfirmProvider>
+          <StatusBar style="dark" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.screenBg } }}>
+            <Stack.Screen name="(tabs)" />
+          </Stack>
+        </ConfirmProvider>
       </ToastProvider>
     </SafeAreaProvider>
   );
