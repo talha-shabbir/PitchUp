@@ -3,8 +3,9 @@ import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View, type A
 import { Camera } from 'lucide-react-native';
 import { Avatar, useToast } from '../ui';
 import { removeMyPhoto, uploadMyPhoto } from '../../api/user';
-import { pickPhoto } from '../../lib/pickPhoto';
+import { pickPhoto, type PickedPhoto } from '../../lib/pickPhoto';
 import { colors } from '../../theme';
+import { PhotoCropper } from './PhotoCropper';
 
 interface Props {
   name: string;
@@ -16,19 +17,24 @@ interface Props {
 export function ProfilePhoto({ name, photo, onChange }: Props) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<PickedPhoto | null>(null);
 
   const choose = async (from: 'camera' | 'gallery') => {
     setBusy(true);
     try {
-      const uri = await pickPhoto(from);
-      if (!uri) return;
-      onChange((await uploadMyPhoto(uri)).photo);
-      toast.success('Photo updated');
+      setPicked(await pickPhoto(from)); // a picked photo opens the crop screen
     } catch (err: any) {
-      toast.error('Could not update photo', err.message);
+      toast.error('Could not open photo', err.message);
     } finally {
       setBusy(false);
     }
+  };
+
+  // if the upload fails, the crop screen catches the error and stays open
+  const save = async (uri: string) => {
+    onChange((await uploadMyPhoto(uri)).photo);
+    setPicked(null);
+    toast.success('Photo updated');
   };
 
   const remove = async () => {
@@ -56,20 +62,23 @@ export function ProfilePhoto({ name, photo, onChange }: Props) {
   };
 
   return (
-    <Pressable
-      onPress={openMenu}
-      disabled={busy}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={photo ? 'Change profile photo' : 'Add profile photo'}
-      accessibilityState={{ busy }}
-      style={({ pressed }) => pressed && styles.pressed}
-    >
-      <Avatar name={name} photo={photo} size={64} />
-      <View style={styles.badge}>
-        {busy ? <ActivityIndicator size={12} color="#FFFFFF" /> : <Camera size={13} color="#FFFFFF" strokeWidth={2.4} />}
-      </View>
-    </Pressable>
+    <>
+      <Pressable
+        onPress={openMenu}
+        disabled={busy}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={photo ? 'Change profile photo' : 'Add profile photo'}
+        accessibilityState={{ busy }}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Avatar name={name} photo={photo} size={64} />
+        <View style={styles.badge}>
+          {busy ? <ActivityIndicator size={12} color="#FFFFFF" /> : <Camera size={13} color="#FFFFFF" strokeWidth={2.4} />}
+        </View>
+      </Pressable>
+      {picked ? <PhotoCropper photo={picked} onCancel={() => setPicked(null)} onSave={save} /> : null}
+    </>
   );
 }
 
