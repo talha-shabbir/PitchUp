@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View, type AlertButton } from 'react-native';
-import { Camera } from 'lucide-react-native';
-import { Avatar, useToast } from '../ui';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Camera, Image as ImageIcon, Images, Trash2 } from 'lucide-react-native';
+import { ActionSheet, Avatar, useToast, type SheetAction } from '../ui';
 import { removeMyPhoto, uploadMyPhoto } from '../../api/user';
 import { pickPhoto, type PickedPhoto } from '../../lib/pickPhoto';
 import { colors } from '../../theme';
 import { PhotoCropper } from './PhotoCropper';
+import { PhotoViewer } from './PhotoViewer';
 
 interface Props {
   name: string;
@@ -13,10 +14,12 @@ interface Props {
   onChange: (photo: string | null) => void;
 }
 
-/** My own picture on the Profile tab: tap it to add, change or remove the photo. */
+/** My own picture on the Profile tab: tap it to view, add, change or remove the photo. */
 export function ProfilePhoto({ name, photo, onChange }: Props) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
 
   const choose = async (from: 'camera' | 'gallery') => {
@@ -50,25 +53,21 @@ export function ProfilePhoto({ name, photo, onChange }: Props) {
     }
   };
 
-  const openMenu = () => {
-    const buttons: AlertButton[] = [
-      { text: 'Take photo', onPress: () => void choose('camera') },
-      { text: 'Choose from gallery', onPress: () => void choose('gallery') },
-    ];
-    if (photo) buttons.push({ text: 'Remove photo', style: 'destructive', onPress: () => void remove() });
-    // Android alerts show at most 3 buttons; there you tap outside to cancel
-    if (Platform.OS === 'ios' || !photo) buttons.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Profile photo', undefined, buttons, { cancelable: true });
-  };
+  const actions: SheetAction[] = [
+    ...(photo ? [{ label: 'View photo', icon: ImageIcon, onPress: () => setViewing(true) }] : []),
+    { label: 'Take photo', icon: Camera, onPress: () => void choose('camera') },
+    { label: 'Choose from gallery', icon: Images, onPress: () => void choose('gallery') },
+    ...(photo ? [{ label: 'Remove photo', icon: Trash2, danger: true, onPress: () => void remove() }] : []),
+  ];
 
   return (
     <>
       <Pressable
-        onPress={openMenu}
+        onPress={() => setMenuOpen(true)}
         disabled={busy}
         hitSlop={6}
         accessibilityRole="button"
-        accessibilityLabel={photo ? 'Change profile photo' : 'Add profile photo'}
+        accessibilityLabel={photo ? 'View or change profile photo' : 'Add profile photo'}
         accessibilityState={{ busy }}
         style={({ pressed }) => pressed && styles.pressed}
       >
@@ -77,6 +76,8 @@ export function ProfilePhoto({ name, photo, onChange }: Props) {
           {busy ? <ActivityIndicator size={12} color="#FFFFFF" /> : <Camera size={13} color="#FFFFFF" strokeWidth={2.4} />}
         </View>
       </Pressable>
+      <ActionSheet visible={menuOpen} title="Profile photo" actions={actions} onClose={() => setMenuOpen(false)} />
+      {viewing && photo ? <PhotoViewer name={name} photo={photo} onClose={() => setViewing(false)} /> : null}
       {picked ? <PhotoCropper photo={picked} onCancel={() => setPicked(null)} onSave={save} /> : null}
     </>
   );
