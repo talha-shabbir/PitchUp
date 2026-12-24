@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { BarChart3, Building2, Crown, Mail, MapPin, Save, Trash2, UserPlus, Users } from 'lucide-react-native';
-import { AppText, Avatar, Badge, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, useToast } from '../../components/ui';
+import { AppText, Avatar, Badge, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, useConfirm, useToast } from '../../components/ui';
 import { addTeamMember, removeTeamMember, updateTeam, type TeamMember } from '../../api/team';
 import { getTeamStats, type TeamStats } from '../../api/stats';
 import { LeadersCard, TeamRecordCard } from '../../components/stats';
@@ -55,6 +55,7 @@ function TeamEditor({
   onSaved: () => Promise<void>;
 }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [name, setName] = useState<string>(t.name ?? '');
   const [homeGround, setHomeGround] = useState<string>(t.homeGround ?? '');
   const [city, setCity] = useState<string>(t.city ?? '');
@@ -136,23 +137,21 @@ function TeamEditor({
     }
   };
 
-  const removePlayer = (member: TeamMember) => {
-    Alert.alert('Remove player?', `${member.name} will be removed from ${t.name}.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await removeTeamMember(t.id, member.id);
-            await onSaved();
-            toast.show('Player removed');
-          } catch (err: any) {
-            toast.error('Could not remove player', err.message);
-          }
-        },
-      },
-    ]);
+  const removePlayer = async (member: TeamMember) => {
+    const yes = await confirm({
+      title: 'Remove player?',
+      message: `${member.name} will be removed from ${t.name}.`,
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (!yes) return;
+    try {
+      await removeTeamMember(t.id, member.id);
+      await onSaved();
+      toast.show('Player removed');
+    } catch (err: any) {
+      toast.error('Could not remove player', err.message);
+    }
   };
 
   return (

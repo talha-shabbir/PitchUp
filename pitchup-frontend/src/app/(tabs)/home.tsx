@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { CalendarCheck, Plus, Search, Swords, Trophy, Users, X } from 'lucide-react-native';
-import { AppText, Chip, EmptyState, Input, Screen, SectionHeader, useToast } from '../../components/ui';
+import { AppText, Chip, EmptyState, Input, Screen, SectionHeader, useConfirm, useToast } from '../../components/ui';
 import { MatchRequestCard } from '../../components/match/MatchRequestCard';
 import { DateFilterChip } from '../../components/match/DateFilterChip';
 import { HostMatchSheet, type HostMatchData } from '../../components/match/HostMatchSheet';
@@ -18,6 +18,7 @@ import { colors, radius, shadow, spacing } from '../../theme';
 
 export default function Home() {
   const toast = useToast();
+  const confirm = useConfirm();
   const team = useMyTeam();
   const matches = useMyMatches();
   const challenges = useIncomingChallenges();
@@ -77,32 +78,28 @@ export default function Home() {
 
   const openMatches = (filter: 'upcoming' | 'played') => router.push({ pathname: '/matches', params: { filter } });
 
-  const handleChallenge = (item: MatchRequestItem) => {
+  const handleChallenge = async (item: MatchRequestItem) => {
     if (!myTeam) {
       toast.error('Create a team first', 'You need a team before you can challenge others.');
       return;
     }
-    Alert.alert('Send challenge?', `Challenge ${item.teamName} to a match at ${item.ground}.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Send',
-        onPress: async () => {
-          try {
-            await sendChallenge(item.id, myTeam.id);
-            // mark the card right away so the button can't be pressed again
-            setRequests((prev) =>
-              prev.map((r) => (r.id === item.id ? { ...r, myChallengeStatus: 'PENDING' } : r)),
-            );
-            // a challenged request is no longer recommended
-            recommendations.reload();
-            toast.success('Challenge sent', `${item.teamName}'s captain will be notified.`);
-          } catch (err: any) {
-            toast.error('Could not send challenge', err.message);
-            void loadRequests();
-          }
-        },
-      },
-    ]);
+    const yes = await confirm({
+      title: 'Send challenge?',
+      message: `Challenge ${item.teamName} to a match at ${item.ground}.`,
+      confirmLabel: 'Send',
+    });
+    if (!yes) return;
+    try {
+      await sendChallenge(item.id, myTeam.id);
+      // mark the card right away so the button can't be pressed again
+      setRequests((prev) => prev.map((r) => (r.id === item.id ? { ...r, myChallengeStatus: 'PENDING' } : r)));
+      // a challenged request is no longer recommended
+      recommendations.reload();
+      toast.success('Challenge sent', `${item.teamName}'s captain will be notified.`);
+    } catch (err: any) {
+      toast.error('Could not send challenge', err.message);
+      void loadRequests();
+    }
   };
 
   const handleHost = async (data: HostMatchData) => {

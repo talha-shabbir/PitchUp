@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Building2, History, LogOut, Phone, Save } from 'lucide-react-native';
-import { AppText, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, useToast } from '../../components/ui';
+import { AppText, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, useConfirm, useToast } from '../../components/ui';
 import { getMyProfile, updateMyProfile } from '../../api/user';
 import { getMatchHistory, type MatchHistoryItem } from '../../api/match';
 import { getMyStats, type PlayerStats } from '../../api/stats';
@@ -18,6 +18,7 @@ import { colors, spacing } from '../../theme';
 
 export default function Profile() {
   const toast = useToast();
+  const confirm = useConfirm();
   const [profile, setProfile] = useState<any>(null);
   const [history, setHistory] = useState<MatchHistoryItem[]>([]);
   const [stats, setStats] = useState<PlayerStats | null>(null);
@@ -82,18 +83,16 @@ export default function Profile() {
     }
   };
 
-  const logout = () => {
-    Alert.alert('Log out?', 'You will need to sign in again to use PitchUp.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log out',
-        style: 'destructive',
-        onPress: async () => {
-          await clearToken();
-          router.replace('/login');
-        },
-      },
-    ]);
+  const logout = async () => {
+    const yes = await confirm({
+      title: 'Log out?',
+      message: 'You will need to sign in again to use PitchUp.',
+      confirmLabel: 'Log out',
+      danger: true,
+    });
+    if (!yes) return;
+    await clearToken();
+    router.replace('/login');
   };
 
   if (loading) {

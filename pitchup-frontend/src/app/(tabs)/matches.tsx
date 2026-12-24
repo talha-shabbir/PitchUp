@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarDays } from 'lucide-react-native';
-import { Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../components/ui';
+import { Chip, EmptyState, Screen, ScreenHeader, useConfirm, useToast } from '../../components/ui';
 import { MyMatchCard } from '../../components/match/MyMatchCard';
 import { updateMatchStatus, type MatchStatus } from '../../api/match';
 import { useMyMatches, useMyTeam } from '../../data/hooks';
@@ -37,6 +37,7 @@ const isFilter = (value: unknown): value is Filter => typeof value === 'string' 
 
 export default function Matches() {
   const toast = useToast();
+  const confirm = useConfirm();
   const team = useMyTeam();
   const matches = useMyMatches();
   // The selected list lives in the URL (/matches?filter=played), so other
@@ -51,28 +52,26 @@ export default function Matches() {
     return filter === 'upcoming' ? items : items.reverse();
   }, [matches.data, filter]);
 
-  const handleStatus = (id: string, status: MatchStatus) => {
-    const destructive = status === 'CANCELLED';
-    Alert.alert(
-      destructive ? 'Cancel this match?' : 'Confirm this match?',
-      destructive ? 'Both teams will see the match as cancelled.' : undefined,
-      [
-        { text: 'Keep it', style: 'cancel' },
-        {
-          text: destructive ? 'Cancel match' : 'Confirm',
-          style: destructive ? 'destructive' : 'default',
-          onPress: async () => {
-            try {
-              await updateMatchStatus(id, status);
-              toast.success(`Match ${STATUS_LABEL[status].toLowerCase()}`);
-              matches.reload();
-            } catch (err: any) {
-              toast.error('Could not update match', err.message);
-            }
-          },
-        },
-      ],
+  const handleStatus = async (id: string, status: MatchStatus) => {
+    const yes = await confirm(
+      status === 'CANCELLED'
+        ? {
+            title: 'Cancel this match?',
+            message: 'Both teams will see the match as cancelled.',
+            confirmLabel: 'Cancel match',
+            cancelLabel: 'Keep it',
+            danger: true,
+          }
+        : { title: 'Confirm this match?', confirmLabel: 'Confirm', cancelLabel: 'Not now' },
     );
+    if (!yes) return;
+    try {
+      await updateMatchStatus(id, status);
+      toast.success(`Match ${STATUS_LABEL[status].toLowerCase()}`);
+      matches.reload();
+    } catch (err: any) {
+      toast.error('Could not update match', err.message);
+    }
   };
 
   return (

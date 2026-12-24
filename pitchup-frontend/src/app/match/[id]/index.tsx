@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CalendarDays, ClipboardList, MapPin, Play, Radio, Undo2 } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../../components/ui';
+import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useConfirm, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
 import { ScoringPad } from '../../../components/scoring/ScoringPad';
@@ -26,6 +26,7 @@ const POLL_MS = 5000;
 export default function LiveMatch() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const toast = useToast();
+  const confirm = useConfirm();
   const [state, setState] = useState<ScoringState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,11 +100,15 @@ export default function LiveMatch() {
   const player = (pid: string | null) => [...state.home.players, ...state.away.players].find((p) => p.id === pid);
   const scoring = state.isScorer && live && current && batting && bowling;
 
-  const undo = () =>
-    Alert.alert('Undo last ball?', 'The last delivery will be removed from the scorecard.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Undo', style: 'destructive', onPress: () => void act(() => undoBall(id)) },
-    ]);
+  const undo = async () => {
+    const yes = await confirm({
+      title: 'Undo last ball?',
+      message: 'The last delivery will be removed from the scorecard.',
+      confirmLabel: 'Undo',
+      danger: true,
+    });
+    if (yes) await act(() => undoBall(id));
+  };
 
   const onWicket = async (data: WicketData) => {
     const ok = await act(() =>
