@@ -115,6 +115,9 @@ model Team {
   createdAt  DateTime @default(now())
   status     AccountStatus @default(ACTIVE)
   homeGround String?
+  // where the home ground is; fills in the form when hosting
+  homeArea     String?
+  homeMapsLink String?
   city       String?
   skillLevel  SkillLevel?
   preferredFormat   PreferredFormat?
@@ -145,6 +148,10 @@ model MatchRequest {
   preferredFormat PreferredFormat?
   skillLevel      SkillLevel?
   city            String?
+  // area or address, e.g. "Near Koral Chowk"; null on older requests
+  area            String?
+  // Google Maps link pasted by the host, for grounds a search can't find
+  mapsLink        String?
   status          Status            @default(OPEN)
   createdAt       DateTime          @default(now())
   challenges      Challenge[]
