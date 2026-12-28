@@ -1,14 +1,26 @@
-import { IsString, IsEnum, IsOptional } from 'class-validator';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { SkillLevel, PreferredFormat } from '../../../generated/prisma/enums';
 import { IsCity } from '../../city/city';
 import { IsArea, IsMapsLink } from '../../location/location';
+import { Trim } from '../../validation/trim';
 
 export class CreateTeamDto {
+  @Trim()
   @IsString()
+  @IsNotEmpty({ message: 'Team name is required' })
+  @MaxLength(40)
   name!: string;
 
   @IsOptional()
+  @Trim()
   @IsString()
+  @MaxLength(150)
   homeGround?: string;
 
   @IsOptional()

@@ -1,13 +1,24 @@
-import { IsString, IsOptional, IsEnum, IsDateString } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { PreferredFormat, SkillLevel } from '../../../generated/prisma/enums';
 import { IsCity } from '../../city/city';
 import { IsArea, IsMapsLink } from '../../location/location';
+import { Trim } from '../../validation/trim';
 
 export class CreateMatchRequestDto {
   @IsDateString()
   matchDateTime!: string;
 
+  @Trim()
   @IsString()
+  @IsNotEmpty({ message: 'Ground is required' })
+  @MaxLength(150)
   ground!: string;
 
   @IsOptional()

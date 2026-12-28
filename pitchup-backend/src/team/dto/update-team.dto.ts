@@ -1,16 +1,30 @@
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { SkillLevel, PreferredFormat } from '../../../generated/prisma/enums';
 import { IsCity } from '../../city/city';
 import { IsArea, IsMapsLink } from '../../location/location';
+import { Trim } from '../../validation/trim';
 
 // Leaving a field out keeps it; null empties it.
 export class UpdateTeamDto {
-  @IsOptional()
+  // may be left out, but never emptied
+  @ValidateIf((dto: UpdateTeamDto) => dto.name !== undefined)
+  @Trim()
   @IsString()
+  @IsNotEmpty({ message: 'Team name is required' })
+  @MaxLength(40)
   name?: string;
 
   @IsOptional()
+  @Trim()
   @IsString()
+  @MaxLength(150)
   homeGround?: string | null;
 
   @IsOptional()
