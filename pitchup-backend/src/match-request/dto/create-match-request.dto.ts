@@ -1,6 +1,7 @@
 import { IsString, IsOptional, IsEnum, IsDateString } from 'class-validator';
 import { PreferredFormat, SkillLevel } from '../../../generated/prisma/enums';
 import { IsCity } from '../../city/city';
+import { IsArea, IsMapsLink } from '../../location/location';
 
 export class CreateMatchRequestDto {
   @IsDateString()
@@ -17,7 +18,14 @@ export class CreateMatchRequestDto {
   @IsEnum(SkillLevel)
   skillLevel?: SkillLevel;
 
-  @IsOptional()
   @IsCity()
-  city?: string;
+  city!: string;
+
+  // a name alone may not be on any map, or may have several branches
+  @IsArea()
+  area!: string;
+
+  @IsOptional()
+  @IsMapsLink()
+  mapsLink?: string;
 }

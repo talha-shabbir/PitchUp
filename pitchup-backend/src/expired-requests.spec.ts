@@ -79,7 +79,12 @@ describe('Expired match requests', () => {
     const post = (date: Date) =>
       requests.create(
         't1',
-        { matchDateTime: date.toISOString(), ground: 'G' },
+        {
+          matchDateTime: date.toISOString(),
+          ground: 'G',
+          city: 'Rawalpindi',
+          area: 'Saddar',
+        },
         'u1',
       );
     beforeEach(() =>
