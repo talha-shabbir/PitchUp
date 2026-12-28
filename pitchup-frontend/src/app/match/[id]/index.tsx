@@ -25,6 +25,7 @@ import {
 } from '../../../api/scoring';
 import { isActiveStatus } from '../../../constants/matchStatus';
 import { cancelText, formatDateTime } from '../../../lib/format';
+import { haptics } from '../../../lib/haptics';
 import { PlaceDetail } from '../../../components/location/PlaceDetail';
 import { colors, radius, spacing } from '../../../theme';
 
@@ -81,11 +82,13 @@ export default function LiveMatch() {
       const next = await fn();
       setState(next);
       if (next.status === 'COMPLETED' && state?.status !== 'COMPLETED') {
+        haptics.success();
         toast.success('Match complete', next.resultText ?? undefined);
         setView('scorecard');
       }
       return true;
     } catch (e: any) {
+      haptics.error();
       toast.error('Not recorded', e.message);
       return false;
     } finally {
@@ -154,12 +157,6 @@ export default function LiveMatch() {
   // what the scorer has to do next
   let scorerPanel: React.ReactNode = null;
   if (scoring) {
-    const unavailable = (pid: string) =>
-      current.outBatsmen.includes(pid)
-        ? 'Out'
-        : pid === current.strikerId || pid === current.nonStrikerId
-          ? 'At the crease'
-          : null;
     if (!alone && (!current.strikerId || !current.nonStrikerId)) {
       const slot = !current.strikerId ? 'strikerId' : 'nonStrikerId';
       const opening = current.legalBalls === 0 && current.outBatsmen.length === 0 && current.retiredBatsmen.length === 0;
@@ -169,7 +166,7 @@ export default function LiveMatch() {
             title={opening ? (slot === 'strikerId' ? 'Opening striker' : 'Opening non-striker') : slot === 'strikerId' ? 'New batter (on strike)' : 'New batter (non-striker)'}
             subtitle={`${batting.name} batting`}
             players={batting.players}
-            disabledReason={unavailable}
+            hiddenIds={[...current.outBatsmen, current.strikerId, current.nonStrikerId]}
             note={(pid) => (current.retiredBatsmen.includes(pid) ? 'Retired hurt, can return' : null)}
             onPick={(pid) => void act(() => setPlayers(id, { [slot]: pid }))}
           />
@@ -186,6 +183,10 @@ export default function LiveMatch() {
           subtitle={`${bowling.name} bowling`}
           players={bowling.players}
           disabledReason={(pid) => (pid === current.previousOverBowlerId ? 'Bowled the last over' : null)}
+          note={(pid) => {
+            const b = current.bowling.find((row) => row.memberId === pid);
+            return b ? `${b.overs} overs · ${b.wickets}/${b.runs}` : null;
+          }}
           onPick={(pid) => void act(() => setPlayers(id, { bowlerId: pid }))}
         />
       );

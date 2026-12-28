@@ -199,9 +199,9 @@ export default function StartMatch() {
           <AppText variant="heading" style={styles.sectionTitle}>
             {sides.batting.name} bat first
           </AppText>
-          <PlayerPicker title="Striker" subtitle="Faces the first ball" players={xi(sides.batting)} selectedId={striker} disabledIds={[nonStriker]} onPick={setStriker} />
-          <PlayerPicker title="Non-striker" players={xi(sides.batting)} selectedId={nonStriker} disabledIds={[striker]} onPick={setNonStriker} />
-          <PlayerPicker title={`Opening bowler (${sides.bowling.name})`} players={xi(sides.bowling)} selectedId={bowler} onPick={setBowler} />
+          <PlayerPicker title="Striker" subtitle="Faces the first ball" players={xi(sides.batting)} selectedId={striker} hiddenIds={[nonStriker]} collapsible onPick={setStriker} />
+          <PlayerPicker title="Non-striker" players={xi(sides.batting)} selectedId={nonStriker} hiddenIds={[striker]} collapsible onPick={setNonStriker} />
+          <PlayerPicker title={`Opening bowler (${sides.bowling.name})`} players={xi(sides.bowling)} selectedId={bowler} collapsible onPick={setBowler} />
         </>
       ) : !sides ? (
         <AppText variant="caption" color={colors.textMuted} align="center" style={styles.hint}>

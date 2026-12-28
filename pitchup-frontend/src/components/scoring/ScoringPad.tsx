@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Bandage, Undo2 } from 'lucide-react-native';
 import { AppText, Card } from '../ui';
+import { haptics } from '../../lib/haptics';
 import { colors, radius, spacing } from '../../theme';
 import type { ExtraType } from '../../api/scoring';
 
@@ -33,6 +34,8 @@ export function ScoringPad({ busy, onRuns, onWicket, onRetire, onUndo }: Props) 
           : `${extra === 'BYE' ? 'Byes' : 'Leg byes'}: runs taken`;
 
   const tapRuns = (runs: number) => {
+    if (runs >= 4) haptics.strong();
+    else haptics.tap();
     onRuns(runs, extra);
     setExtra('NONE');
   };
@@ -62,13 +65,13 @@ export function ScoringPad({ busy, onRuns, onWicket, onRetire, onUndo }: Props) 
       </AppText>
 
       <View style={styles.grid}>
-        {[0, 1, 2, 3, 4, 6].map((r) => (
+        {[0, 1, 2, 3, 4, 5, 6].map((r) => (
           <Pressable
             key={r}
             disabled={busy}
             onPress={() => tapRuns(r)}
-            style={({ pressed }) => [styles.run, (r === 4 || r === 6) && styles.boundary, pressed && styles.pressed]}
-            accessibilityLabel={`${r} runs`}
+            style={({ pressed }) => [styles.run, r < 4 ? styles.quarter : styles.third, (r === 4 || r === 6) && styles.boundary, pressed && styles.pressed]}
+            accessibilityLabel={r === 1 ? '1 run' : `${r} runs`}
           >
             <AppText variant="title" color={r === 4 || r === 6 ? '#FFFFFF' : colors.textDark}>
               {r}
@@ -81,6 +84,7 @@ export function ScoringPad({ busy, onRuns, onWicket, onRetire, onUndo }: Props) 
         <Pressable
           disabled={busy}
           onPress={() => {
+            haptics.tap();
             onWicket(extra);
             setExtra('NONE');
           }}
@@ -118,7 +122,7 @@ const styles = StyleSheet.create({
   hint: { marginTop: spacing.xs, marginBottom: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   run: {
-    width: '31.5%',
+    flexGrow: 1,
     height: 58,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
@@ -127,6 +131,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // two rows: 0 1 2 3, then 4 5 6
+  quarter: { flexBasis: '22%' },
+  third: { flexBasis: '30%' },
   boundary: { backgroundColor: colors.primary, borderColor: colors.primary },
   pressed: { opacity: 0.75 },
   bottom: { flexDirection: 'row', gap: 8, marginTop: 8 },

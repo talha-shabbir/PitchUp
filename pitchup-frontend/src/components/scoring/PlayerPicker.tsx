@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { AppText, Avatar, Card } from '../ui';
@@ -11,32 +11,51 @@ interface Props {
   subtitle?: string;
   players: Player[];
   selectedId?: string | null;
-  disabledIds?: (string | null)[];
+  /** left out of the list, e.g. already at the crease */
+  hiddenIds?: (string | null)[];
   disabledReason?: (id: string) => string | null;
   /** shown instead of the role, for players who can still be picked */
   note?: (id: string) => string | null;
+  /** after a choice, show only that player with a Change button */
+  collapsible?: boolean;
   onPick: (id: string) => void;
 }
 
-export function PlayerPicker({ title, subtitle, players, selectedId, disabledIds = [], disabledReason, note, onPick }: Props) {
+export function PlayerPicker({ title, subtitle, players, selectedId, hiddenIds = [], disabledReason, note, collapsible, onPick }: Props) {
+  const [changing, setChanging] = useState(false);
+  const collapsed = !!collapsible && !!selectedId && !changing;
+  const shown = players.filter((p) => (collapsed ? p.id === selectedId : !hiddenIds.includes(p.id)));
+
   return (
     <Card padded={false} style={styles.card}>
       <View style={styles.head}>
-        <AppText variant="subheading">{title}</AppText>
-        {subtitle ? (
-          <AppText variant="caption" color={colors.textMuted}>
-            {subtitle}
-          </AppText>
+        <View style={styles.flex}>
+          <AppText variant="subheading">{title}</AppText>
+          {subtitle ? (
+            <AppText variant="caption" color={colors.textMuted}>
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
+        {collapsed ? (
+          <Pressable onPress={() => setChanging(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Change ${title.toLowerCase()}`}>
+            <AppText variant="label" color={colors.primary}>
+              Change
+            </AppText>
+          </Pressable>
         ) : null}
       </View>
-      {players.map((p) => {
-        const reason = disabledReason?.(p.id) ?? (disabledIds.includes(p.id) ? 'Unavailable' : null);
+      {shown.map((p) => {
+        const reason = disabledReason?.(p.id) ?? null;
         const selected = selectedId === p.id;
         return (
           <Pressable
             key={p.id}
             disabled={!!reason}
-            onPress={() => onPick(p.id)}
+            onPress={() => {
+              setChanging(false);
+              onPick(p.id);
+            }}
             style={({ pressed }) => [styles.row, selected && styles.selected, pressed && styles.pressed, reason && styles.disabled]}
           >
             <Avatar name={p.name} photo={p.photo} size={34} />
@@ -58,7 +77,7 @@ export function PlayerPicker({ title, subtitle, players, selectedId, disabledIds
 
 const styles = StyleSheet.create({
   card: { marginBottom: spacing.sm - 4, overflow: 'hidden' },
-  head: { padding: spacing.sm, paddingBottom: spacing.xs, gap: 2 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.sm, paddingBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
