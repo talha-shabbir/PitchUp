@@ -79,6 +79,7 @@ function makeFakePrisma() {
         return user;
       },
     },
+    pushToken: { deleteMany: async () => ({ count: 0 }) },
     emailOtp: {
       // Return a copy, like real Prisma does (not the stored object itself).
       findUnique: async ({ where }: any) => {

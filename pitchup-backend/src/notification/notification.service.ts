@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationType } from '../../generated/prisma/enums';
+import { PushService } from './push.service';
 
 export interface NewNotification {
   userId: string;
@@ -14,7 +15,10 @@ export interface NewNotification {
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private push: PushService,
+  ) {}
 
   // Called by other services (challenge, match, scoring) after their action
   // has succeeded. A notification is a side effect: if saving it fails we log
@@ -24,6 +28,8 @@ export class NotificationService {
     if (data.length === 0) return;
     try {
       await this.prisma.notification.createMany({ data });
+      // not awaited: a slow push service must not hold up the user's action
+      void this.push.send(data);
     } catch (err) {
       this.logger.error('Could not save notifications', err as Error);
     }

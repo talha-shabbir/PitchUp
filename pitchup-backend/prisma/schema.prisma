@@ -84,6 +84,7 @@ model User {
   passwordChangedAt DateTime?
   notifications     Notification[]
   playerOffers      PlayerOffer[]
+  pushTokens        PushToken[]
 }
 
 // What an emailed code is for. A sign-up code can't be used to reset a
@@ -450,5 +451,15 @@ model PlayerOffer {
   createdAt DateTime    @default(now())
 
   @@unique([postId, userId])
+  @@index([userId])
+}
+
+// A phone that receives alerts for a user. Belongs to whoever logged in on it last.
+model PushToken {
+  token     String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
   @@index([userId])
 }

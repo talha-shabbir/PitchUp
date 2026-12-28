@@ -17,7 +17,12 @@ function setup() {
       updateMany: jest.fn().mockResolvedValue({ count: 2 }),
     },
   };
-  return { db, service: new NotificationService(db as any) };
+  const send = jest.fn().mockResolvedValue(undefined);
+  return {
+    db,
+    send,
+    service: new NotificationService(db as any, { send } as any),
+  };
 }
 
 const row = {
@@ -38,6 +43,15 @@ describe('NotificationService', () => {
     expect(db.notification.createMany).toHaveBeenNthCalledWith(2, {
       data: [row, { ...row, userId: 'u2' }],
     });
+  });
+
+  it('also sends saved notifications to phones', async () => {
+    const { db, send, service } = setup();
+    await service.notify(row);
+    expect(send).toHaveBeenCalledWith([row]);
+    db.notification.createMany.mockRejectedValueOnce(new Error('db down'));
+    await service.notify(row);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing for an empty list', async () => {

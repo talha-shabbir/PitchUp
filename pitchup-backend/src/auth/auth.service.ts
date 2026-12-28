@@ -225,6 +225,8 @@ export class AuthService {
       }),
       // Used codes are deleted; a pending sign-up code is no longer needed.
       this.prisma.emailOtp.deleteMany({ where: { userId: user.id } }),
+      // Every phone is logged out, so none should keep getting alerts.
+      this.prisma.pushToken.deleteMany({ where: { userId: user.id } }),
     ]);
 
     return this.issueToken(user);
