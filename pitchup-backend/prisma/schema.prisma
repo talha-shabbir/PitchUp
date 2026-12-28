@@ -149,7 +149,6 @@ model MatchRequest {
   createdAt       DateTime          @default(now())
   challenges      Challenge[]
   match           Match?
-
 }
 
 model Challenge {
@@ -162,7 +161,6 @@ model Challenge {
   createdAt         DateTime        @default(now())
   match             Match?
 }
-
 
 model Match {
   id             String       @id @default(uuid())
@@ -187,6 +185,24 @@ model Match {
   winnerTeamId     String?
   resultText       String?
   innings          Innings[]
+  players          MatchPlayer[]
+}
+
+// The playing XI, saved when scoring starts. The name is copied so the
+// scorecard stays correct if the player leaves the squad later. Matches played
+// before this table existed have no rows and fall back to the whole squad.
+model MatchPlayer {
+  id        String   @id @default(uuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  teamId    String
+  memberId  String // TeamMember id
+  userId    String?
+  name      String
+  createdAt DateTime @default(now())
+
+  @@unique([matchId, memberId])
+  @@index([userId])
 }
 
 enum TossDecision {
@@ -236,8 +252,11 @@ model Innings {
   bowlerId      String?
   createdAt     DateTime      @default(now())
   completedAt   DateTime?
+  // closed by the scorer because only retired batsmen were left
+  endedEarly    Boolean       @default(false)
 
   balls          Ball[]
+  retirements    Retirement[]
   battingFigures BattingFigure[]
   bowlingFigures BowlingFigure[]
 
@@ -264,6 +283,22 @@ model Ball {
   createdAt    DateTime    @default(now())
 
   @@unique([inningsId, sequence])
+}
+
+// A batsman who left the field hurt. Not a wicket, and they may bat again.
+// Keeps who was in at that moment so that undo can put them back.
+model Retirement {
+  id            String   @id @default(uuid())
+  inningsId     String
+  innings       Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
+  memberId      String
+  afterSequence Int // the last ball bowled before they left; 0 = none yet
+  strikerId     String?
+  nonStrikerId  String?
+  bowlerId      String?
+  createdAt     DateTime @default(now())
+
+  @@index([inningsId])
 }
 
 // Stored when an innings ends; the statistics module (6.6) builds on these.
