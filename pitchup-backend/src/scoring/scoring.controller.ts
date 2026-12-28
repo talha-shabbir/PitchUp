@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Request,
   UseGuards,
@@ -12,6 +13,7 @@ import { ScoringService } from './scoring.service';
 import { StartMatchDto } from './dto/start-match.dto';
 import { SetPlayersDto } from './dto/set-players.dto';
 import { RecordBallDto } from './dto/record-ball.dto';
+import { UpdateLineupDto } from './dto/update-lineup.dto';
 import { AuthenticatedUser } from '../auth/types/authenticated-user';
 
 type AuthRequest = { user: AuthenticatedUser };
@@ -52,6 +54,16 @@ export class ScoringController {
     @Request() req: AuthRequest,
   ) {
     return this.scoring.recordBall(matchId, req.user.userId, dto);
+  }
+
+  // Fix a wrong tick or add a late player while the match is on.
+  @Patch(':matchId/lineup')
+  updateLineup(
+    @Param('matchId') matchId: string,
+    @Body() dto: UpdateLineupDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.scoring.updateLineup(matchId, req.user.userId, dto);
   }
 
   @Post(':matchId/undo')

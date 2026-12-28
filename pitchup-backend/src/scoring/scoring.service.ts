@@ -13,6 +13,7 @@ import { memberRole } from '../team/member-role';
 import { StartMatchDto } from './dto/start-match.dto';
 import { SetPlayersDto } from './dto/set-players.dto';
 import { RecordBallDto } from './dto/record-ball.dto';
+import { UpdateLineupDto } from './dto/update-lineup.dto';
 import {
   BALLS_PER_OVER,
   ballLabel,
@@ -26,7 +27,7 @@ import {
   wicketError,
   type BallRecord,
 } from './scoring.engine';
-import { lineupError } from './lineup';
+import { lineupError, lockedPlayers } from './lineup';
 import { buildMatchSummary, shareText } from './summary.engine';
 
 // Scoring opens this long before the scheduled start (warm-up, toss).
@@ -54,6 +55,7 @@ const matchInclude = {
     orderBy: { number: 'asc' as const },
     include: {
       balls: { orderBy: { sequence: 'asc' as const } },
+      retirements: { orderBy: { createdAt: 'asc' as const } },
     },
   },
   players: { orderBy: { createdAt: 'asc' as const } },
@@ -177,6 +179,62 @@ export class ScoringService {
       })),
     );
 
+    return this.getState(matchId, userId);
+  }
+
+  // ---------- fixing the playing XI ----------
+
+  async updateLineup(matchId: string, userId: string, dto: UpdateLineupDto) {
+    const match = await this.load(matchId);
+    const innings = this.assertScoring(match, userId);
+    const { host, away } = this.teams(match);
+    const team = [host, away].find((t) => t.id === dto.teamId);
+    if (!team) throw new BadRequestException('That team is not in this match');
+
+    const current = this.playingXi(match, team);
+    const error = lineupError(team.name, dto.playerIds, [
+      ...team.members.map((m) => m.id),
+      // someone who left the squad today is still allowed to finish the match
+      ...current.map((p) => p.id),
+    ]);
+    if (error) throw new BadRequestException(error);
+
+    const next = new Set(dto.playerIds);
+    const locked = lockedPlayers(match.innings);
+    const lockedOut = current.find((p) => locked.has(p.id) && !next.has(p.id));
+    if (lockedOut) {
+      throw new BadRequestException(
+        `${lockedOut.name} is already on the scorecard, so they can't be removed`,
+      );
+    }
+    // a smaller side could already be all out without the innings having ended
+    if (innings.battingTeamId === team.id && next.size < innings.wickets + 2) {
+      throw new BadRequestException(
+        `${team.name} have lost ${innings.wickets} wickets, so they need at least ${innings.wickets + 2} players`,
+      );
+    }
+
+    const saved = new Set(match.players.map((p) => p.memberId));
+    const added = dto.playerIds.filter((id) => !saved.has(id));
+    const rows = this.playerRows(matchId, team, added);
+    // a match started before XIs were saved: save the other side as well, so
+    // that a match always has both XIs or neither
+    if (match.players.length === 0) {
+      const other = team === host ? away : host;
+      rows.push(
+        ...this.playerRows(
+          matchId,
+          other,
+          other.members.map((m) => m.id),
+        ),
+      );
+    }
+    await this.prisma.$transaction([
+      this.prisma.matchPlayer.deleteMany({
+        where: { matchId, teamId: team.id, memberId: { notIn: [...next] } },
+      }),
+      this.prisma.matchPlayer.createMany({ data: rows }),
+    ]);
     return this.getState(matchId, userId);
   }
 
@@ -697,6 +755,7 @@ export class ScoringService {
   private present(match: LoadedMatch, userId: string) {
     const { host, away } = this.teams(match);
     const name = this.namer(match);
+    const locked = lockedPlayers(match.innings);
     const team = (t: LoadedTeam) => {
       const players = this.playingXi(match, t);
       const playing = new Set(players.map((p) => p.id));
@@ -707,6 +766,7 @@ export class ScoringService {
         // the playing XI; the whole squad until the match starts
         players: players.map(({ userId: _userId, ...p }) => ({
           ...p,
+          locked: locked.has(p.id),
         })),
         // in the squad but not playing: they can field, or join the XI late
         substitutes: t.members
