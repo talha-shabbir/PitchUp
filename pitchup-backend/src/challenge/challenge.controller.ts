@@ -1,4 +1,4 @@
-import { Controller, Post, Patch, Param, Get, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Patch, Param, Get, Delete, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ChallengeService } from './challenge.service';
 
@@ -36,6 +36,18 @@ export class ChallengeController {
   @Get('incoming')
   findIncoming(@Request() req) {
     return this.challengeService.findIncoming(req.user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('sent')
+  findSent(@Request() req) {
+    return this.challengeService.findSent(req.user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':id')
+  withdraw(@Param('id') challengeId: string, @Request() req) {
+    return this.challengeService.withdraw(challengeId, req.user.userId);
   }
 
 }

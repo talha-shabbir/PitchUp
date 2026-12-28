@@ -1,5 +1,6 @@
 ﻿import { Test, TestingModule } from '@nestjs/testing';
 import { MatchRequestService } from './match-request.service';
+import { NotificationService } from '../notification/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('MatchRequestService', () => {
@@ -10,6 +11,7 @@ describe('MatchRequestService', () => {
       providers: [
         MatchRequestService,
         { provide: PrismaService, useValue: {} },
+        { provide: NotificationService, useValue: {} },
       ],
     }).compile();
 

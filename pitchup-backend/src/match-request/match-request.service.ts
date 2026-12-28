@@ -1,16 +1,22 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import { NotificationService } from '../notification/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMatchRequestDto } from './dto/create-match-request.dto';
+import { UpdateMatchRequestDto } from './dto/update-match-request.dto';
 import { FilterMatchRequestDto } from './dto/filter-match-request.dto';
 
 @Injectable()
 export class MatchRequestService {
-  constructor(private prisma: PrismaService) { }
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationService,
+  ) { }
 
   async create(teamId: string, dto: CreateMatchRequestDto, userId: string) {
     // 1. fetch the team
@@ -45,6 +51,101 @@ export class MatchRequestService {
     return matchRequest;
   }
 
+  /** Changes an open request. Teams that already challenged it are told. */
+  async update(id: string, dto: UpdateMatchRequestDto, userId: string) {
+    const request = await this.loadOwn(id, userId);
+    if (new Date(dto.matchDateTime) <= new Date()) {
+      throw new BadRequestException(
+        'Please choose a date and time in the future',
+      );
+    }
+    const { count } = await this.prisma.matchRequest.updateMany({
+      where: { id, status: 'OPEN' },
+      data: {
+        ...dto,
+        // left out of the form = emptied
+        preferredFormat: dto.preferredFormat ?? null,
+        skillLevel: dto.skillLevel ?? null,
+        mapsLink: dto.mapsLink ?? null,
+      },
+    });
+    if (count === 0) throw this.notOpen();
+    await this.tellChallengers(
+      request,
+      'REQUEST_CHANGED',
+      'Match details changed',
+      `${request.team.name} changed the match you challenged, now at ${dto.ground}. Check the new details.`,
+    );
+    return { updated: true };
+  }
+
+  /** Takes an open request off the board and turns down its challenges. */
+  async cancel(id: string, userId: string) {
+    const request = await this.loadOwn(id, userId);
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.matchRequest.updateMany({
+        where: { id, status: 'OPEN' },
+        data: { status: 'CLOSED' },
+      });
+      if (count === 0) throw this.notOpen();
+      await tx.challenge.updateMany({
+        where: { matchRequestId: id, status: 'PENDING' },
+        data: { status: 'REJECTED' },
+      });
+    });
+    await this.tellChallengers(
+      request,
+      'REQUEST_CANCELLED',
+      'Match request cancelled',
+      `${request.team.name} cancelled the match request at ${request.ground}.`,
+    );
+    return { cancelled: true };
+  }
+
+  private async loadOwn(id: string, userId: string) {
+    const request = await this.prisma.matchRequest.findUnique({
+      where: { id },
+      include: {
+        team: { select: { name: true, captainId: true, status: true } },
+        challenges: {
+          where: { status: 'PENDING' },
+          select: { challengingTeam: { select: { captainId: true } } },
+        },
+      },
+    });
+    if (!request) throw new NotFoundException('Match request not found');
+    if (request.team.captainId !== userId) {
+      throw new ForbiddenException('This is not your match request');
+    }
+    if (request.team.status === 'SUSPENDED') {
+      throw new ForbiddenException('This team has been suspended');
+    }
+    if (request.status !== 'OPEN') throw this.notOpen();
+    return request;
+  }
+
+  private notOpen() {
+    return new ConflictException(
+      'This request is closed. If a challenge was accepted, cancel the match instead.',
+    );
+  }
+
+  private tellChallengers(
+    request: { challenges: { challengingTeam: { captainId: string } }[] },
+    type: 'REQUEST_CHANGED' | 'REQUEST_CANCELLED',
+    title: string,
+    body: string,
+  ) {
+    return this.notifications.notify(
+      request.challenges.map((c) => ({
+        userId: c.challengingTeam.captainId,
+        type,
+        title,
+        body,
+      })),
+    );
+  }
+
   async findAll(filters: FilterMatchRequestDto, userId: string) {
     const requests = await this.prisma.matchRequest.findMany({
       where: {
@@ -75,6 +176,7 @@ export class MatchRequestService {
           take: 1,
         },
       },
+      orderBy: { matchDateTime: 'asc' }, // the next match first
     });
 
     return requests.map(({ challenges, ...request }) => ({

@@ -395,6 +395,8 @@ enum NotificationType {
   PLAYER_OFFER
   PLAYER_ACCEPTED
   PLAYER_DECLINED
+  REQUEST_CHANGED
+  REQUEST_CANCELLED
 }
 
 model Notification {

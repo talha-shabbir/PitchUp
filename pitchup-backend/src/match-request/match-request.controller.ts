@@ -1,7 +1,8 @@
-import { Controller, Post, Param, UseGuards, Body, Request, Get, Query } from '@nestjs/common';
+import { Controller, Post, Param, UseGuards, Body, Request, Get, Query, Patch, Delete } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { MatchRequestService } from './match-request.service';
 import { CreateMatchRequestDto } from './dto/create-match-request.dto';
+import { UpdateMatchRequestDto } from './dto/update-match-request.dto';
 import { FilterMatchRequestDto } from './dto/filter-match-request.dto';
 
 @Controller('match-request')
@@ -17,6 +18,22 @@ export class MatchRequestController {
     ) 
     {
         return this.matchRequestService.create(teamId, dto, req.user.userId);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Patch(':id')
+    update(
+        @Param('id') id: string,
+        @Body() dto: UpdateMatchRequestDto,
+        @Request() req,
+    ) {
+        return this.matchRequestService.update(id, dto, req.user.userId);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Delete(':id')
+    cancel(@Param('id') id: string, @Request() req) {
+        return this.matchRequestService.cancel(id, req.user.userId);
     }
 
     @UseGuards(JwtAuthGuard)

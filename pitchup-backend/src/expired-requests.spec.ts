@@ -27,7 +27,10 @@ describe('Expired match requests', () => {
     $transaction: jest.fn(),
   };
   const notifications = { notify: jest.fn() };
-  const requests = new MatchRequestService(prisma as never);
+  const requests = new MatchRequestService(
+    prisma as never,
+    notifications as never,
+  );
   const challenges = new ChallengeService(
     prisma as never,
     notifications as never,

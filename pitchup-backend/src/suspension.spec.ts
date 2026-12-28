@@ -43,7 +43,7 @@ describe('TeamService.updateTeam', () => {
 describe('MatchRequestService', () => {
   const team = { findUnique: jest.fn() };
   const matchRequest = { create: jest.fn(), findMany: jest.fn() };
-  const service = new MatchRequestService({ team, matchRequest } as any);
+  const service = new MatchRequestService({ team, matchRequest } as any, {} as any);
   const dto = { matchDateTime: new Date(Date.now() + 86_400_000).toISOString(), ground: 'G' } as any;
 
   beforeEach(() => { jest.clearAllMocks(); });

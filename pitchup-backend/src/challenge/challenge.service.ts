@@ -255,4 +255,46 @@ export class ChallengeService {
       },
     });
   }
+
+  /** Challenges the user's team sent for matches still ahead. An accepted one
+   *  has become a match, so it is listed there instead. */
+  findSent(userId: string) {
+    return this.prisma.challenge.findMany({
+      where: {
+        status: { in: ['PENDING', 'REJECTED'] },
+        challengingTeam: { captainId: userId },
+        matchRequest: { matchDateTime: { gt: new Date() } },
+      },
+      include: {
+        matchRequest: {
+          include: {
+            team: {
+              select: {
+                id: true,
+                name: true,
+                city: true,
+                captain: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { matchRequest: { matchDateTime: 'asc' } },
+    });
+  }
+
+  /** Takes back a challenge nobody has answered yet. */
+  async withdraw(challengeId: string, userId: string) {
+    const { count } = await this.prisma.challenge.deleteMany({
+      where: {
+        id: challengeId,
+        status: 'PENDING',
+        challengingTeam: { captainId: userId },
+      },
+    });
+    if (count === 0) {
+      throw new ConflictException('This challenge has already been answered');
+    }
+    return { withdrawn: true };
+  }
 }
