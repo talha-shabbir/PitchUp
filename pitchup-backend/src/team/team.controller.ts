@@ -42,6 +42,12 @@ export class TeamController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('playing-in')
+  findPlayingIn(@Request() req) {
+    return this.teamService.findPlayingIn(req.user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get(':id/members')
   getMembers(@Param('id') teamId: string) {
     return this.teamService.getMembers(teamId);

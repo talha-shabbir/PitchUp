@@ -104,6 +104,25 @@ export class TeamService {
     return { ...team, members: team.members.map(toMember) };
   }
 
+  // Teams the user plays in but does not captain. Kept apart from findMine(),
+  // because the app uses that one to decide who may host and challenge.
+  async findPlayingIn(userId: string) {
+    const teams = await this.prisma.team.findMany({
+      where: {
+        members: { some: { userId } },
+        captainId: { not: userId },
+      },
+      include: {
+        members: { select: MEMBER_SELECT, orderBy: { createdAt: 'asc' } },
+      },
+      orderBy: { name: 'asc' },
+    });
+    return teams.map((team) => ({
+      ...team,
+      members: team.members.map(toMember),
+    }));
+  }
+
   // Any logged-in user can view a squad (opponents need it for scoring).
   async getMembers(teamId: string) {
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });

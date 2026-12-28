@@ -20,6 +20,39 @@ describe('TeamService', () => {
     expect(service).toBeDefined();
   });
 
+  describe('teams I play in', () => {
+    it('looks for teams with me in the squad that someone else captains', async () => {
+      const findMany = jest.fn().mockResolvedValue([
+        {
+          id: 't1',
+          captainId: 'ali',
+          members: [
+            {
+              id: 'm1',
+              name: 'Bilal',
+              userId: 'bilal',
+              role: null,
+              user: { role: 'BOWLER', photo: 'b.jpg' },
+            },
+          ],
+        },
+      ]);
+      const teams = await new TeamService({
+        team: { findMany },
+      } as any).findPlayingIn('bilal');
+
+      expect(findMany.mock.calls[0][0].where).toEqual({
+        members: { some: { userId: 'bilal' } },
+        captainId: { not: 'bilal' },
+      });
+      expect(teams[0].members[0]).toMatchObject({
+        role: 'BOWLER',
+        photo: 'b.jpg',
+      });
+      expect(teams[0].members[0]).not.toHaveProperty('user');
+    });
+  });
+
   describe('squad roles', () => {
     const member = (over: object) => ({
       id: 'm1',
