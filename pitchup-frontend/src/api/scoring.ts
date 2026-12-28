@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import type { MatchStatus } from './match';
+import type { MatchResult } from './result';
 
 export type ExtraType = 'NONE' | 'WIDE' | 'NO_BALL' | 'BYE' | 'LEG_BYE';
 export type WicketType = 'BOWLED' | 'CAUGHT' | 'LBW' | 'RUN_OUT' | 'STUMPED' | 'HIT_WICKET';
@@ -90,6 +91,12 @@ export interface InningsState {
 export interface ScoringState {
   id: string;
   status: MatchStatus;
+  /** its time has passed, but it was never scored and has no agreed result */
+  needsResult: boolean;
+  /** typed in by a captain instead of scored */
+  result: MatchResult | null;
+  /** the team I captain in this match, if any */
+  myCaptainTeamId: string | null;
   ground: string;
   matchDateTime: string;
   format: string | null;

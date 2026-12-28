@@ -9,6 +9,7 @@ import { ScoringPad } from '../../../components/scoring/ScoringPad';
 import { PlayerPicker } from '../../../components/scoring/PlayerPicker';
 import { Scorecard } from '../../../components/scoring/Scorecard';
 import { WicketSheet, type WicketData } from '../../../components/scoring/WicketSheet';
+import { ResultCard } from '../../../components/match/ResultCard';
 import { Detail } from '../../../components/match/MatchRequestCard';
 import {
   endInnings,
@@ -201,16 +202,18 @@ export default function LiveMatch() {
 
       <ScoreHeader state={state} innings={shown} />
 
-      {state.status === 'CONFIRMED' ? (
+      {state.needsResult ? <ResultCard state={state} onChanged={load} /> : null}
+
+      {state.status === 'CONFIRMED' && !state.result && (!state.needsResult || state.canStart) ? (
         <Card style={styles.block}>
-          <AppText variant="subheading">Ready to play?</AppText>
+          <AppText variant="subheading">{state.needsResult ? 'Or score it ball by ball' : 'Ready to play?'}</AppText>
           <AppText variant="caption" color={colors.textMuted} style={styles.blockText}>
             {state.canStart
               ? 'Record the toss and openers to start ball-by-ball scoring. You will be the scorer.'
               : `Scoring opens at ${new Date(state.scoringOpensAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. Either captain can start it.`}
           </AppText>
           {state.canStart ? (
-            <Button title="Start scoring" icon={Play} onPress={() => router.push({ pathname: '/match/[id]/start', params: { id } })} />
+            <Button title="Start scoring" icon={Play} variant={state.needsResult ? 'outline' : 'primary'} onPress={() => router.push({ pathname: '/match/[id]/start', params: { id } })} />
           ) : null}
         </Card>
       ) : null}
@@ -254,13 +257,13 @@ export default function LiveMatch() {
             Updates automatically every few seconds.
           </AppText>
         </>
-      ) : state.status === 'COMPLETED' ? (
+      ) : state.status === 'COMPLETED' && !state.result ? (
         <Scorecard state={state} />
       ) : null}
 
       {state.status === 'COMPLETED' ? (
         <Button
-          title="Full scorecard"
+          title={state.result ? 'View result' : 'Full scorecard'}
           icon={ClipboardList}
           onPress={() => router.push({ pathname: '/match/[id]/scorecard', params: { id } })}
           style={styles.note}

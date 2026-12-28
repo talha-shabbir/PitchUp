@@ -9,7 +9,9 @@ export type NotificationType =
   | 'MATCH_CONFIRMED'
   | 'MATCH_CANCELLED'
   | 'MATCH_STARTED'
-  | 'MATCH_COMPLETED';
+  | 'MATCH_COMPLETED'
+  | 'RESULT_ENTERED'
+  | 'RESULT_REJECTED';
 
 export interface AppNotification {
   id: string;

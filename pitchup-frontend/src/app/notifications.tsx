@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   CircleCheck,
   CircleX,
+  ClipboardCheck,
   Radio,
   Swords,
   Trophy,
@@ -31,6 +32,8 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   MATCH_CANCELLED: Ban,
   MATCH_STARTED: Radio,
   MATCH_COMPLETED: Trophy,
+  RESULT_ENTERED: ClipboardCheck,
+  RESULT_REJECTED: CircleX,
 };
 
 // where tapping a notification takes you
