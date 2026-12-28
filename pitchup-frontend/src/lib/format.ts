@@ -31,3 +31,5 @@ export function timeAgo(iso: string, now = Date.now()) {
 /** Who cancelled a match and why, as far as we know. */
 export const cancelText = (team: string | null, reason: string | null) =>
   `${team ? `${team} cancelled this match` : 'This match was cancelled'}${reason ? `: ${reason}` : ''}`;
+
+export const oversName = (overs: number) => `${overs} ${overs === 1 ? 'over' : 'overs'}`;

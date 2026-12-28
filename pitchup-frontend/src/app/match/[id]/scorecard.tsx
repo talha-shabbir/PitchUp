@@ -6,7 +6,7 @@ import { AppText, Button, EmptyState, Screen, ScreenHeader, SectionHeader, Skele
 import { PlayerOfTheMatch, ResultBanner, TopPerformers } from '../../../components/scorecard';
 import { Scorecard } from '../../../components/scoring/Scorecard';
 import { getScoring, type ScoringState } from '../../../api/scoring';
-import { formatDate, formatName } from '../../../lib/format';
+import { formatDate, formatName, oversName } from '../../../lib/format';
 import { colors, spacing } from '../../../theme';
 
 /** Post-match scorecard (6.8): result, player of the match, top performers, full cards, share. */
@@ -82,7 +82,7 @@ export default function ScorecardScreen() {
           <ResultBanner
             summary={summary}
             winnerTeamId={state.winnerTeamId}
-            subtitle={[state.ground, state.city, formatDate(state.matchDateTime), state.format ? formatName(state.format) : null, state.oversPerInnings ? `${state.oversPerInnings} overs` : null]
+            subtitle={[state.ground, state.city, formatDate(state.matchDateTime), state.format ? formatName(state.format) : null, state.oversPerInnings ? oversName(state.oversPerInnings) : null]
               .filter(Boolean)
               .join(' · ')}
           />
