@@ -18,10 +18,33 @@ export class ApiError extends Error {
   }
 }
 
+// Give up on a server that doesn't answer, instead of loading forever.
+const TIMEOUT_MS = 15_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+/** fetch, plus reading the whole answer, within the time limit */
+async function send(url: string, options: RequestInit) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), options.body instanceof FormData ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { ...options, signal: abort.signal });
+    return { response, text: await response.text() };
+  } catch {
+    throw new ApiError(
+      abort.signal.aborted
+        ? 'The server is taking too long. Please try again.'
+        : "Can't reach the server. Check your internet connection.",
+      0,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function apiClient(endpoint: string, options: RequestInit = {}) {
   const token = await getToken();
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  const { response, text } = await send(`${API_URL}${endpoint}`, {
     ...options,
     headers: {
       // for a file upload, fetch sets its own content type
@@ -34,7 +57,6 @@ export async function apiClient(endpoint: string, options: RequestInit = {}) {
   // An empty body means "nothing" (e.g. GET /team/mine for a user with no
   // team), so return null rather than {}: an empty object is truthy and
   // screens would treat it as real data.
-  const text = await response.text();
   let data: any = null;
   try {
     data = text ? JSON.parse(text) : null;
