@@ -13,6 +13,7 @@ import { ScoringService } from './scoring.service';
 import { StartMatchDto } from './dto/start-match.dto';
 import { SetPlayersDto } from './dto/set-players.dto';
 import { RecordBallDto } from './dto/record-ball.dto';
+import { RetireDto } from './dto/retire.dto';
 import { UpdateLineupDto } from './dto/update-lineup.dto';
 import { AuthenticatedUser } from '../auth/types/authenticated-user';
 
@@ -64,6 +65,20 @@ export class ScoringController {
     @Request() req: AuthRequest,
   ) {
     return this.scoring.updateLineup(matchId, req.user.userId, dto);
+  }
+
+  @Post(':matchId/retire')
+  retire(
+    @Param('matchId') matchId: string,
+    @Body() dto: RetireDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.scoring.retire(matchId, req.user.userId, dto);
+  }
+
+  @Post(':matchId/end-innings')
+  endInnings(@Param('matchId') matchId: string, @Request() req: AuthRequest) {
+    return this.scoring.endInnings(matchId, req.user.userId);
   }
 
   @Post(':matchId/undo')

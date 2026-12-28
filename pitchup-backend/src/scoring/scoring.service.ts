@@ -13,17 +13,21 @@ import { memberRole } from '../team/member-role';
 import { StartMatchDto } from './dto/start-match.dto';
 import { SetPlayersDto } from './dto/set-players.dto';
 import { RecordBallDto } from './dto/record-ball.dto';
+import { RetireDto } from './dto/retire.dto';
 import { UpdateLineupDto } from './dto/update-lineup.dto';
 import {
   BALLS_PER_OVER,
   ballLabel,
   battingCard,
   bowlingCard,
+  canEndInnings,
   inningsOver,
+  lastAction,
   matchResult,
   nextCrease,
   oversText,
   resolveDelivery,
+  retiredBatsmen,
   wicketError,
   type BallRecord,
 } from './scoring.engine';
@@ -447,6 +451,61 @@ export class ScoringService {
     return this.getState(matchId, userId);
   }
 
+  // ---------- retired hurt ----------
+
+  /** A batsman leaves the field injured: not a wicket, and they may return. */
+  async retire(matchId: string, userId: string, dto: RetireDto) {
+    const match = await this.load(matchId);
+    const innings = this.assertScoring(match, userId);
+    const slot =
+      dto.batsmanId === innings.strikerId
+        ? ('strikerId' as const)
+        : dto.batsmanId === innings.nonStrikerId
+          ? ('nonStrikerId' as const)
+          : null;
+    if (!slot) {
+      throw new BadRequestException('Only a batsman at the crease can retire');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      // matching on the slot stops a double tap from retiring them twice
+      const { count } = await tx.innings.updateMany({
+        where: { id: innings.id, [slot]: dto.batsmanId },
+        data: { [slot]: null },
+      });
+      if (count === 0) {
+        throw new ConflictException('That batsman has already left the crease');
+      }
+      await tx.retirement.create({
+        data: {
+          inningsId: innings.id,
+          memberId: dto.batsmanId,
+          afterSequence: innings.balls.length,
+          strikerId: innings.strikerId,
+          nonStrikerId: innings.nonStrikerId,
+          bowlerId: innings.bowlerId,
+        },
+      });
+    });
+    return this.getState(matchId, userId);
+  }
+
+  /** Close the innings when the only batsmen left are hurt and can't return. */
+  async endInnings(matchId: string, userId: string) {
+    const match = await this.load(matchId);
+    const innings = this.assertScoring(match, userId);
+    if (!this.canEnd(match, innings)) {
+      throw new BadRequestException(
+        'An innings can only be ended when every batsman left has retired hurt',
+      );
+    }
+    const resultText = await this.prisma.$transaction((tx) =>
+      this.completeInnings(tx, match, innings, innings.balls, true),
+    );
+    if (resultText) await this.notifyFinished(match, resultText);
+    return this.getState(matchId, userId);
+  }
+
   // ---------- undo ----------
 
   async undo(matchId: string, userId: string) {
@@ -470,13 +529,13 @@ export class ScoringService {
       let innings = match.innings.at(-1);
       if (!innings) throw new BadRequestException('There is nothing to undo');
 
-      // a fresh second innings with no balls: go back into the first innings
-      if (innings.balls.length === 0 && innings.number === 2) {
+      // a fresh second innings: go back into the first innings
+      if (!lastAction(innings) && innings.number === 2) {
         await tx.innings.delete({ where: { id: innings.id } });
         innings = match.innings[0];
       }
-      if (innings.balls.length === 0)
-        throw new BadRequestException('There is nothing to undo');
+      const action = lastAction(innings);
+      if (!action) throw new BadRequestException('There is nothing to undo');
 
       // reopen a completed innings (and the match, if it had finished)
       if (innings.status === 'COMPLETED') {
@@ -491,6 +550,27 @@ export class ScoringService {
             resultText: null,
           },
         });
+      }
+
+      // the scorer ended it by hand: open it again, the batsmen are still in place
+      if (action === 'END_INNINGS') {
+        await tx.innings.update({
+          where: { id: innings.id },
+          data: { status: 'IN_PROGRESS', completedAt: null, endedEarly: false },
+        });
+        return;
+      }
+
+      // someone retired after the last ball: put everyone back where they were
+      if (action === 'RETIREMENT') {
+        const { id, strikerId, nonStrikerId, bowlerId } =
+          innings.retirements.at(-1)!;
+        await tx.retirement.delete({ where: { id } });
+        await tx.innings.update({
+          where: { id: innings.id },
+          data: { strikerId, nonStrikerId, bowlerId },
+        });
+        return;
       }
 
       const last = innings.balls.at(-1)!;
@@ -526,6 +606,7 @@ export class ScoringService {
     match: LoadedMatch,
     innings: LoadedInnings,
     balls: BallRecord[],
+    endedEarly = false,
   ): Promise<string | null> {
     // returns the result text when this innings finished the match, else null
     const { batting, bowling } = this.sides(match, innings);
@@ -535,7 +616,17 @@ export class ScoringService {
       [...battingXi, ...this.playingXi(match, bowling)].map((p) => [p.id, p]),
     );
 
-    const bat = battingCard(balls, name);
+    // when ended by hand the batsman still in stays recorded at the crease
+    const crease = {
+      strikerId: endedEarly ? innings.strikerId : null,
+      nonStrikerId: endedEarly ? innings.nonStrikerId : null,
+    };
+    const bat = battingCard(
+      balls,
+      name,
+      [crease.strikerId, crease.nonStrikerId],
+      retiredBatsmen({ ...crease, balls, retirements: innings.retirements }),
+    );
     const bowl = bowlingCard(balls);
     await tx.battingFigure.createMany({
       data: bat.map((r) => ({
@@ -570,9 +661,10 @@ export class ScoringService {
       data: {
         status: 'COMPLETED',
         completedAt: new Date(),
-        strikerId: null,
-        nonStrikerId: null,
-        bowlerId: null,
+        endedEarly,
+        ...crease,
+        // kept so that undoing the early ending restores the bowler too
+        bowlerId: endedEarly ? innings.bowlerId : null,
       },
     });
 
@@ -739,6 +831,21 @@ export class ScoringService {
     }
   }
 
+  private canEnd(match: LoadedMatch, innings: LoadedInnings) {
+    return (
+      innings.status === 'IN_PROGRESS' &&
+      canEndInnings({
+        strikerId: innings.strikerId,
+        nonStrikerId: innings.nonStrikerId,
+        side: this.playingXi(match, this.sides(match, innings).batting).map(
+          (p) => p.id,
+        ),
+        out: innings.balls.flatMap((b) => b.dismissedId ?? []),
+        retired: retiredBatsmen(innings),
+      })
+    );
+  }
+
   private assertScoring(match: LoadedMatch, userId: string) {
     if (match.scorerId !== userId)
       throw new ForbiddenException(
@@ -784,10 +891,13 @@ export class ScoringService {
 
     const innings = match.innings.map((inn) => {
       const balls: BallRecord[] = inn.balls;
-      const bat = battingCard(balls, name, [
-        inn.strikerId,
-        inn.nonStrikerId,
-      ]).map((r) => ({ ...r, name: name(r.memberId) }));
+      const retired = retiredBatsmen(inn);
+      const bat = battingCard(
+        balls,
+        name,
+        [inn.strikerId, inn.nonStrikerId],
+        retired,
+      ).map((r) => ({ ...r, name: name(r.memberId) }));
       const bowl = bowlingCard(balls).map((r) => ({
         ...r,
         name: name(r.memberId),
@@ -854,6 +964,8 @@ export class ScoringService {
         outBatsmen: inn.balls
           .filter((b) => b.isWicket && b.dismissedId)
           .map((b) => b.dismissedId!),
+        retiredBatsmen: retired,
+        canEndInnings: this.canEnd(match, inn),
         thisOver: thisOver.map((b) => ({
           label: ballLabel(b),
           isWicket: b.isWicket,
@@ -910,6 +1022,13 @@ export class ScoringService {
         Date.now() >= opensAt.getTime(),
       scoringOpensAt: opensAt,
       innings,
+      // what the undo button would take back; an untouched second innings
+      // means going back into the first
+      lastAction:
+        match.innings
+          .map((inn) => lastAction(inn))
+          .filter((a) => a !== null)
+          .at(-1) ?? null,
       currentInnings:
         innings.find((i) => i.status === 'IN_PROGRESS')?.number ?? null,
       summary,
