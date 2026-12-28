@@ -113,6 +113,13 @@ export function scoreRequest(
   return { score, reasons };
 }
 
+/** The calendar day in Pakistan (UTC+5 all year), e.g. "2026-12-29". */
+export function matchDay(date: Date): string {
+  return new Date(date.getTime() + 5 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 export interface Scored<T> extends ScoreResult {
   item: T;
   matchDateTime: Date;

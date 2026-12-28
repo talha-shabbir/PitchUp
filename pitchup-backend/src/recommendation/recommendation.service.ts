@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { rankRecommendations, scoreRequest } from './recommendation.engine';
+import {
+  matchDay,
+  rankRecommendations,
+  scoreRequest,
+} from './recommendation.engine';
 
 @Injectable()
 export class RecommendationService {
@@ -23,7 +27,7 @@ export class RecommendationService {
     // 2. candidates: the same rules as the public board, minus requests the
     //    team can't or shouldn't challenge (its own, past ones, already challenged)
     const now = new Date();
-    const candidates = await this.prisma.matchRequest.findMany({
+    const open = await this.prisma.matchRequest.findMany({
       where: {
         status: 'OPEN',
         team: { status: 'ACTIVE' },
@@ -35,9 +39,28 @@ export class RecommendationService {
         team: { include: { captain: { select: { name: true } } } },
       },
     });
+    if (open.length === 0) return [];
+
+    // 3. leave out the days the team already plays on
+    const myMatches = await this.prisma.match.findMany({
+      where: {
+        status: { not: 'CANCELLED' },
+        // a day back, so a match earlier today still counts
+        matchDateTime: { gt: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
+        OR: [
+          { matchRequest: { teamId: team.id } },
+          { challenge: { challengingTeamId: team.id } },
+        ],
+      },
+      select: { matchDateTime: true },
+    });
+    const busyDays = new Set(myMatches.map((m) => matchDay(m.matchDateTime)));
+    const candidates = open.filter(
+      (r) => !busyDays.has(matchDay(r.matchDateTime)),
+    );
     if (candidates.length === 0) return [];
 
-    // 3. how many completed matches each host team has played (home or away)
+    // 4. how many completed matches each host team has played (home or away)
     const hostIds = [...new Set(candidates.map((r) => r.teamId))];
     const completed = await this.prisma.match.findMany({
       where: {
@@ -59,7 +82,7 @@ export class RecommendationService {
       }
     }
 
-    // 4. score each one with the pure engine, keep the top 5
+    // 5. score each one with the pure engine, keep the top 5
     const scored = candidates.map((request) => ({
       item: request,
       matchDateTime: request.matchDateTime,

@@ -1,4 +1,5 @@
 import {
+  matchDay,
   MIN_SCORE,
   POINTS,
   rankRecommendations,
@@ -143,5 +144,12 @@ describe('rankRecommendations', () => {
       4,
     );
     expect(ranked.map((r) => r.item)).toEqual(['b', 'c', 'a', 'just enough']);
+  });
+});
+
+describe('matchDay', () => {
+  it('changes at midnight in Pakistan, not in London', () => {
+    expect(matchDay(new Date('2026-12-29T18:59:00Z'))).toBe('2026-12-29');
+    expect(matchDay(new Date('2026-12-29T19:00:00Z'))).toBe('2026-12-30');
   });
 });
