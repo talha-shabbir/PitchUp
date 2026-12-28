@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CalendarDays, ClipboardList, MapPin, Play, Radio, Undo2 } from 'lucide-react-native';
+import { CalendarDays, ClipboardList, MapPin, Play, Radio, Undo2, Users } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useConfirm, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
@@ -213,7 +213,16 @@ export default function LiveMatch() {
       {view === 'scorecard' ? (
         <Scorecard state={state} />
       ) : scoring ? (
-        scorerPanel
+        <>
+          {scorerPanel}
+          <Button
+            title="Change playing XI"
+            icon={Users}
+            variant="ghost"
+            onPress={() => router.push({ pathname: '/match/[id]/lineup', params: { id } })}
+            style={styles.note}
+          />
+        </>
       ) : current ? (
         <>
           <CreasePanel innings={current} />

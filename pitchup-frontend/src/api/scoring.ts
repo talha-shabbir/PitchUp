@@ -11,12 +11,18 @@ export interface Player {
   photo: string | null;
 }
 
+/** Someone in the playing XI. */
+export interface PlayingPlayer extends Player {
+  /** already on the scorecard, so they can't be taken out of the XI */
+  locked: boolean;
+}
+
 export interface ScoreTeam {
   id: string;
   name: string;
   captainId: string;
   /** the playing XI; the whole squad until the match starts */
-  players: Player[];
+  players: PlayingPlayer[];
   /** in the squad but not playing; they can still field */
   substitutes: Player[];
 }
@@ -160,6 +166,11 @@ export function recordBall(
   },
 ): Promise<ScoringState> {
   return apiClient(`/scoring/${matchId}/ball`, { method: 'POST', body: JSON.stringify(data) });
+}
+
+/** Replace one team's playing XI during the match. */
+export function updateLineup(matchId: string, teamId: string, playerIds: string[]): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}/lineup`, { method: 'PATCH', body: JSON.stringify({ teamId, playerIds }) });
 }
 
 export function undoBall(matchId: string): Promise<ScoringState> {
