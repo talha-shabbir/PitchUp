@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Users } from 'lucide-react-native';
 import { AppText, Button, Chip, EmptyState, Screen, ScreenHeader, SkeletonCards, useToast } from '../../../components/ui';
 import { LineupPicker } from '../../../components/scoring/LineupPicker';
 import { getScoring, updateLineup, type ScoringState } from '../../../api/scoring';
 import { validLineup } from '../../../lib/lineup';
+import { goBack } from '../../../lib/goBack';
 import { colors, spacing } from '../../../theme';
 
 /** The scorer corrects a playing XI during the match: a wrong tick or a late player. */
@@ -54,7 +55,7 @@ export default function FixLineup() {
     try {
       await updateLineup(id, team.id, selected);
       toast.success('Playing XI updated', `${team.name}: ${selected.length} players`);
-      router.back();
+      goBack();
     } catch (e: any) {
       toast.error('Not saved', e.message);
     } finally {

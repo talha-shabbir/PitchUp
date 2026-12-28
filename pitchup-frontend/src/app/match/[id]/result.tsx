@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Trophy } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SkeletonCards, useToast } from '../../../components/ui';
 import { getScoring, type ScoringState } from '../../../api/scoring';
 import { enterResult, type TeamScore } from '../../../api/result';
+import { goBack } from '../../../lib/goBack';
 import { colors, spacing } from '../../../theme';
 
 type Score = { runs: string; wickets: string; overs: string };
@@ -77,7 +78,7 @@ export default function AddResult() {
         scores: scores.filter((s): s is TeamScore => !!s),
       });
       toast.success('Result added', `${other.name}'s captain has 3 days to confirm it.`);
-      router.back();
+      goBack();
     } catch (e: any) {
       toast.error('Not saved', e.message);
     } finally {

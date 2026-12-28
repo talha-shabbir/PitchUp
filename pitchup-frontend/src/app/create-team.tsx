@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
 import { Shield } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, Input, Screen, ScreenHeader, useToast } from '../components/ui';
 import { PlaceFields } from '../components/location/PlaceFields';
@@ -8,6 +7,7 @@ import { checkPlace, tidyPlace, type Place, type PlaceErrors } from '../lib/loca
 import { createTeam } from '../api/team';
 import { PREFERRED_FORMATS, formatLabels } from '../constants/formats';
 import { SKILL_LEVELS, skillLabels } from '../constants/skills';
+import { goBack } from '../lib/goBack';
 import { colors, spacing } from '../theme';
 
 export default function CreateTeam() {
@@ -41,7 +41,7 @@ export default function CreateTeam() {
         skillLevel: skill || undefined,
       });
       toast.success('Team created', 'Add your players from the Team tab.');
-      router.back();
+      goBack();
     } catch (err: any) {
       toast.error('Could not create team', err.message);
     } finally {

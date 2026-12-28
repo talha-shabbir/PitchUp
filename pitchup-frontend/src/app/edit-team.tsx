@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { router } from 'expo-router';
 import { Save, Shield } from 'lucide-react-native';
 import { Button, Card, ChipField, EmptyState, Input, Screen, ScreenHeader, SkeletonCards, useToast } from '../components/ui';
 import { PlaceFields } from '../components/location/PlaceFields';
@@ -7,6 +6,7 @@ import { getMyTeam, updateTeam, type Team } from '../api/team';
 import { PREFERRED_FORMATS, formatLabels, type PreferredFormat } from '../constants/formats';
 import { SKILL_LEVELS, skillLabels, type SkillLevel } from '../constants/skills';
 import { checkPlace, tidyPlace, type Place, type PlaceErrors } from '../lib/location';
+import { goBack } from '../lib/goBack';
 
 export default function EditTeam() {
   // undefined = still loading, null = captains no team
@@ -76,7 +76,7 @@ function TeamForm({ team: t }: { team: Team }) {
         skillLevel: skill,
       });
       toast.success('Team details saved');
-      router.back();
+      goBack();
     } catch (err: any) {
       toast.error('Could not save', err.message);
     } finally {

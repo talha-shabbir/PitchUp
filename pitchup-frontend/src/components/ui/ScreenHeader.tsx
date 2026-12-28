@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
+import { goBack } from '../../lib/goBack';
 import { colors, spacing } from '../../theme';
 import { AppText } from './AppText';
 
@@ -16,7 +16,7 @@ export function ScreenHeader({ title, subtitle, back = false, right }: ScreenHea
   return (
     <View style={styles.wrap}>
       {back ? (
-        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.back} accessibilityLabel="Go back">
+        <Pressable onPress={goBack} hitSlop={10} style={styles.back} accessibilityLabel="Go back">
           <ChevronLeft size={22} color={colors.textDark} />
         </Pressable>
       ) : null}

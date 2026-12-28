@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { router } from 'expo-router';
 import { Phone, Save, UserRound } from 'lucide-react-native';
 import { Button, Card, ChipField, EmptyState, Input, Screen, ScreenHeader, SkeletonCards, useToast } from '../components/ui';
 import { CityField } from '../components/city/CityField';
@@ -7,6 +6,7 @@ import { getMyProfile, updateMyProfile } from '../api/user';
 import { PREFERRED_FORMATS, formatLabels, type PreferredFormat } from '../constants/formats';
 import { PLAYER_ROLES, roleLabels, type PlayerRole } from '../constants/roles';
 import { SKILL_LEVELS, skillLabels, type SkillLevel } from '../constants/skills';
+import { goBack } from '../lib/goBack';
 
 export default function EditProfile() {
   const [profile, setProfile] = useState<any>(null);
@@ -65,7 +65,7 @@ function ProfileForm({ profile }: { profile: any }) {
         phone: phone.trim() || null,
       });
       toast.success('Profile saved');
-      router.back();
+      goBack();
     } catch (err: any) {
       if (String(err.message).toLowerCase().includes('phone')) setPhoneError(err.message);
       else toast.error('Could not save', err.message);
