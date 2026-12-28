@@ -10,9 +10,10 @@ type Row = {
 };
 
 // A small stand-in for the database: `rows` is the Analysis table.
-describe('AnalysisService.create', () => {
+describe('AnalysisService', () => {
   let rows: Row[];
   let runs: number; // change it to change the player's match data
+  let inSquad: boolean;
   const write = jest.fn();
   const ai = { available: true, model: 'test', write };
 
@@ -63,6 +64,23 @@ describe('AnalysisService.create', () => {
       analysis,
       $transaction: (work: (t: typeof tx) => unknown) => work(tx),
       user: { findUniqueOrThrow: () => Promise.resolve({ role: 'BATSMAN' }) },
+      team: {
+        findUnique: () =>
+          Promise.resolve({
+            captainId: 'captain',
+            members: inSquad ? [{ id: 'm' }] : [],
+          }),
+      },
+      match: {
+        findMany: () =>
+          Promise.resolve(
+            Array.from({ length: matches }, () => ({
+              oversPerInnings: 6,
+              winnerTeamId: 't',
+              innings: [{ battingTeamId: 't', balls: [] }],
+            })),
+          ),
+      },
       battingFigure: {
         findMany: () =>
           Promise.resolve(
@@ -105,6 +123,7 @@ describe('AnalysisService.create', () => {
   beforeEach(() => {
     rows = [];
     runs = 1;
+    inSquad = true;
     ai.available = true;
     write.mockReset().mockResolvedValue({ model: 'test', answer: good });
   });
@@ -162,5 +181,34 @@ describe('AnalysisService.create', () => {
     expect(write).not.toHaveBeenCalled();
     // the facts are still there
     expect((await makeService().get('u')).facts.length).toBeGreaterThan(0);
+  });
+
+  describe('for a team', () => {
+    const won = { title: 'T', text: 'X', factId: 'result_won' };
+
+    it('lets the captain make a report that the squad can read', async () => {
+      write.mockResolvedValue({
+        model: 'test',
+        answer: { summary: 'S', strengths: [won], weaknesses: [], tips: [won] },
+      });
+      const service = makeService();
+      const made = await service.createTeam('t', 'captain');
+      expect(made).toMatchObject({ canCreate: true, reportsLeftToday: 2 });
+      expect(rows[0]).toMatchObject({ teamId: 't' });
+      const seen = await service.getTeam('t', 'player');
+      expect(seen.canCreate).toBe(false);
+      expect(seen.report).toMatchObject({ summary: 'S', upToDate: true });
+    });
+
+    it('does not let a player make one, or an outsider see it', async () => {
+      const service = makeService();
+      const forbidden = httpStatus(403);
+      await expect(service.createTeam('t', 'player')).rejects.toEqual(
+        forbidden,
+      );
+      inSquad = false;
+      await expect(service.getTeam('t', 'stranger')).rejects.toEqual(forbidden);
+      expect(write).not.toHaveBeenCalled();
+    });
   });
 });

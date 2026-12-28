@@ -2,9 +2,11 @@ import {
   BadGatewayException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
@@ -17,7 +19,14 @@ import {
   type FactSet,
   type PlayerInnings,
 } from './facts.engine';
-import { checkAnswer, playerRequest, type Report } from './report';
+import {
+  checkAnswer,
+  playerRequest,
+  teamRequest,
+  type AiRequest,
+  type Report,
+} from './report';
+import { teamFacts, type TeamMatch } from './team-facts.engine';
 
 /** Only the latest matches: they say most about how someone plays now. */
 const MAX_MATCHES = 20;
@@ -37,6 +46,9 @@ const SELECT_INNINGS = {
   },
 };
 
+/** Whose report it is. */
+type Owner = { userId: string } | { teamId: string };
+
 @Injectable()
 export class AnalysisService {
   constructor(
@@ -44,15 +56,67 @@ export class AnalysisService {
     private ai: GeminiService,
   ) {}
 
-  /** The player's facts and their latest report. Never asks the AI. */
+  /** The player's facts and their latest report. */
   async get(userId: string) {
+    return this.show({ userId }, playerFacts(await this.innings(userId)));
+  }
+
+  async create(userId: string) {
+    const owner = { userId };
     const data = playerFacts(await this.innings(userId));
+    await this.renew(owner, data, async () => {
+      const user = await this.prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { role: true },
+      });
+      return playerRequest(data, user.role);
+    });
+    return this.show(owner, data);
+  }
+
+  /** The team's facts and latest report, for everyone in the squad. */
+  async getTeam(teamId: string, userId: string) {
+    const isCaptain = await this.assertInTeam(teamId, userId);
+    const data = teamFacts(await this.teamMatches(teamId));
+    return { ...(await this.show({ teamId }, data)), canCreate: isCaptain };
+  }
+
+  /** Only the captain, so the players can't use up the team's reports. */
+  async createTeam(teamId: string, userId: string) {
+    if (!(await this.assertInTeam(teamId, userId))) {
+      throw new ForbiddenException('Only the captain can make a team report');
+    }
+    const owner = { teamId };
+    const data = teamFacts(await this.teamMatches(teamId));
+    await this.renew(owner, data, () => Promise.resolve(teamRequest(data)));
+    return { ...(await this.show(owner, data)), canCreate: true };
+  }
+
+  /** Refuses people outside the squad. True = this is the captain. */
+  private async assertInTeam(teamId: string, userId: string) {
+    const team = await this.prisma.team.findUnique({
+      where: { id: teamId },
+      select: {
+        captainId: true,
+        members: { where: { userId }, select: { id: true } },
+      },
+    });
+    if (!team) throw new NotFoundException('Team not found');
+    const isCaptain = team.captainId === userId;
+    if (!isCaptain && team.members.length === 0) {
+      throw new ForbiddenException('Only the team can see its analysis');
+    }
+    return isCaptain;
+  }
+
+  /** Never asks the AI. */
+  private async show(owner: Owner, data: FactSet) {
     const [latest, today] = await Promise.all([
       this.prisma.analysis.findFirst({
-        where: { userId, report: { not: Prisma.AnyNull } },
+        where: { ...owner, report: { not: Prisma.AnyNull } },
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.analysis.count({ where: this.lastDay(userId) }),
+      this.prisma.analysis.count({ where: this.lastDay(owner) }),
     ]);
     return {
       matches: data.matches,
@@ -64,15 +128,18 @@ export class AnalysisService {
       report: latest && {
         ...(latest.report as unknown as Report),
         createdAt: latest.createdAt,
-        // false once the player's match data has changed
+        // false once the match data has changed
         upToDate: latest.dataHash === this.hash(data),
       },
     };
   }
 
   /** Asks the AI for a new report, unless the saved one is still up to date. */
-  async create(userId: string) {
-    const data = playerFacts(await this.innings(userId));
+  private async renew(
+    owner: Owner,
+    data: FactSet,
+    request: () => Promise<AiRequest>,
+  ) {
     if (data.matches < MATCHES_NEEDED) {
       throw new BadRequestException(
         `You need ${MATCHES_NEEDED} matches scored ball by ball first`,
@@ -81,23 +148,23 @@ export class AnalysisService {
     if (!this.ai.available) {
       throw new ServiceUnavailableException('AI reports are not available yet');
     }
-
-    const id = await this.reserve(userId, this.hash(data));
-    if (id) await this.write(id, userId, data);
-    return this.get(userId);
+    const id = await this.reserve(owner, this.hash(data));
+    if (id) await this.write(id, data, request);
   }
 
   /**
    * Books one of today's reports before the AI is asked, so tapping twice
    * doesn't use two. Null = the saved report is still up to date.
    */
-  private reserve(userId: string, dataHash: string) {
+  private reserve(owner: Owner, dataHash: string) {
     return this.prisma.$transaction(async (tx) => {
-      // one request per player at a time gets past this line
-      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      // one request per player or team at a time gets past this line
+      await ('userId' in owner
+        ? tx.$queryRaw`SELECT id FROM "User" WHERE id = ${owner.userId} FOR UPDATE`
+        : tx.$queryRaw`SELECT id FROM "Team" WHERE id = ${owner.teamId} FOR UPDATE`);
 
       const ready = await tx.analysis.findFirst({
-        where: { userId, report: { not: Prisma.AnyNull } },
+        where: { ...owner, report: { not: Prisma.AnyNull } },
         orderBy: { createdAt: 'desc' },
         select: { dataHash: true },
       });
@@ -105,7 +172,7 @@ export class AnalysisService {
 
       const writing = await tx.analysis.count({
         where: {
-          userId,
+          ...owner,
           failed: false,
           report: { equals: Prisma.AnyNull },
           createdAt: { gt: new Date(Date.now() - WRITING_MS) },
@@ -116,7 +183,7 @@ export class AnalysisService {
       }
 
       const today = await tx.analysis.count({
-        where: this.lastDay(userId),
+        where: this.lastDay(owner),
       });
       if (today >= REPORTS_PER_DAY) {
         throw new HttpException(
@@ -126,22 +193,20 @@ export class AnalysisService {
       }
 
       const row = await tx.analysis.create({
-        data: { userId, dataHash, model: this.ai.model },
+        data: { ...owner, dataHash, model: this.ai.model },
         select: { id: true },
       });
       return row.id;
     });
   }
 
-  private async write(id: string, userId: string, data: FactSet) {
+  private async write(
+    id: string,
+    data: FactSet,
+    request: () => Promise<AiRequest>,
+  ) {
     try {
-      const user = await this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { role: true },
-      });
-      const { answer, model } = await this.ai.write(
-        playerRequest(data, user.role),
-      );
+      const { answer, model } = await this.ai.write(await request());
       const report = answer && checkAnswer(answer, data);
       // an unusable answer used up a request, so it still counts for today
       await this.prisma.analysis.update({
@@ -168,8 +233,8 @@ export class AnalysisService {
     }
   }
 
-  private lastDay(userId: string) {
-    return { userId, createdAt: { gt: new Date(Date.now() - DAY_MS) } };
+  private lastDay(owner: Owner) {
+    return { ...owner, createdAt: { gt: new Date(Date.now() - DAY_MS) } };
   }
 
   private hash(data: FactSet) {
@@ -236,5 +301,47 @@ export class AnalysisService {
       // a player bats and bowls in different innings, so these never mix
       balls: balls.filter((b) => b.inningsId === r.innings.id),
     }));
+  }
+
+  /** The team's latest finished matches that were scored, oldest first. */
+  private async teamMatches(teamId: string): Promise<TeamMatch[]> {
+    const matches = await this.prisma.match.findMany({
+      where: {
+        status: 'COMPLETED',
+        // results typed in by a captain have no balls to learn from
+        innings: { some: { balls: { some: {} } } },
+        OR: [
+          { matchRequest: { teamId } },
+          { challenge: { challengingTeamId: teamId } },
+        ],
+      },
+      orderBy: [{ matchDateTime: 'desc' }, { id: 'desc' }],
+      take: MAX_MATCHES,
+      select: {
+        oversPerInnings: true,
+        winnerTeamId: true,
+        innings: {
+          orderBy: { number: 'asc' },
+          select: {
+            battingTeamId: true,
+            balls: { orderBy: { sequence: 'asc' } },
+          },
+        },
+      },
+    });
+    return matches.reverse().map((m) => {
+      const ours = (i: { battingTeamId: string }) => i.battingTeamId === teamId;
+      return {
+        oversPerInnings: m.oversPerInnings,
+        battedFirst: ours(m.innings[0]),
+        result: !m.winnerTeamId
+          ? 'TIED'
+          : m.winnerTeamId === teamId
+            ? 'WON'
+            : 'LOST',
+        batted: m.innings.filter(ours).flatMap((i) => i.balls),
+        bowled: m.innings.filter((i) => !ours(i)).flatMap((i) => i.balls),
+      };
+    });
   }
 }
