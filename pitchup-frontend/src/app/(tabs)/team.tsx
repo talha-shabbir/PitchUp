@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Mail, MapPin, Save, UserPlus, Users } from 'lucide-react-native';
+import { Mail, Save, UserPlus, Users } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, Segmented, useConfirm, useToast } from '../../components/ui';
-import { CityField } from '../../components/city/CityField';
+import { PlaceFields } from '../../components/location/PlaceFields';
+import { checkPlace, tidyPlace, type Place, type PlaceErrors } from '../../lib/location';
 import { TeamOverview } from '../../components/team/TeamOverview';
 import { addTeamMember, removeTeamMember, updateTeam, type Team, type TeamMember } from '../../api/team';
 import { useMyTeam, useTeamsPlayingIn, useTeamStats } from '../../data/hooks';
@@ -136,8 +137,13 @@ function TeamEditor({
   const toast = useToast();
   const confirm = useConfirm();
   const [name, setName] = useState<string>(t.name ?? '');
-  const [homeGround, setHomeGround] = useState<string>(t.homeGround ?? '');
-  const [city, setCity] = useState<string>(t.city ?? '');
+  const [home, setHome] = useState<Place>({
+    ground: t.homeGround ?? '',
+    area: t.homeArea ?? '',
+    city: t.city ?? '',
+    mapsLink: t.homeMapsLink ?? '',
+  });
+  const [homeErrors, setHomeErrors] = useState<PlaceErrors | null>(null);
   const [format, setFormat] = useState<string>(t.preferredFormat ?? '');
   const [skill, setSkill] = useState<string>(t.skillLevel ?? '');
   const [saving, setSaving] = useState(false);
@@ -159,12 +165,18 @@ function TeamEditor({
       setNameError('Team name is required');
       return;
     }
+    const place = tidyPlace(home);
+    const problems = checkPlace(place, false);
+    setHomeErrors(problems);
+    if (problems) return;
     setSaving(true);
     try {
       await updateTeam(t.id, {
         name: name.trim(),
-        homeGround: homeGround.trim() || undefined,
-        city: city || undefined,
+        homeGround: place.ground || undefined,
+        homeArea: place.area || null,
+        homeMapsLink: place.mapsLink || null,
+        city: place.city || undefined,
         preferredFormat: format || undefined,
         skillLevel: skill || undefined,
       });
@@ -267,8 +279,7 @@ function TeamEditor({
           }}
           error={nameError}
         />
-        <Input label="Home ground" icon={MapPin} value={homeGround} onChangeText={setHomeGround} placeholder="Optional" />
-        <CityField value={city} onChange={setCity} />
+        <PlaceFields groundLabel="Home ground" value={home} onChange={setHome} errors={homeErrors} />
         <AppText variant="label" color={colors.text} style={styles.label}>
           Preferred format
         </AppText>

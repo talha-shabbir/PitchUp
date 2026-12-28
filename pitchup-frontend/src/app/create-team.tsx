@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { MapPin, Shield } from 'lucide-react-native';
+import { Shield } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, Input, Screen, ScreenHeader, useToast } from '../components/ui';
-import { CityField } from '../components/city/CityField';
+import { PlaceFields } from '../components/location/PlaceFields';
+import { checkPlace, tidyPlace, type Place, type PlaceErrors } from '../lib/location';
 import { createTeam } from '../api/team';
 import { PREFERRED_FORMATS, formatLabels } from '../constants/formats';
 import { SKILL_LEVELS, skillLabels } from '../constants/skills';
@@ -12,8 +13,8 @@ import { colors, spacing } from '../theme';
 export default function CreateTeam() {
   const toast = useToast();
   const [name, setName] = useState('');
-  const [homeGround, setHomeGround] = useState('');
-  const [city, setCity] = useState('');
+  const [home, setHome] = useState<Place>({ ground: '', area: '', city: '', mapsLink: '' });
+  const [homeErrors, setHomeErrors] = useState<PlaceErrors | null>(null);
   const [format, setFormat] = useState<string | null>(null);
   const [skill, setSkill] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -24,12 +25,18 @@ export default function CreateTeam() {
       setNameError('Team name is required');
       return;
     }
+    const place = tidyPlace(home);
+    const problems = checkPlace(place, false);
+    setHomeErrors(problems);
+    if (problems) return;
     setLoading(true);
     try {
       await createTeam({
         name: name.trim(),
-        homeGround: homeGround.trim() || undefined,
-        city: city || undefined,
+        homeGround: place.ground || undefined,
+        homeArea: place.area || undefined,
+        homeMapsLink: place.mapsLink || undefined,
+        city: place.city || undefined,
         preferredFormat: format || undefined,
         skillLevel: skill || undefined,
       });
@@ -58,8 +65,7 @@ export default function CreateTeam() {
           }}
           error={nameError}
         />
-        <Input label="Home ground" icon={MapPin} placeholder="e.g. F-9 Park Ground" value={homeGround} onChangeText={setHomeGround} />
-        <CityField value={city} onChange={setCity} clearable />
+        <PlaceFields groundLabel="Home ground" value={home} onChange={setHome} errors={homeErrors} cityClearable />
         <AppText variant="label" color={colors.text} style={styles.label}>
           Preferred format
         </AppText>

@@ -14,6 +14,9 @@ export function updateTeam(
   data: {
     name?: string;
     homeGround?: string;
+    // null removes them
+    homeArea?: string | null;
+    homeMapsLink?: string | null;
     city?: string;
     skillLevel?: string;
     preferredFormat?: string;
@@ -28,6 +31,8 @@ export function updateTeam(
 export function createTeam(data: {
   name: string;
   homeGround?: string;
+  homeArea?: string;
+  homeMapsLink?: string;
   city?: string;
   skillLevel?: string;
   preferredFormat?: string;
@@ -52,6 +57,8 @@ export type Team = {
   captainId: string;
   city: string | null;
   homeGround: string | null;
+  homeArea: string | null;
+  homeMapsLink: string | null;
   preferredFormat: string | null;
   skillLevel: string | null;
   members: TeamMember[];
