@@ -79,6 +79,7 @@ export default function LiveMatch() {
   }, [live, load]);
 
   const act = async (fn: () => Promise<ScoringState>) => {
+    if (busyRef.current) return false; // a second tap before the first was saved
     busyRef.current = true;
     setBusy(true);
     try {
