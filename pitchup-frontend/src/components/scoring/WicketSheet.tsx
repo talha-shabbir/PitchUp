@@ -34,12 +34,14 @@ interface Props {
   striker: Player | undefined;
   nonStriker: Player | undefined;
   fielders: Player[];
+  /** not in the playing XI, but may be fielding for someone */
+  substitutes: Player[];
   busy: boolean;
   onClose: () => void;
   onConfirm: (data: WicketData) => void;
 }
 
-export function WicketSheet({ visible, extraType, striker, nonStriker, fielders, busy, onClose, onConfirm }: Props) {
+export function WicketSheet({ visible, extraType, striker, nonStriker, fielders, substitutes, busy, onClose, onConfirm }: Props) {
   const insets = useSafeAreaInsets();
   const [type, setType] = useState<WicketType | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -133,6 +135,9 @@ export function WicketSheet({ visible, extraType, striker, nonStriker, fielders,
                 <View style={styles.chips}>
                   {fielders.map((f) => (
                     <Chip key={f.id} label={f.name} selected={fielder === f.id} onPress={() => setFielder(fielder === f.id ? null : f.id)} />
+                  ))}
+                  {substitutes.map((f) => (
+                    <Chip key={f.id} label={`${f.name} (sub)`} selected={fielder === f.id} onPress={() => setFielder(fielder === f.id ? null : f.id)} />
                   ))}
                 </View>
               </>

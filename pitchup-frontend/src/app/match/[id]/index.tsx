@@ -244,6 +244,7 @@ export default function LiveMatch() {
         striker={player(current?.strikerId ?? null)}
         nonStriker={player(current?.nonStrikerId ?? null)}
         fielders={bowling?.players ?? []}
+        substitutes={bowling?.substitutes ?? []}
         busy={busy}
         onClose={() => setWicketExtra(null)}
         onConfirm={onWicket}
