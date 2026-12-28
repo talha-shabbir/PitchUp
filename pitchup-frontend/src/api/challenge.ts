@@ -17,3 +17,12 @@ export function acceptChallenge(challengeId: string) {
 export function rejectChallenge(challengeId: string) {
   return apiClient(`/challenge/${challengeId}/reject`, { method: 'PATCH' });
 }
+
+/** Challenges my team sent that are still waiting or were declined. */
+export function getSentChallenges() {
+  return apiClient('/challenge/sent');
+}
+
+export function withdrawChallenge(challengeId: string) {
+  return apiClient(`/challenge/${challengeId}`, { method: 'DELETE' });
+}

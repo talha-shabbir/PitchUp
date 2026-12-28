@@ -3,15 +3,17 @@ import { useFocusEffect } from 'expo-router';
 import { getMyTeam, getTeamsPlayingIn, type Team } from '../api/team';
 import { getTeamStats, type TeamStats } from '../api/stats';
 import { getMyMatches } from '../api/match';
-import { getIncomingChallenges } from '../api/challenge';
+import { getIncomingChallenges, getSentChallenges } from '../api/challenge';
 import { getRecommendedMatchRequests } from '../api/recommendation';
 import {
   toChallengeItem,
   toMatchRequestItem,
   toMyMatchItem,
+  toSentChallenge,
   type ChallengeItem,
   type MatchRequestItem,
   type MyMatchItem,
+  type SentChallenge,
 } from './mappers';
 import { setWaitingChallenges } from './waitingChallenges';
 
@@ -63,6 +65,7 @@ const fetchChallenges = async () => {
   setWaitingChallenges(items.length);
   return items;
 };
+const fetchSent = async () => ((await getSentChallenges()) as any[]).map(toSentChallenge);
 const fetchRecommendations = async () =>
   (await getRecommendedMatchRequests()).map((r) => ({
     item: toMatchRequestItem(r.matchRequest),
@@ -91,6 +94,10 @@ export function useMyMatches() {
 
 export function useIncomingChallenges() {
   return useFocusedLoader<ChallengeItem[]>(fetchChallenges, []);
+}
+
+export function useSentChallenges() {
+  return useFocusedLoader<SentChallenge[]>(fetchSent, []);
 }
 
 export interface RecommendedItem {

@@ -7,7 +7,7 @@ import { CancelMatchSheet } from '../../components/match/CancelMatchSheet';
 import { ChallengeList } from '../../components/match/ChallengeList';
 import { MyMatchCard } from '../../components/match/MyMatchCard';
 import { updateMatchStatus } from '../../api/match';
-import { useIncomingChallenges, useMyMatches, useMyTeam } from '../../data/hooks';
+import { useIncomingChallenges, useMyMatches, useMyTeam, useSentChallenges } from '../../data/hooks';
 import type { MyMatchItem } from '../../data/mappers';
 import { isActiveStatus } from '../../constants/matchStatus';
 import { spacing } from '../../theme';
@@ -49,6 +49,7 @@ export default function Matches() {
   const team = useMyTeam();
   const matches = useMyMatches();
   const challenges = useIncomingChallenges();
+  const sent = useSentChallenges();
   const [cancelling, setCancelling] = useState<MyMatchItem | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   // The selected list lives in the URL (/matches?filter=played or
@@ -89,11 +90,16 @@ export default function Matches() {
     matches.reload();
   };
 
+  const refreshChallenges = () => {
+    void challenges.refresh();
+    void sent.reload();
+  };
+
   return (
     <Screen
       inTabs
       refreshing={showChallenges ? challenges.refreshing : matches.refreshing}
-      onRefresh={showChallenges ? challenges.refresh : matches.refresh}
+      onRefresh={showChallenges ? refreshChallenges : matches.refresh}
     >
       <ScreenHeader title="Matches" />
 
@@ -111,7 +117,7 @@ export default function Matches() {
       ) : null}
 
       {showChallenges ? (
-        <ChallengeList challenges={challenges} onAccepted={matches.reload} />
+        <ChallengeList challenges={challenges} sent={sent} onAccepted={matches.reload} />
       ) : (
         <>
           <View style={styles.tabs}>

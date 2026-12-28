@@ -126,3 +126,13 @@ export function toChallengeItem(raw: any): ChallengeItem {
     matchDateTime: formatDateTime(raw.matchRequest.matchDateTime),
   };
 }
+
+export interface SentChallenge {
+  id: string;
+  status: 'PENDING' | 'REJECTED';
+  request: MatchRequestItem;
+}
+
+export function toSentChallenge(raw: any): SentChallenge {
+  return { id: raw.id, status: raw.status, request: toMatchRequestItem(raw.matchRequest) };
+}
