@@ -14,6 +14,7 @@ import { ScoringModule } from './scoring/scoring.module';
 import { StatsModule } from './stats/stats.module';
 import { RecommendationModule } from './recommendation/recommendation.module';
 import { NotificationModule } from './notification/notification.module';
+import { AnalysisModule } from './analysis/analysis.module';
 import { PlayerPostModule } from './player-post/player-post.module';
 
 @Module({
@@ -32,6 +33,7 @@ import { PlayerPostModule } from './player-post/player-post.module';
     RecommendationModule,
     NotificationModule,
     PlayerPostModule,
+    AnalysisModule,
   ],
   controllers: [AppController],
   providers: [AppService],
