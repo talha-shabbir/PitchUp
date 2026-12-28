@@ -8,6 +8,7 @@ import { getMatchHistory, type MatchHistoryItem } from '../../api/match';
 import { getMyStats, type PlayerStats } from '../../api/stats';
 import { CareerStats } from '../../components/stats';
 import { ProfilePhoto } from '../../components/profile/ProfilePhoto';
+import { unregisterFromPush } from '../../lib/push';
 import { clearToken } from '../../storage/token';
 import { STATUS_LABEL, STATUS_TONE } from '../../constants/matchStatus';
 import { skillLabels } from '../../constants/skills';
@@ -56,6 +57,7 @@ export default function Profile() {
       danger: true,
     });
     if (!yes) return;
+    await unregisterFromPush();
     await clearToken();
     router.replace('/login');
   };

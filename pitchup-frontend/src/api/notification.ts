@@ -44,3 +44,12 @@ export function markNotificationRead(id: string): Promise<AppNotification> {
 export function markAllNotificationsRead(): Promise<{ count: number }> {
   return apiClient('/notification/read-all', { method: 'PATCH' });
 }
+
+// The phone this user is logged in on, for alerts while the app is closed.
+export function addDevice(token: string) {
+  return apiClient('/notification/device', { method: 'POST', body: JSON.stringify({ token }) });
+}
+
+export function removeDevice(token: string) {
+  return apiClient('/notification/device', { method: 'DELETE', body: JSON.stringify({ token }) });
+}

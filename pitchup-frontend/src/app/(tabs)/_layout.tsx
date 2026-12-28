@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
 import { CalendarDays, House, Trophy, UserRound, Users } from 'lucide-react-native';
+import { usePush } from '../../data/usePush';
 import { useWaitingChallenges } from '../../data/waitingChallenges';
 import { colors, fonts } from '../../theme';
 
 export default function TabsLayout() {
+  usePush();
   const waiting = useWaitingChallenges();
   return (
     <Tabs
