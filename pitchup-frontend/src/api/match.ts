@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { MatchResult } from './result';
 
 export type MatchStatus =
   | 'PENDING'
@@ -24,6 +25,9 @@ export interface Match {
   challenge: { challengingTeam: MatchTeam };
   myTeamId: string;
   myRole: 'CAPTAIN' | 'PLAYER';
+  /** its time has passed, but it was never scored and has no agreed result */
+  needsResult: boolean;
+  result: MatchResult | null;
 }
 
 export function getMyMatches(): Promise<Match[]> {

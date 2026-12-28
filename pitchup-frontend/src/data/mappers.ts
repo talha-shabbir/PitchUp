@@ -1,4 +1,5 @@
 import type { MatchStatus } from '../api/match';
+import type { MatchResult } from '../api/result';
 import { skillLabels, type SkillLevel } from '../constants/skills';
 import { formatDateTime } from '../lib/format';
 
@@ -33,6 +34,10 @@ export interface MyMatchItem {
   format: string | null;
   status: MatchStatus;
   resultText: string | null;
+  /** its time has passed, but it was never scored and has no agreed result */
+  needsResult: boolean;
+  /** typed in by a captain instead of scored */
+  result: MatchResult | null;
   /** the side I captain or play for */
   myTeamId: string;
   /** false = I only play in this match, so the card is view-only */
@@ -83,6 +88,8 @@ export function toMyMatchItem(raw: any): MyMatchItem {
     format: raw.format ?? null,
     status: raw.status as MatchStatus,
     resultText: raw.resultText ?? null,
+    needsResult: raw.needsResult ?? false,
+    result: raw.result ?? null,
     myTeamId: raw.myTeamId,
     isCaptain: raw.myRole === 'CAPTAIN',
   };

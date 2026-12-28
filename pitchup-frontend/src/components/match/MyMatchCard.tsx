@@ -21,7 +21,23 @@ export function MyMatchCard({ match, onStatusUpdate }: Props) {
     ? { captain: match.homeCaptainName, email: match.homeCaptainEmail, phone: match.homeCaptainPhone }
     : { captain: match.challengingCaptainName, email: match.challengingCaptainEmail, phone: match.challengingCaptainPhone };
   // players can follow the match, but only captains confirm, cancel or call
-  const actions = match.isCaptain ? getStatusActions(match.status, isChallenger) : [];
+  const actions = match.isCaptain && !match.needsResult ? getStatusActions(match.status, isChallenger) : [];
+  // an unscored match is finished from its page: add a result, or answer one
+  const answerNeeded = match.isCaptain && match.result !== null && match.result.enteredByTeamId !== match.myTeamId;
+  const openLabel =
+    match.status === 'IN_PROGRESS'
+      ? 'Live score'
+      : match.status === 'COMPLETED'
+        ? match.result
+          ? 'View result'
+          : 'View scorecard'
+        : match.needsResult && match.isCaptain
+          ? match.result
+            ? answerNeeded
+              ? 'Check the result'
+              : 'Open match'
+            : 'Add result'
+          : 'Open match';
 
   return (
     <Card style={styles.card}>
@@ -57,6 +73,16 @@ export function MyMatchCard({ match, onStatusUpdate }: Props) {
           </AppText>
         </View>
       ) : null}
+      {match.needsResult ? (
+        <View style={styles.note}>
+          <Hourglass size={16} color={colors.warningText} />
+          <AppText variant="caption" color={colors.warningText} style={styles.noteText}>
+            {!match.result
+              ? 'The match time has passed and there is no result yet.'
+              : `${match.result.text}. ${answerNeeded ? 'Is this right?' : 'Waiting for the other captain to confirm.'}`}
+          </AppText>
+        </View>
+      ) : null}
       {match.status === 'COMPLETED' ? (
         <View style={[styles.note, styles.noteResult]}>
           <Trophy size={16} color={colors.primary} />
@@ -87,8 +113,8 @@ export function MyMatchCard({ match, onStatusUpdate }: Props) {
 
       {match.status === 'CONFIRMED' || match.status === 'IN_PROGRESS' || match.status === 'COMPLETED' ? (
         <Button
-          title={match.status === 'CONFIRMED' ? 'Open match' : match.status === 'IN_PROGRESS' ? 'Live score' : 'View scorecard'}
-          icon={match.status === 'CONFIRMED' ? Play : match.status === 'IN_PROGRESS' ? Radio : ClipboardList}
+          title={openLabel}
+          icon={match.needsResult ? Trophy : match.status === 'CONFIRMED' ? Play : match.status === 'IN_PROGRESS' ? Radio : ClipboardList}
           size="sm"
           variant={match.status === 'COMPLETED' ? 'outline' : 'primary'}
           onPress={() =>

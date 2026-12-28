@@ -91,7 +91,7 @@ export default function Home() {
         ? { title: 'Build your team', text: 'Create a team to host matches and challenge other sides.' }
         : { title: 'Welcome to PitchUp', text: 'Find opponents and play local cricket.' };
   const played = matches.data.filter((m) => m.status === 'COMPLETED').length;
-  const upcoming = matches.data.filter((m) => isActiveStatus(m.status)).length;
+  const upcoming = matches.data.filter((m) => isActiveStatus(m.status) && !m.needsResult).length;
 
   const openMatches = (filter: 'upcoming' | 'played') => router.push({ pathname: '/matches', params: { filter } });
 

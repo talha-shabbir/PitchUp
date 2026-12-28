@@ -10,14 +10,20 @@ import type { MyMatchItem } from '../../data/mappers';
 import { STATUS_LABEL, isActiveStatus } from '../../constants/matchStatus';
 import { colors, spacing } from '../../theme';
 
-type Filter = 'upcoming' | 'played' | 'cancelled';
+type Filter = 'upcoming' | 'result' | 'played' | 'cancelled';
 
 const FILTERS: Record<Filter, { label: string; includes: (m: MyMatchItem) => boolean; emptyTitle: string; emptyMessage: string }> = {
   upcoming: {
     label: 'Upcoming',
-    includes: (m) => isActiveStatus(m.status),
+    includes: (m) => isActiveStatus(m.status) && !m.needsResult,
     emptyTitle: 'No upcoming matches',
     emptyMessage: 'Accepted challenges show up here. Find an opponent on the Home tab.',
+  },
+  result: {
+    label: 'Needs result',
+    includes: (m) => m.needsResult,
+    emptyTitle: 'Nothing to add',
+    emptyMessage: 'Matches whose time has passed without a result show up here.',
   },
   played: {
     label: 'Played',
@@ -47,6 +53,8 @@ export default function Matches() {
 
   // only captains can look for opponents, so don't send players to do it
   const showPlayerHint = filter === 'upcoming' && !team.loading && !team.error && !team.data;
+
+  const waiting = matches.data.filter(FILTERS.result.includes).length;
 
   const list = useMemo(() => {
     const items = matches.data.filter(FILTERS[filter].includes);
@@ -83,7 +91,7 @@ export default function Matches() {
 
       <View style={styles.tabs}>
         {(Object.keys(FILTERS) as Filter[]).map((f) => (
-          <Chip key={f} label={FILTERS[f].label} selected={filter === f} onPress={() => router.setParams({ filter: f })} />
+          <Chip key={f} label={f === 'result' && waiting > 0 ? `${FILTERS[f].label} (${waiting})` : FILTERS[f].label} selected={filter === f} onPress={() => router.setParams({ filter: f })} />
         ))}
       </View>
 
@@ -107,6 +115,6 @@ export default function Matches() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', gap: 8, marginBottom: spacing.sm },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
   loader: { marginTop: spacing.lg },
 });
