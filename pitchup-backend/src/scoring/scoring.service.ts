@@ -46,6 +46,7 @@ export const START_WINDOW_MINUTES = 30;
 type Tx = Prisma.TransactionClient;
 
 const teamInclude = {
+  captain: { select: { name: true, phone: true, email: true } },
   members: {
     orderBy: { createdAt: 'asc' as const },
     select: {
@@ -926,6 +927,7 @@ export class ScoringService {
         id: t.id,
         name: t.name,
         captainId: t.captainId,
+        captainName: t.captain.name,
         // the playing XI; the whole squad until the match starts
         players: players.map(({ userId: _userId, ...p }) => ({
           ...p,
@@ -1068,6 +1070,13 @@ export class ScoringService {
           : away.captainId === userId
             ? away.id
             : null,
+      // only for the captains, while there is still something to arrange
+      opponentCaptain:
+        isCaptain &&
+        match.status !== 'COMPLETED' &&
+        match.status !== 'CANCELLED'
+          ? (host.captainId === userId ? away : host).captain
+          : null,
       ground: match.ground,
       city: match.matchRequest.city ?? host.city,
       area: match.matchRequest.area,
