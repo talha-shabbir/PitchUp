@@ -14,7 +14,7 @@ describe('Expired match requests', () => {
       findUnique: jest.fn(),
       findMany: jest.fn(),
       create: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
     },
     challenge: {
       findUnique: jest.fn(),
@@ -25,6 +25,7 @@ describe('Expired match requests', () => {
       updateMany: jest.fn(),
     },
     match: { create: jest.fn() },
+    $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
   const notifications = { notify: jest.fn() };
@@ -43,6 +44,12 @@ describe('Expired match requests', () => {
     prisma.matchRequest.findMany.mockResolvedValue([]);
     prisma.challenge.findMany.mockResolvedValue([]);
     prisma.user.findUnique.mockResolvedValue({ phone: '+923001234567' });
+    prisma.$transaction.mockImplementation(
+      (run: (tx: typeof prisma) => unknown) => run(prisma),
+    );
+    prisma.$queryRaw.mockResolvedValue([{ status: 'OPEN' }]);
+    prisma.matchRequest.updateMany.mockResolvedValue({ count: 1 });
+    prisma.challenge.updateMany.mockResolvedValue({ count: 1 });
   });
   afterEach(() => jest.useRealTimers());
 
@@ -152,7 +159,7 @@ describe('Expired match requests', () => {
         },
         challengingTeam: { status: 'ACTIVE', captainId: 'u2' },
       });
-      prisma.$transaction.mockResolvedValue([{}, {}, {}, { id: 'm1' }]);
+      prisma.match.create.mockResolvedValue({ id: 'm1' });
       return challenges.accept('c1', 'u1');
     };
 

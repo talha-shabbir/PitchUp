@@ -67,28 +67,34 @@ export class ChallengeService {
       throw new ForbiddenException('This match request is no longer available');
     }
 
-    // 6. one challenge per team per match request — no spamming the host
-    const existing = await this.prisma.challenge.findFirst({
-      where: { matchRequestId, challengingTeamId },
-      select: { status: true },
-    });
-    if (existing) {
-      throw new ConflictException(
-        existing.status === 'REJECTED'
-          ? 'This team already declined your challenge'
-          : 'You have already challenged this team for this match',
-      );
-    }
-
-    // 7. the host must be able to reach the challenger
+    // 6. the host must be able to reach the challenger
     await requirePhone(this.prisma, userId);
 
-    // all checks passed — create the challenge
-    const challenge = await this.prisma.challenge.create({
-      data: {
-        matchRequestId,
-        challengingTeamId,
-      },
+    const challenge = await this.prisma.$transaction(async (tx) => {
+      // locks the request, so two quick taps are handled one after the other
+      const [request] = await tx.$queryRaw<{ status: string }[]>`
+        SELECT status FROM "MatchRequest" WHERE id = ${matchRequestId} FOR UPDATE`;
+      if (request?.status !== 'OPEN') {
+        throw new ForbiddenException('This match request is no longer open');
+      }
+
+      // 7. one challenge per team per match request — no spamming the host
+      const existing = await tx.challenge.findFirst({
+        where: { matchRequestId, challengingTeamId },
+        select: { status: true },
+      });
+      if (existing) {
+        throw new ConflictException(
+          existing.status === 'REJECTED'
+            ? 'This team already declined your challenge'
+            : 'You have already challenged this team for this match',
+        );
+      }
+
+      // all checks passed — create the challenge
+      return tx.challenge.create({
+        data: { matchRequestId, challengingTeamId },
+      });
     });
 
     // tell the host captain someone wants to play them
@@ -158,25 +164,33 @@ export class ChallengeService {
       select: { challengingTeam: { select: { captainId: true } } },
     });
 
-    // 5. all checks passed — cascade in one transaction
-    const [, , , match] = await this.prisma.$transaction([
-      this.prisma.challenge.update({
-        where: { id: challengeId },
-        data: { status: 'ACCEPTED' },
-      }),
-      this.prisma.matchRequest.update({
-        where: { id: challenge.matchRequestId },
+    // 5. all checks passed — cascade in one transaction. The updates only touch
+    // rows that are still waiting, so a second tap can't make a second match.
+    const match = await this.prisma.$transaction(async (tx) => {
+      const request = await tx.matchRequest.updateMany({
+        where: { id: challenge.matchRequestId, status: 'OPEN' },
         data: { status: 'CLOSED' },
-      }),
-      this.prisma.challenge.updateMany({
+      });
+      if (request.count === 0) {
+        throw new ConflictException('This match request is no longer open');
+      }
+      const accepted = await tx.challenge.updateMany({
+        where: { id: challengeId, status: 'PENDING' },
+        data: { status: 'ACCEPTED' },
+      });
+      // taken back in the meantime: throwing undoes the update above
+      if (accepted.count === 0) {
+        throw new ConflictException('This challenge was taken back');
+      }
+      await tx.challenge.updateMany({
         where: {
           matchRequestId: challenge.matchRequestId,
           id: { not: challengeId },
           status: 'PENDING',
         },
         data: { status: 'REJECTED' },
-      }),
-      this.prisma.match.create({
+      });
+      return tx.match.create({
         data: {
           matchRequestId: challenge.matchRequestId,
           challengeId: challenge.id,
@@ -186,8 +200,8 @@ export class ChallengeService {
           // the challenging captain still has to confirm (accepted by both sides)
           status: 'PENDING',
         },
-      }),
-    ]);
+      });
+    });
 
     const host = challenge.matchRequest.team.name;
     const ground = challenge.matchRequest.ground;
@@ -230,10 +244,13 @@ export class ChallengeService {
       throw new ForbiddenException('This challenge has already been resolved');
     }
 
-    const rejected = await this.prisma.challenge.update({
-      where: { id: challengeId },
+    const { count } = await this.prisma.challenge.updateMany({
+      where: { id: challengeId, status: 'PENDING' },
       data: { status: 'REJECTED' },
     });
+    if (count === 0) {
+      throw new ConflictException('This challenge has already been resolved');
+    }
 
     await this.notifications.notify({
       userId: challenge.challengingTeam.captainId,
@@ -242,7 +259,7 @@ export class ChallengeService {
       body: `${challenge.matchRequest.team.name} declined your challenge for the match at ${challenge.matchRequest.ground}.`,
     });
 
-    return rejected;
+    return { rejected: true };
   }
 
   async findIncoming(userId: string) {

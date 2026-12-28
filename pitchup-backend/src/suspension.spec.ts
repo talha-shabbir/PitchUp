@@ -102,13 +102,20 @@ describe('ChallengeService', () => {
       findMany: jest.fn().mockResolvedValue([]),
     },
     match: { create: jest.fn() },
+    $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
-  db.matchRequest.update = jest.fn();
+  db.matchRequest.updateMany = jest.fn();
   const notifications = { notify: jest.fn() };
   const service = new ChallengeService(db, notifications as any);
 
-  beforeEach(() => { jest.clearAllMocks(); });
+  beforeEach(() => {
+    jest.clearAllMocks();
+    db.$transaction.mockImplementation((run: any) => run(db));
+    db.$queryRaw.mockResolvedValue([{ status: 'OPEN' }]);
+    db.matchRequest.updateMany.mockResolvedValue({ count: 1 });
+    db.challenge.updateMany.mockResolvedValue({ count: 1 });
+  });
 
   const openRequest = (hostStatus: string) => ({
     id: 'r1', status: 'OPEN', teamId: 'host', team: { status: hostStatus },
@@ -171,9 +178,24 @@ describe('ChallengeService', () => {
 
     it('creates the match when both teams are ACTIVE', async () => {
       db.challenge.findUnique.mockResolvedValue(challengeRow('ACTIVE', 'ACTIVE'));
-      db.$transaction.mockResolvedValue([{}, {}, {}, { id: 'm1' }]);
+      db.match.create.mockResolvedValue({ id: 'm1' });
       await expect(service.accept('c1', 'u1')).resolves.toEqual({ id: 'm1' });
       expect(db.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('makes no second match when accepted twice at the same moment', async () => {
+      db.challenge.findUnique.mockResolvedValue(challengeRow('ACTIVE', 'ACTIVE'));
+      db.matchRequest.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.accept('c1', 'u1')).rejects.toThrow('no longer open');
+      expect(db.match.create).not.toHaveBeenCalled();
+      expect(notifications.notify).not.toHaveBeenCalled();
+    });
+
+    it('makes no match when the challenge was taken back at the same moment', async () => {
+      db.challenge.findUnique.mockResolvedValue(challengeRow('ACTIVE', 'ACTIVE'));
+      db.challenge.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.accept('c1', 'u1')).rejects.toThrow('taken back');
+      expect(db.match.create).not.toHaveBeenCalled();
     });
 
     it('does not check team status before authorisation (non-captain still gets the old error)', async () => {
