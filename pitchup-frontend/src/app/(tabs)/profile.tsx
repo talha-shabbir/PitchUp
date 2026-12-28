@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { ChevronRight, History, LogOut, Pencil, Sparkles } from 'lucide-react-native';
+import { History, LogOut, Pencil } from 'lucide-react-native';
 import { AppText, Badge, Button, Card, EmptyState, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
+import { AnalysisLink } from '../../components/analysis/AnalysisLink';
 import { getMyProfile } from '../../api/user';
 import { getMatchHistory, type MatchHistoryItem } from '../../api/match';
 import { getMyStats, type PlayerStats } from '../../api/stats';
@@ -105,18 +106,11 @@ export default function Profile() {
         <MiniStat value={profile?.skillLevel ? skillLabels[profile.skillLevel as keyof typeof skillLabels] : '—'} label="Level" />
       </View>
 
-      <Card onPress={() => router.push('/analysis')} style={styles.analysis}>
-        <View style={styles.analysisIcon}>
-          <Sparkles size={20} color={colors.primary} />
-        </View>
-        <View style={styles.flex}>
-          <AppText variant="subheading">Analyse my game</AppText>
-          <AppText variant="caption" color={colors.textMuted}>
-            Your strengths, weak points and what to practise
-          </AppText>
-        </View>
-        <ChevronRight size={18} color={colors.textMuted} />
-      </Card>
+      <AnalysisLink
+        title="Analyse my game"
+        subtitle="Your strengths, weak points and what to practise"
+        onPress={() => router.push('/analysis')}
+      />
 
       {stats ? <CareerStats stats={stats} emptyMessage="Your batting and bowling stats appear here after your first completed match." /> : null}
 
@@ -183,15 +177,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 },
-  analysis: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: spacing.sm },
-  analysisIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primaryLight,
-  },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.sm, paddingVertical: 12 },
   border: { borderTopWidth: 1, borderTopColor: colors.divider },
   pressed: { backgroundColor: colors.surface },
