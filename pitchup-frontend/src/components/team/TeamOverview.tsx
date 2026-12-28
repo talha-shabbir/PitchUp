@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { BarChart3, Crown, Trash2 } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Card, EmptyState, SectionHeader } from '../ui';
-import { LeadersCard, TeamRecordCard } from '../stats';
+import { LeadersCard, TeamMatchList, TeamRecordCard } from '../stats';
 import type { Team, TeamMember } from '../../api/team';
 import type { TeamStats } from '../../api/stats';
 import { statText } from '../../lib/stats';
@@ -71,6 +71,8 @@ export function TeamOverview({ team: t, stats, onRemovePlayer }: Props) {
                   }))}
                 />
               ) : null}
+              <SectionHeader title="Matches played" meta={`${stats.record.played} total`} />
+              <TeamMatchList results={stats.record.results} />
             </>
           )}
         </>
