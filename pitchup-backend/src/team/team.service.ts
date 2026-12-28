@@ -98,6 +98,7 @@ export class TeamService {
     const team = await this.prisma.team.findFirst({
       where: { captainId: userId },
       include: {
+        captain: { select: { phone: true } }, // needed to host or challenge
         members: { select: MEMBER_SELECT, orderBy: { createdAt: 'asc' } },
       },
     });

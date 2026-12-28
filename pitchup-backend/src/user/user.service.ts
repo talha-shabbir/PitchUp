@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PhotoStorage } from './photo-storage';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -31,6 +31,7 @@ export class UserService {
   }
 
   async updateProfile(updateProfile: UpdateProfileDto, userId: string) {
+    if (updateProfile.phone === null) await this.assertMayRemovePhone(userId);
     const { name } = updateProfile;
     const [updatedUser] = await this.prisma.$transaction([
       this.prisma.user.update({
@@ -46,6 +47,20 @@ export class UserService {
 
     const { password, ...safeUser } = updatedUser;
     return safeUser;
+  }
+
+  // opponents of a captain who gave a number still need it
+  private async assertMayRemovePhone(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { phone: true },
+    });
+    if (!user?.phone) return; // nothing to remove
+    if (await this.prisma.team.count({ where: { captainId: userId } })) {
+      throw new BadRequestException(
+        'Captains need a phone number, so other captains can reach them',
+      );
+    }
   }
 
   /** Saves a new profile picture, then deletes the one it replaces. */

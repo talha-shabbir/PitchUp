@@ -6,6 +6,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { NotificationService } from '../notification/notification.service';
+import { requirePhone } from '../phone/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMatchRequestDto } from './dto/create-match-request.dto';
 import { UpdateMatchRequestDto } from './dto/update-match-request.dto';
@@ -41,6 +42,7 @@ export class MatchRequestService {
         'Please choose a date and time in the future',
       );
     }
+    await requirePhone(this.prisma, userId);
     // 4. otherwise create the MatchRequest
     const matchRequest = await this.prisma.matchRequest.create({
       data: {

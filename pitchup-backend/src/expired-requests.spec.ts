@@ -8,6 +8,7 @@ const FUTURE = new Date('2026-12-28T10:00:00Z');
 
 describe('Expired match requests', () => {
   const prisma = {
+    user: { findUnique: jest.fn() },
     team: { findUnique: jest.fn() },
     matchRequest: {
       findUnique: jest.fn(),
@@ -41,6 +42,7 @@ describe('Expired match requests', () => {
     jest.useFakeTimers({ now: NOW });
     prisma.matchRequest.findMany.mockResolvedValue([]);
     prisma.challenge.findMany.mockResolvedValue([]);
+    prisma.user.findUnique.mockResolvedValue({ phone: '+923001234567' });
   });
   afterEach(() => jest.useRealTimers());
 

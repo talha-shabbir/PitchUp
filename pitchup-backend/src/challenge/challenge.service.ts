@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   ConflictException,
 } from '@nestjs/common';
+import { requirePhone } from '../phone/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
 
@@ -79,6 +80,9 @@ export class ChallengeService {
       );
     }
 
+    // 7. the host must be able to reach the challenger
+    await requirePhone(this.prisma, userId);
+
     // all checks passed — create the challenge
     const challenge = await this.prisma.challenge.create({
       data: {
@@ -140,6 +144,9 @@ export class ChallengeService {
     if (challenge.matchRequest.matchDateTime <= new Date()) {
       throw new ForbiddenException('This match date has passed');
     }
+
+    // 4c. the challenger must be able to reach the host
+    await requirePhone(this.prisma, userId);
 
     // the other pending challengers are declined below; remember who they are
     const declined = await this.prisma.challenge.findMany({

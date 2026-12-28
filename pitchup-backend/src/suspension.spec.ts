@@ -10,6 +10,8 @@ import { MatchService } from './match/match.service';
  * not PostgreSQL itself.
  */
 
+const withPhone = { findUnique: () => Promise.resolve({ phone: '+923001234567' }) };
+
 describe('TeamService.updateTeam', () => {
   const findUnique = jest.fn();
   const update = jest.fn();
@@ -43,7 +45,7 @@ describe('TeamService.updateTeam', () => {
 describe('MatchRequestService', () => {
   const team = { findUnique: jest.fn() };
   const matchRequest = { create: jest.fn(), findMany: jest.fn() };
-  const service = new MatchRequestService({ team, matchRequest } as any, {} as any);
+  const service = new MatchRequestService({ team, matchRequest, user: withPhone } as any, {} as any);
   const dto = { matchDateTime: new Date(Date.now() + 86_400_000).toISOString(), ground: 'G' } as any;
 
   beforeEach(() => { jest.clearAllMocks(); });
@@ -92,6 +94,7 @@ describe('MatchRequestService', () => {
 
 describe('ChallengeService', () => {
   const db: any = {
+    user: withPhone,
     matchRequest: { findUnique: jest.fn() },
     team: { findUnique: jest.fn() },
     challenge: {

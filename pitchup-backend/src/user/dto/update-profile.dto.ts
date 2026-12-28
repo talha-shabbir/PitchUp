@@ -4,7 +4,6 @@ import {
   IsOptional,
   IsString,
   Length,
-  Matches,
   ValidateIf,
 } from 'class-validator';
 import {
@@ -13,6 +12,7 @@ import {
   PreferredFormat,
 } from '../../../generated/prisma/enums';
 import { IsCity } from '../../city/city';
+import { IsPhone } from '../../phone/phone';
 
 // Leaving a field out keeps it; null empties it (except the name).
 export class UpdateProfileDto {
@@ -42,8 +42,6 @@ export class UpdateProfileDto {
 
   // shown to the opposing captain once a match is arranged
   @IsOptional()
-  @Matches(/^\+?[0-9][0-9\s-]{6,19}$/, {
-    message: 'phone must be a valid phone number, e.g. +92 300 1234567',
-  })
+  @IsPhone()
   phone?: string | null;
 }
