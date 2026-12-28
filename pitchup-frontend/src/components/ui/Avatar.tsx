@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { photoUrl } from '../../config';
+import { initialsOf } from '../../lib/format';
 import { colors } from '../../theme';
 import { AppText } from './AppText';
 
@@ -25,8 +26,6 @@ interface AvatarProps {
 export function Avatar({ name: rawName, photo, size = 44 }: AvatarProps) {
   // Show "?" instead of crashing if a name is ever missing.
   const name = rawName ?? '';
-  const words = name.trim().split(/\s+/);
-  const initials = ((words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')).toUpperCase() || '?';
   const hash = [...name].reduce((h, c) => h + c.charCodeAt(0), 0);
   const tint = TINTS[hash % TINTS.length];
   const fontSize = size * 0.36;
@@ -34,7 +33,7 @@ export function Avatar({ name: rawName, photo, size = 44 }: AvatarProps) {
     <View style={[styles.box, { width: size, height: size, borderRadius: size * 0.3, backgroundColor: tint.bg }]}>
       {/* line height grows with the letters, otherwise big avatars cut off their tops */}
       <AppText variant="subheading" color={tint.fg} style={{ fontSize, lineHeight: Math.ceil(fontSize * 1.25) }}>
-        {initials}
+        {initialsOf(name)}
       </AppText>
       {photo ? <Image source={{ uri: photoUrl(photo) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
     </View>

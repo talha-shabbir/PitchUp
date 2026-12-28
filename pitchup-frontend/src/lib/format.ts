@@ -32,4 +32,10 @@ export function timeAgo(iso: string, now = Date.now()) {
 export const cancelText = (team: string | null, reason: string | null) =>
   `${team ? `${team} cancelled this match` : 'This match was cancelled'}${reason ? `: ${reason}` : ''}`;
 
+/** "Ali Khan" -> "AK"; "?" when there is no name */
+export function initialsOf(name: string) {
+  const words = name.trim().split(/\s+/);
+  return ((words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')).toUpperCase() || '?';
+}
+
 export const oversName = (overs: number) => `${overs} ${overs === 1 ? 'over' : 'overs'}`;

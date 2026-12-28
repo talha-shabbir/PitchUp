@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ClipboardList, Radio, Share2 } from 'lucide-react-native';
-import { AppText, Button, EmptyState, Screen, ScreenHeader, SectionHeader, SkeletonCards, useToast } from '../../../components/ui';
+import { AppText, Button, EmptyState, Screen, ScreenHeader, SectionHeader, SkeletonCards } from '../../../components/ui';
 import { PlayerOfTheMatch, ResultBanner, TopPerformers } from '../../../components/scorecard';
 import { Scorecard } from '../../../components/scoring/Scorecard';
 import { getScoring, type ScoringState } from '../../../api/scoring';
@@ -12,7 +12,6 @@ import { colors, spacing } from '../../../theme';
 /** Post-match scorecard (6.8): result, player of the match, top performers, full cards, share. */
 export default function ScorecardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const toast = useToast();
   const [state, setState] = useState<ScoringState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,14 +37,7 @@ export default function ScorecardScreen() {
     }, [load]),
   );
 
-  const share = async () => {
-    if (!state?.shareText) return;
-    try {
-      await Share.share({ message: state.shareText });
-    } catch (err: any) {
-      toast.error('Could not share', err.message);
-    }
-  };
+  const share = () => router.push({ pathname: '/match/[id]/share', params: { id } });
 
   const summary = state?.summary;
   const shareButton = summary ? (

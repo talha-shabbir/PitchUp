@@ -128,8 +128,6 @@ export interface ScoringState {
   lastAction: LastAction | null;
   /** post-match summary (6.8); null until the match is COMPLETED */
   summary: MatchSummary | null;
-  /** plain-text scorecard for the Share button; null until COMPLETED */
-  shareText: string | null;
 }
 
 export interface PerformerLine {
