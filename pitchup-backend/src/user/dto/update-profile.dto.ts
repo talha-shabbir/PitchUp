@@ -1,9 +1,10 @@
-import { IsEnum, IsOptional, IsString, Matches } from 'class-validator';
+import { IsEnum, IsOptional, Matches } from 'class-validator';
 import {
   Role,
   SkillLevel,
   PreferredFormat,
 } from '../../../generated/prisma/enums';
+import { IsCity } from '../../city/city';
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -19,7 +20,7 @@ export class UpdateProfileDto {
   preferredFormat?: PreferredFormat;
 
   @IsOptional()
-  @IsString()
+  @IsCity()
   city?: string;
 
   // shown to the opposing captain once a match is arranged

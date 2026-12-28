@@ -1,9 +1,10 @@
-import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsDateString, IsEnum, IsOptional } from 'class-validator';
 import { PreferredFormat, SkillLevel } from '../../../generated/prisma/enums';
+import { IsCity } from '../../city/city';
 
 export class FilterMatchRequestDto {
   @IsOptional()
-  @IsString()
+  @IsCity()
   city?: string;
 
   @IsOptional()

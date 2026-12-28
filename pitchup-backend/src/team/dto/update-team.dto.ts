@@ -1,5 +1,6 @@
 import { IsEnum, IsOptional, IsString } from 'class-validator';
 import { SkillLevel, PreferredFormat } from '../../../generated/prisma/enums';
+import { IsCity } from '../../city/city';
 
 export class UpdateTeamDto {
   @IsOptional()
@@ -19,6 +20,6 @@ export class UpdateTeamDto {
   preferredFormat?: PreferredFormat;
 
   @IsOptional()
-  @IsString()
+  @IsCity()
   city?: string;
 }
