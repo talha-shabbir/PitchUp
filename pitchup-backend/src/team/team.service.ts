@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateTeamDto } from './dto/create-team.dto';
 import { UpdateTeamDto } from './dto/update-team.dto';
 import { AddMemberDto } from './dto/add-member.dto';
+import { freezeLineups } from '../match/freeze-lineups';
 import { memberRole } from './member-role';
 import type { Role } from '../../generated/prisma/enums';
 
@@ -191,7 +192,10 @@ export class TeamService {
       throw new BadRequestException('The captain cannot be removed from the team');
     }
 
-    await this.prisma.teamMember.delete({ where: { id: memberId } });
+    await this.prisma.$transaction(async (tx) => {
+      await freezeLineups(tx, teamId); // keeps their name on old scorecards
+      await tx.teamMember.delete({ where: { id: memberId } });
+    });
     return { removed: true };
   }
 
