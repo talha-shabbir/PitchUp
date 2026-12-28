@@ -11,6 +11,11 @@ export function getMatchRequests(date?: Date | null) {
   );
 }
 
+/** My own requests that are still waiting for an opponent. */
+export function getMyMatchRequests() {
+  return apiClient('/match-request/mine');
+}
+
 export interface MatchRequestData {
   matchDateTime: string;
   ground: string;

@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { getMyTeam, getTeamsPlayingIn, type Team } from '../api/team';
 import { getTeamStats, type TeamStats } from '../api/stats';
 import { getMyMatches } from '../api/match';
+import { getMyMatchRequests } from '../api/matchRequest';
 import { getOpenPosts, type OpenPost } from '../api/playerPost';
 import { getIncomingChallenges, getSentChallenges } from '../api/challenge';
 import { getRecommendedMatchRequests } from '../api/recommendation';
@@ -61,6 +62,7 @@ function useFocusedLoader<T>(fetcher: () => Promise<T>, initial: T) {
 const fetchTeam = () => getMyTeam();
 const fetchTeamsPlayingIn = () => getTeamsPlayingIn();
 const fetchMatches = async () => (await getMyMatches()).map(toMyMatchItem);
+const fetchMyRequests = async () => ((await getMyMatchRequests()) as any[]).map(toMatchRequestItem);
 const fetchChallenges = async () => {
   const items = ((await getIncomingChallenges()) as any[]).map(toChallengeItem);
   setWaitingChallenges(items.length);
@@ -92,6 +94,11 @@ export function useTeamStats(teamId: string) {
 
 export function useMyMatches() {
   return useFocusedLoader<MyMatchItem[]>(fetchMatches, []);
+}
+
+// My own open match requests. The home feed shows only other teams' requests.
+export function useMyRequests() {
+  return useFocusedLoader<MatchRequestItem[]>(fetchMyRequests, []);
 }
 
 export function useIncomingChallenges() {

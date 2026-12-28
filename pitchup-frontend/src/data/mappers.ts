@@ -1,5 +1,7 @@
 import type { MatchStatus } from '../api/match';
+import type { MatchRequestData } from '../api/matchRequest';
 import type { MatchResult } from '../api/result';
+import type { HostMatchData } from '../components/match/HostMatchSheet';
 import { skillLabels, type SkillLevel } from '../constants/skills';
 import { cancelText, formatDateTime } from '../lib/format';
 import type { Place } from '../lib/location';
@@ -66,6 +68,29 @@ function toPlace(request: any): Place {
     city: request.city ?? request.team?.city ?? '',
     area: request.area ?? '',
     mapsLink: request.mapsLink ?? '',
+  };
+}
+
+/** The team's home ground, to fill in the form when hosting. */
+export function toHomePlace(team: any): Place {
+  return {
+    ground: team?.homeGround ?? '',
+    city: team?.city ?? '',
+    area: team?.homeArea ?? '',
+    mapsLink: team?.homeMapsLink ?? '',
+  };
+}
+
+/** What the host form collected, as the server wants it. */
+export function toRequestData(data: HostMatchData): MatchRequestData {
+  return {
+    ground: data.place.ground,
+    area: data.place.area,
+    city: data.place.city,
+    mapsLink: data.place.mapsLink || undefined,
+    matchDateTime: data.matchDateTime,
+    preferredFormat: data.format,
+    skillLevel: data.opponentLevel,
   };
 }
 

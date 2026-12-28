@@ -7,8 +7,8 @@ import { CancelMatchSheet } from '../../components/match/CancelMatchSheet';
 import { ChallengeList } from '../../components/match/ChallengeList';
 import { MyMatchCard } from '../../components/match/MyMatchCard';
 import { updateMatchStatus } from '../../api/match';
-import { useIncomingChallenges, useMyMatches, useMyTeam, useSentChallenges } from '../../data/hooks';
-import type { MyMatchItem } from '../../data/mappers';
+import { useIncomingChallenges, useMyMatches, useMyRequests, useMyTeam, useSentChallenges } from '../../data/hooks';
+import { toHomePlace, type MyMatchItem } from '../../data/mappers';
 import { isActiveStatus } from '../../constants/matchStatus';
 import { spacing } from '../../theme';
 
@@ -48,6 +48,7 @@ export default function Matches() {
   const confirm = useConfirm();
   const team = useMyTeam();
   const matches = useMyMatches();
+  const requests = useMyRequests();
   const challenges = useIncomingChallenges();
   const sent = useSentChallenges();
   const [cancelling, setCancelling] = useState<MyMatchItem | null>(null);
@@ -93,6 +94,7 @@ export default function Matches() {
   const refreshChallenges = () => {
     void challenges.refresh();
     void sent.reload();
+    void requests.reload();
   };
 
   return (
@@ -117,7 +119,7 @@ export default function Matches() {
       ) : null}
 
       {showChallenges ? (
-        <ChallengeList challenges={challenges} sent={sent} onAccepted={matches.reload} />
+        <ChallengeList requests={requests} challenges={challenges} sent={sent} home={toHomePlace(team.data)} onAccepted={matches.reload} />
       ) : (
         <>
           <View style={styles.tabs}>
