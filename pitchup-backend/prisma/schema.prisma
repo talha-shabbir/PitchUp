@@ -85,6 +85,7 @@ model User {
   notifications     Notification[]
   playerOffers      PlayerOffer[]
   pushTokens        PushToken[]
+  analyses          PlayerAnalysis[]
 }
 
 // What an emailed code is for. A sign-up code can't be used to reset a
@@ -462,4 +463,21 @@ model PushToken {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+// One AI report about a player's game (6.7). Each row is one request to the AI,
+// so the rows of the last day are also the player's daily limit.
+model PlayerAnalysis {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // changes when the player's match data changes, so an old report can be spotted
+  dataHash  String
+  // null while the AI is writing, and when the answer could not be used
+  report    Json?
+  failed    Boolean  @default(false)
+  model     String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
