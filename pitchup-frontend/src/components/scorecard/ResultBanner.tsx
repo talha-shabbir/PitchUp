@@ -18,24 +18,26 @@ export function ResultBanner({ summary, winnerTeamId, subtitle }: { summary: Mat
         {subtitle}
       </AppText>
 
-      <View style={styles.totals}>
-        {summary.innings.map((inn) => {
-          const won = inn.teamId === winnerTeamId;
-          return (
-            <View key={inn.teamId} style={styles.totalRow}>
-              <AppText variant={won ? 'subheading' : 'body'} color="#FFFFFF" numberOfLines={1} style={styles.flex}>
-                {inn.team}
-              </AppText>
-              <AppText variant="heading" color="#FFFFFF">
-                {inn.score}
-              </AppText>
-              <AppText variant="caption" color="rgba(255,255,255,0.8)" style={styles.overs}>
-                ({inn.overs})
-              </AppText>
-            </View>
-          );
-        })}
-      </View>
+      {summary.innings.length ? (
+        <View style={styles.totals}>
+          {summary.innings.map((inn) => {
+            const won = inn.teamId === winnerTeamId;
+            return (
+              <View key={inn.teamId} style={styles.totalRow}>
+                <AppText variant={won ? 'subheading' : 'body'} color="#FFFFFF" numberOfLines={1} style={styles.flex}>
+                  {inn.team}
+                </AppText>
+                <AppText variant="heading" color="#FFFFFF">
+                  {inn.score}
+                </AppText>
+                <AppText variant="caption" color="rgba(255,255,255,0.8)" style={styles.overs}>
+                  ({inn.overs})
+                </AppText>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
 
       {summary.toss ? (
         <AppText variant="caption" color="rgba(255,255,255,0.8)">

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Share, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ClipboardList, Radio, Share2 } from 'lucide-react-native';
-import { Button, EmptyState, Screen, ScreenHeader, SectionHeader, useToast } from '../../../components/ui';
+import { AppText, Button, EmptyState, Screen, ScreenHeader, SectionHeader, useToast } from '../../../components/ui';
 import { PlayerOfTheMatch, ResultBanner, TopPerformers } from '../../../components/scorecard';
 import { Scorecard } from '../../../components/scoring/Scorecard';
 import { getScoring, type ScoringState } from '../../../api/scoring';
@@ -62,7 +62,7 @@ export default function ScorecardScreen() {
         void load();
       }}
     >
-      <ScreenHeader title="Scorecard" back right={shareButton} />
+      <ScreenHeader title={state?.result ? 'Result' : 'Scorecard'} back right={shareButton} />
 
       {loading ? (
         <ActivityIndicator color={colors.primary} style={styles.loader} />
@@ -93,13 +93,21 @@ export default function ScorecardScreen() {
             </View>
           ) : null}
 
-          <SectionHeader title="Top performers" />
-          <TopPerformers sides={summary.topPerformers} />
+          {state.result ? (
+            <AppText variant="caption" color={colors.textMuted} align="center" style={styles.block}>
+              Entered by the captains, no scorecard. Player stats are not changed.
+            </AppText>
+          ) : (
+            <>
+              <SectionHeader title="Top performers" />
+              <TopPerformers sides={summary.topPerformers} />
 
-          <SectionHeader title="Full scorecard" />
-          <Scorecard state={state} />
+              <SectionHeader title="Full scorecard" />
+              <Scorecard state={state} />
+            </>
+          )}
 
-          <Button title="Share scorecard" icon={Share2} variant="secondary" onPress={share} style={styles.shareButton} />
+          <Button title={state.result ? 'Share result' : 'Share scorecard'} icon={Share2} variant="secondary" onPress={share} style={styles.shareButton} />
         </>
       )}
     </Screen>
