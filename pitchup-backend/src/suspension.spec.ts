@@ -211,9 +211,9 @@ describe('ChallengeService', () => {
 describe('MatchService.updateStatus', () => {
   const findUnique = jest.fn();
   const update = jest.fn();
-  const service = new MatchService({ match: { findUnique, update } } as any, { notify: jest.fn() } as any);
+  const service = new MatchService({ match: { findUnique, updateMany: update } } as any, { notify: jest.fn() } as any);
 
-  beforeEach(() => { jest.clearAllMocks(); update.mockResolvedValue({ id: 'm1' }); });
+  beforeEach(() => { jest.clearAllMocks(); update.mockResolvedValue({ count: 1 }); });
 
   const matchRow = (hostStatus: string, challengerStatus: string, status = 'CONFIRMED') => ({
     id: 'm1', status,

@@ -93,7 +93,7 @@ describe('MatchService.findMine', () => {
 });
 
 describe('MatchService.updateStatus for squads', () => {
-  const update = jest.fn().mockResolvedValue({ id: 'm1' });
+  const update = jest.fn().mockResolvedValue({ count: 1 });
   const notify = jest.fn<
     void,
     [{ userId: string; type: string; body: string }[]]
@@ -116,7 +116,7 @@ describe('MatchService.updateStatus for squads', () => {
               side('omar', 'omar', 'zain'),
             ),
           ),
-        update,
+        updateMany: update,
       },
     } as never,
     { notify } as never,
@@ -134,7 +134,7 @@ describe('MatchService.updateStatus for squads', () => {
   it('saves who cancelled and why, and tells the others', async () => {
     await service.updateStatus('m1', 'ali', 'CANCELLED', 'Rain');
     expect(update).toHaveBeenCalledWith({
-      where: { id: 'm1' },
+      where: { id: 'm1', status: 'CONFIRMED' },
       data: {
         status: 'CANCELLED',
         cancelReason: 'Rain',
@@ -142,6 +142,14 @@ describe('MatchService.updateStatus for squads', () => {
       },
     });
     expect(notify.mock.calls[0][0][0].body).toMatch(/Reason: Rain$/);
+  });
+
+  it('tells nobody again when the match was already cancelled a moment ago', async () => {
+    update.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.updateStatus('m1', 'ali', 'CANCELLED'),
+    ).rejects.toThrow('has just changed');
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it('does not let a squad player cancel the match', async () => {

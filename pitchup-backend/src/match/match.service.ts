@@ -1,4 +1,10 @@
-import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
 import { squadUserIds } from '../notification/squad-user-ids';
@@ -181,8 +187,10 @@ export class MatchService {
     const actor = isHostCaptain
       ? match.matchRequest.team
       : match.challenge.challengingTeam;
-    const updated = await this.prisma.match.update({
-      where: { id },
+    // only from the status we checked, so a double tap can't do it (and tell
+    // both squads) twice
+    const { count } = await this.prisma.match.updateMany({
+      where: { id, status: match.status },
       data: {
         status: newStatus,
         ...(cancelled && {
@@ -191,6 +199,11 @@ export class MatchService {
         }),
       },
     });
+    if (count === 0) {
+      throw new ConflictException(
+        'This match has just changed. Open it again to see it.',
+      );
+    }
 
     // tell everyone in both squads, except the captain who pressed the button
     if (newStatus === 'CONFIRMED' || newStatus === 'CANCELLED') {
@@ -212,7 +225,7 @@ export class MatchService {
       );
     }
 
-    return updated;
+    return { status: newStatus };
   }
 
   // The user's matches for the profile page, newest first. Same rule as findMine().
