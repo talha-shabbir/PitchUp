@@ -41,4 +41,10 @@ export class MatchRequestController {
     findAll(@Query() filters: FilterMatchRequestDto, @Request() req) {
         return this.matchRequestService.findAll(filters, req.user.userId);
     }
+
+    @UseGuards(JwtAuthGuard)
+    @Get('mine')
+    findMine(@Request() req) {
+        return this.matchRequestService.findMine(req.user.userId);
+    }
 }

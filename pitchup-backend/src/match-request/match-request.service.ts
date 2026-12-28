@@ -150,8 +150,9 @@ export class MatchRequestService {
     const requests = await this.prisma.matchRequest.findMany({
       where: {
         status: 'OPEN',
-        // requests from suspended teams are hidden from the public board
-        team: { status: 'ACTIVE' },
+        // requests from suspended teams are hidden from the public board, and my
+        // own are in findMine(): I can't challenge myself
+        team: { status: 'ACTIVE', captainId: { not: userId } },
         ...(filters.city && { city: filters.city }),
         ...(filters.preferredFormat && { preferredFormat: filters.preferredFormat }),
         ...(filters.skillLevel && { skillLevel: filters.skillLevel }),
@@ -185,11 +186,13 @@ export class MatchRequestService {
     }));
   }
 
+  /** My own requests that are still waiting for an opponent. */
   async findMine(userId: string) {
     return this.prisma.matchRequest.findMany({
       where: {
         status: 'OPEN',
-        team: { captainId: userId },
+        team: { status: 'ACTIVE', captainId: userId },
+        matchDateTime: { gt: new Date() },
       },
       include: {
         team: {

@@ -68,7 +68,7 @@ describe('MatchRequestService', () => {
     await service.findAll({ city: 'Lahore' } as any, 'u1');
     const where = matchRequest.findMany.mock.calls[0][0].where;
     expect(where.status).toBe('OPEN');
-    expect(where.team).toEqual({ status: 'ACTIVE' });
+    expect(where.team).toMatchObject({ status: 'ACTIVE' });
     expect(where.city).toBe('Lahore');
   });
 
