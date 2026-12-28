@@ -299,5 +299,3 @@ export function playerFacts(innings: PlayerInnings[]): FactSet {
     trend: trendOf([...byMatch.values()].map(matchPoints)),
   };
 }
-
-export type PlayerFacts = FactSet;

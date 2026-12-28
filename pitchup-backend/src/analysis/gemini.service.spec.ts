@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Logger } from '@nestjs/common';
 import { AiUnavailable, GeminiService } from './gemini.service';
-import type { PlayerFacts } from './facts.engine';
+import type { AiRequest } from './report';
 
 interface Sent {
   url: string;
@@ -24,9 +24,9 @@ describe('GeminiService', () => {
   let text = '';
   let sent: Sent[] = [];
 
-  const data: PlayerFacts = {
-    matches: 3,
-    trend: null,
+  const request: AiRequest = {
+    system: 'Be kind.',
+    prompt: 'The facts',
     facts: [
       {
         id: 'bat_dots',
@@ -42,9 +42,9 @@ describe('GeminiService', () => {
     summary: 'S',
     strengths: [],
     weaknesses: [point],
-    tips: [point],
+    tips: [point, point],
   };
-  const write = () => new GeminiService().write(data, null);
+  const write = () => new GeminiService().write(request);
 
   beforeAll(async () => {
     server = createServer((req, res) => {

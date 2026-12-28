@@ -1,12 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
-import type { PlayerFacts } from './facts.engine';
-import {
-  answerSchema,
-  buildPrompt,
-  SYSTEM_PROMPT,
-  type Answer,
-} from './report';
+import { answerSchema, type AiRequest, type Answer } from './report';
 
 // Both are free and answer in seconds; the bigger Flash models took over a minute
 // on the free tier. The second is asked when the first is busy or used up for
@@ -59,12 +53,12 @@ export class GeminiService {
     return process.env.AI_MODEL || DEFAULT_MODEL;
   }
 
-  async write(data: PlayerFacts, role: string | null): Promise<Written> {
+  async write(request: AiRequest): Promise<Written> {
     let problem = '';
     // "busy" often passes in seconds, so the first one gets a second chance
     for (const model of [this.model, BACKUP_MODEL, this.model]) {
       try {
-        return { model, answer: await this.ask(model, data, role) };
+        return { model, answer: await this.ask(model, request) };
       } catch (err) {
         if (!(err instanceof RequestFailed)) throw err;
         problem = `${model}: ${err.message}`;
@@ -75,15 +69,16 @@ export class GeminiService {
     throw new AiUnavailable(problem);
   }
 
-  private async ask(model: string, data: PlayerFacts, role: string | null) {
+  private async ask(model: string, { system, prompt, facts }: AiRequest) {
+    const schema = answerSchema(facts);
     const response = await this.send(model, {
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: 'user', parts: [{ text: buildPrompt(data, role) }] }],
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
         maxOutputTokens: MAX_TOKENS,
-        thinkingConfig: { thinkingLevel: 'LOW' },
+        thinkingConfig: { thinkingLevel: 'MEDIUM' },
         responseMimeType: 'application/json',
-        responseJsonSchema: z.toJSONSchema(answerSchema(data.facts)),
+        responseJsonSchema: z.toJSONSchema(schema),
       },
     });
     // no candidate at all = the question itself was blocked
@@ -99,7 +94,7 @@ export class GeminiService {
       .join('');
     try {
       // checked here too, so an answer in another shape never reaches a player
-      const parsed = answerSchema(data.facts).safeParse(JSON.parse(text));
+      const parsed = schema.safeParse(JSON.parse(text));
       return parsed.success ? parsed.data : null;
     } catch {
       return null; // not JSON

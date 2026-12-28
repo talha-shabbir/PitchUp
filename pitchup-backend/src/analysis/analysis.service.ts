@@ -14,10 +14,10 @@ import { AiUnavailable, GeminiService } from './gemini.service';
 import {
   MATCHES_NEEDED,
   playerFacts,
-  type PlayerFacts,
+  type FactSet,
   type PlayerInnings,
 } from './facts.engine';
-import { checkAnswer, type Report } from './report';
+import { checkAnswer, playerRequest, type Report } from './report';
 
 /** Only the latest matches: they say most about how someone plays now. */
 const MAX_MATCHES = 20;
@@ -133,13 +133,15 @@ export class AnalysisService {
     });
   }
 
-  private async write(id: string, userId: string, data: PlayerFacts) {
+  private async write(id: string, userId: string, data: FactSet) {
     try {
       const user = await this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
         select: { role: true },
       });
-      const { answer, model } = await this.ai.write(data, user.role);
+      const { answer, model } = await this.ai.write(
+        playerRequest(data, user.role),
+      );
       const report = answer && checkAnswer(answer, data);
       // an unusable answer used up a request, so it still counts for today
       await this.prisma.analysis.update({
@@ -170,7 +172,7 @@ export class AnalysisService {
     return { userId, createdAt: { gt: new Date(Date.now() - DAY_MS) } };
   }
 
-  private hash(data: PlayerFacts) {
+  private hash(data: FactSet) {
     return createHash('sha256').update(JSON.stringify(data)).digest('hex');
   }
 

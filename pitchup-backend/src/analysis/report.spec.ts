@@ -1,5 +1,11 @@
-import type { Fact, PlayerFacts } from './facts.engine';
-import { answerSchema, buildPrompt, checkAnswer, type Answer } from './report';
+import type { Fact, FactSet } from './facts.engine';
+import {
+  answerSchema,
+  checkAnswer,
+  playerRequest,
+  teamRequest,
+  type Answer,
+} from './report';
 
 const fact = (id: string, value: string): Fact => ({
   id,
@@ -8,7 +14,7 @@ const fact = (id: string, value: string): Fact => ({
   value,
   note: '40 balls',
 });
-const data: PlayerFacts = {
+const data: FactSet = {
   matches: 4,
   facts: [fact('bat_dots', '48%'), fact('bat_late', '150.5')],
   trend: 'STEADY',
@@ -22,17 +28,30 @@ const answer = (over: Partial<Answer> = {}): Answer => ({
   summary: 'You finish an innings well.',
   strengths: [point('bat_late')],
   weaknesses: [point('bat_dots')],
-  tips: [point('bat_dots', 'Bowl 24 balls at one stump.')],
+  tips: [
+    point('bat_dots', 'Bowl 24 balls at one stump.'),
+    point('bat_late', 'Do 30.'),
+  ],
   ...over,
 });
 
-describe('buildPrompt', () => {
+describe('the request', () => {
   it('sends the facts and the role', () => {
-    const prompt = buildPrompt(data, 'ALL_ROUNDER');
+    const { prompt, system } = playerRequest(data, 'ALL_ROUNDER');
+    expect(system).toContain('one amateur player');
     expect(prompt).toContain('Playing role: all-rounder');
     expect(prompt).toContain('Trend: steady');
     expect(prompt).toContain('bat_dots | batting | Label of bat_dots: 48%');
-    expect(buildPrompt(data, null)).toContain('Playing role: not given');
+    expect(playerRequest(data, null).prompt).toContain(
+      'Playing role: not given',
+    );
+  });
+
+  it('has its own instructions for a team, without a role', () => {
+    const { prompt, system } = teamRequest(data);
+    expect(system).toContain('one amateur team');
+    expect(prompt).not.toContain('role');
+    expect(prompt).toContain('bat_late | batting');
   });
 });
 
