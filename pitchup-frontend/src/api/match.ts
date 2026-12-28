@@ -10,7 +10,8 @@ export type MatchStatus =
 export interface MatchTeam {
   id: string;
   name: string;
-  captain: { name: string; email: string; phone: string | null };
+  // the server sends no email or phone to players who aren't a captain of the match
+  captain: { name: string; email: string | null; phone: string | null };
 }
 
 export interface Match {
@@ -21,6 +22,8 @@ export interface Match {
   status: MatchStatus;
   matchRequest: { team: MatchTeam };
   challenge: { challengingTeam: MatchTeam };
+  myTeamId: string;
+  myRole: 'CAPTAIN' | 'PLAYER';
 }
 
 export function getMyMatches(): Promise<Match[]> {

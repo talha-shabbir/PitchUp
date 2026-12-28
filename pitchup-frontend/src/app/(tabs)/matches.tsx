@@ -45,6 +45,9 @@ export default function Matches() {
   const params = useLocalSearchParams<{ filter?: string }>();
   const filter: Filter = isFilter(params.filter) ? params.filter : 'upcoming';
 
+  // only captains can look for opponents, so don't send players to do it
+  const showPlayerHint = filter === 'upcoming' && !team.loading && !team.error && !team.data;
+
   const list = useMemo(() => {
     const items = matches.data.filter(FILTERS[filter].includes);
     // The server sends the earliest match first. That suits upcoming matches;
@@ -92,12 +95,12 @@ export default function Matches() {
         <EmptyState
           icon={CalendarDays}
           title={FILTERS[filter].emptyTitle}
-          message={FILTERS[filter].emptyMessage}
-          actionLabel={filter === 'upcoming' ? 'Find opponents' : undefined}
-          onAction={filter === 'upcoming' ? () => router.push('/home') : undefined}
+          message={showPlayerHint ? 'Matches arranged by your team captain show up here.' : FILTERS[filter].emptyMessage}
+          actionLabel={filter === 'upcoming' && team.data ? 'Find opponents' : undefined}
+          onAction={filter === 'upcoming' && team.data ? () => router.push('/home') : undefined}
         />
       ) : (
-        list.map((m) => <MyMatchCard key={m.id} match={m} myTeamId={team.data?.id} onStatusUpdate={handleStatus} />)
+        list.map((m) => <MyMatchCard key={m.id} match={m} onStatusUpdate={handleStatus} />)
       )}
     </Screen>
   );

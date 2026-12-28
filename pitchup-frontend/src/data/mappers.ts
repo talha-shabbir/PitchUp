@@ -21,18 +21,22 @@ export interface MyMatchItem {
   homeTeamId: string;
   homeTeamName: string;
   homeCaptainName: string;
-  homeCaptainEmail: string;
+  homeCaptainEmail: string | null;
   homeCaptainPhone: string | null;
   challengingTeamId: string;
   challengingTeamName: string;
   challengingCaptainName: string;
-  challengingCaptainEmail: string;
+  challengingCaptainEmail: string | null;
   challengingCaptainPhone: string | null;
   ground: string;
   dateTime: string;
   format: string | null;
   status: MatchStatus;
   resultText: string | null;
+  /** the side I captain or play for */
+  myTeamId: string;
+  /** false = I only play in this match, so the card is view-only */
+  isCaptain: boolean;
 }
 
 export interface ChallengeItem {
@@ -79,6 +83,8 @@ export function toMyMatchItem(raw: any): MyMatchItem {
     format: raw.format ?? null,
     status: raw.status as MatchStatus,
     resultText: raw.resultText ?? null,
+    myTeamId: raw.myTeamId,
+    isCaptain: raw.myRole === 'CAPTAIN',
   };
 }
 

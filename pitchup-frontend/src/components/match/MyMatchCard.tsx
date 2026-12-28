@@ -12,16 +12,16 @@ import { Detail } from './MatchRequestCard';
 
 interface Props {
   match: MyMatchItem;
-  myTeamId?: string;
   onStatusUpdate: (id: string, status: MatchStatus) => void;
 }
 
-export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
-  const isChallenger = match.challengingTeamId === myTeamId;
+export function MyMatchCard({ match, onStatusUpdate }: Props) {
+  const isChallenger = match.challengingTeamId === match.myTeamId;
   const opponent = isChallenger
     ? { captain: match.homeCaptainName, email: match.homeCaptainEmail, phone: match.homeCaptainPhone }
     : { captain: match.challengingCaptainName, email: match.challengingCaptainEmail, phone: match.challengingCaptainPhone };
-  const actions = getStatusActions(match.status, isChallenger);
+  // players can follow the match, but only captains confirm, cancel or call
+  const actions = match.isCaptain ? getStatusActions(match.status, isChallenger) : [];
 
   return (
     <Card style={styles.card}>
@@ -51,7 +51,7 @@ export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
         <View style={styles.note}>
           <Hourglass size={16} color={colors.warningText} />
           <AppText variant="caption" color={colors.warningText} style={styles.noteText}>
-            {isChallenger
+            {isChallenger && match.isCaptain
               ? `${match.homeTeamName} accepted your challenge. Confirm to lock in the match.`
               : `Waiting for ${match.challengingTeamName} to confirm.`}
           </AppText>
@@ -66,7 +66,7 @@ export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
         </View>
       ) : null}
 
-      {match.status !== 'CANCELLED' && match.status !== 'COMPLETED' ? (
+      {match.isCaptain && match.status !== 'CANCELLED' && match.status !== 'COMPLETED' ? (
         <View style={styles.contact}>
           <AppText variant="overline" color={colors.textSubtle}>
             Opponent captain
@@ -78,7 +78,9 @@ export function MyMatchCard({ match, myTeamId, onStatusUpdate }: Props) {
             {opponent.phone ? (
               <ContactButton icon={Phone} label="Call" onPress={() => Linking.openURL(`tel:${opponent.phone}`)} />
             ) : null}
-            <ContactButton icon={Mail} label="Email" onPress={() => Linking.openURL(`mailto:${opponent.email}`)} />
+            {opponent.email ? (
+              <ContactButton icon={Mail} label="Email" onPress={() => Linking.openURL(`mailto:${opponent.email}`)} />
+            ) : null}
           </View>
         </View>
       ) : null}
