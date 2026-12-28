@@ -3,6 +3,8 @@
 // well each open match request fits the caller's team. That keeps the rules
 // easy to unit test and easy to explain (a points table, not machine learning).
 
+import { areNearby } from '../city/city';
+
 export const SKILL_ORDER = [
   'BEGINNER',
   'INTERMEDIATE',
@@ -12,16 +14,21 @@ export const SKILL_ORDER = [
 
 export const POINTS = {
   sameCity: 30,
+  nearbyCity: 20,
   exactLevel: 25,
+  anyLevel: 15,
   nearLevel: 10,
   sameFormat: 20,
   thisWeek: 15,
   activeHost: 10,
 } as const;
 
+// a perfect fit is 100; below half it isn't worth calling a recommendation
+export const MIN_SCORE = 50;
+
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-// null on any field means "no preference" and simply earns no points for that rule
+// null on any field means "not known" and simply earns no points for that rule
 export interface TeamProfile {
   city: string | null;
   skillLevel: string | null;
@@ -30,7 +37,7 @@ export interface TeamProfile {
 
 export interface RequestProfile {
   city: string | null;
-  skillLevel: string | null; // the opponent level the host is looking for
+  skillLevel: string | null; // the opponent level the host wants; null = any level
   preferredFormat: string | null;
   matchDateTime: Date;
 }
@@ -67,10 +74,16 @@ export function scoreRequest(
   if (myCity && myCity === norm(request.city)) {
     score += POINTS.sameCity;
     reasons.push('Same city');
+  } else if (team.city && request.city && areNearby(team.city, request.city)) {
+    score += POINTS.nearbyCity;
+    reasons.push('Nearby city');
   }
 
   const gap = levelGap(team.skillLevel, request.skillLevel);
-  if (gap === 0) {
+  if (!request.skillLevel) {
+    score += POINTS.anyLevel;
+    reasons.push('Open to any level');
+  } else if (gap === 0) {
     score += POINTS.exactLevel;
     reasons.push('Your level');
   } else if (gap === 1) {
@@ -105,14 +118,14 @@ export interface Scored<T> extends ScoreResult {
   matchDateTime: Date;
 }
 
-// Highest score first; on a tie the sooner match wins. Requests that match
-// nothing at all (score 0) are not "recommendations", so they are dropped.
+// Highest score first; on a tie the sooner match wins. Weak fits are dropped,
+// even when that leaves nothing to recommend.
 export function rankRecommendations<T>(
   scored: Scored<T>[],
   limit = 5,
 ): Scored<T>[] {
   return scored
-    .filter((s) => s.score > 0)
+    .filter((s) => s.score >= MIN_SCORE)
     .sort(
       (a, b) =>
         b.score - a.score ||

@@ -9,6 +9,17 @@ import { IsIn } from 'class-validator';
 export const CITIES = ['Rawalpindi', 'Islamabad'] as const;
 export type City = (typeof CITIES)[number];
 
+/** Cities close enough to travel to for a match. */
+const NEARBY: Record<City, readonly City[]> = {
+  Rawalpindi: ['Islamabad'],
+  Islamabad: ['Rawalpindi'],
+};
+
+export function areNearby(a: string, b: string): boolean {
+  const nearby = NEARBY[tidyCity(a) as City] as readonly string[] | undefined;
+  return nearby?.includes(tidyCity(b) ?? '') ?? false;
+}
+
 /** Short forms people use, and the city they mean. */
 const SHORT_FORMS: Record<string, City> = {
   pindi: 'Rawalpindi',

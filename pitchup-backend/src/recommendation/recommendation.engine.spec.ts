@@ -1,4 +1,5 @@
 import {
+  MIN_SCORE,
   POINTS,
   rankRecommendations,
   scoreRequest,
@@ -11,14 +12,14 @@ const now = new Date('2026-12-17T12:00:00Z');
 const inDays = (d: number) => new Date(now.getTime() + d * 24 * 60 * 60 * 1000);
 
 const myTeam: TeamProfile = {
-  city: 'Lahore',
+  city: 'Rawalpindi',
   skillLevel: 'INTERMEDIATE',
   preferredFormat: 'T20',
 };
 
 const req = (extra: Partial<RequestProfile> = {}): RequestProfile => ({
   city: null,
-  skillLevel: null,
+  skillLevel: 'PROFESSIONAL', // two steps from my team: no points
   preferredFormat: null,
   matchDateTime: inDays(30),
   ...extra,
@@ -32,11 +33,28 @@ describe('scoreRequest', () => {
   });
 
   it('scores the same city higher than a different city, ignoring case and spaces', () => {
-    const same = scoreRequest(myTeam, req({ city: '  lahore ' }), ctx);
+    const same = scoreRequest(myTeam, req({ city: '  rawalpindi ' }), ctx);
     const other = scoreRequest(myTeam, req({ city: 'Karachi' }), ctx);
     expect(same.score).toBe(POINTS.sameCity);
     expect(same.reasons).toEqual(['Same city']);
     expect(other.score).toBe(0);
+  });
+
+  it('gives the neighbouring city some points, but fewer than my own', () => {
+    expect(scoreRequest(myTeam, req({ city: 'Islamabad' }), ctx)).toEqual({
+      score: POINTS.nearbyCity,
+      reasons: ['Nearby city'],
+    });
+    expect(POINTS.nearbyCity).toBeLessThan(POINTS.sameCity);
+  });
+
+  it('counts "any level" for more than a near miss, but less than my level', () => {
+    expect(scoreRequest(myTeam, req({ skillLevel: null }), ctx)).toEqual({
+      score: POINTS.anyLevel,
+      reasons: ['Open to any level'],
+    });
+    expect(POINTS.anyLevel).toBeGreaterThan(POINTS.nearLevel);
+    expect(POINTS.anyLevel).toBeLessThan(POINTS.exactLevel);
   });
 
   it('gives full points for the exact level and fewer for one step away', () => {
@@ -76,14 +94,14 @@ describe('scoreRequest', () => {
     ).toBe(0);
   });
 
-  it('treats nulls on either side as no preference without crashing', () => {
+  it('gives no points for what is not known', () => {
     const empty: TeamProfile = {
       city: null,
       skillLevel: null,
       preferredFormat: null,
     };
     const full = req({
-      city: 'Lahore',
+      city: 'Rawalpindi',
       skillLevel: 'INTERMEDIATE',
       preferredFormat: 'T20',
     });
@@ -93,7 +111,7 @@ describe('scoreRequest', () => {
 
   it('adds every rule up for a perfect fit', () => {
     const perfect = req({
-      city: 'Lahore',
+      city: 'Rawalpindi',
       skillLevel: 'INTERMEDIATE',
       preferredFormat: 'T20',
       matchDateTime: inDays(2),
@@ -112,17 +130,18 @@ describe('rankRecommendations', () => {
     matchDateTime: inDays(days),
   });
 
-  it('orders by score, breaks ties by the sooner match, drops zeros and caps the list', () => {
+  it('orders by score, breaks ties by the sooner match, drops weak fits and caps the list', () => {
     const ranked = rankRecommendations(
       [
-        s('a', 30, 5),
-        s('b', 55, 9),
-        s('c', 30, 2),
-        s('d', 0, 1),
-        s('e', 10, 1),
+        s('a', 60, 5),
+        s('b', 85, 9),
+        s('c', 60, 2),
+        s('weak', MIN_SCORE - 1, 1),
+        s('just enough', MIN_SCORE, 1),
+        s('over the limit', MIN_SCORE, 4),
       ],
-      3,
+      4,
     );
-    expect(ranked.map((r) => r.item)).toEqual(['b', 'c', 'a']);
+    expect(ranked.map((r) => r.item)).toEqual(['b', 'c', 'a', 'just enough']);
   });
 });
