@@ -2,14 +2,14 @@ import type { MatchStatus } from '../api/match';
 import type { MatchResult } from '../api/result';
 import { skillLabels, type SkillLevel } from '../constants/skills';
 import { formatDateTime } from '../lib/format';
+import type { Place } from '../lib/location';
 
 export interface MatchRequestItem {
   id: string;
   teamId: string;
   teamName: string;
   captainName: string;
-  city: string;
-  ground: string;
+  place: Place;
   format: string;
   opponentLevel: string;
   dateTime: string;
@@ -29,7 +29,7 @@ export interface MyMatchItem {
   challengingCaptainName: string;
   challengingCaptainEmail: string | null;
   challengingCaptainPhone: string | null;
-  ground: string;
+  place: Place;
   dateTime: string;
   format: string | null;
   status: MatchStatus;
@@ -48,9 +48,20 @@ export interface ChallengeItem {
   id: string;
   challengingTeamName: string;
   challengingCaptainName: string;
-  matchGround: string;
+  place: Place;
   matchFormat: string | null;
   matchDateTime: string;
+}
+
+// The location belongs to the match request. A request without a city is played in
+// the host team's city, when the server sent that team along.
+function toPlace(request: any): Place {
+  return {
+    ground: request.ground,
+    city: request.city ?? request.team?.city ?? '',
+    area: request.area ?? '',
+    mapsLink: request.mapsLink ?? '',
+  };
 }
 
 export function toMatchRequestItem(raw: any): MatchRequestItem {
@@ -59,8 +70,7 @@ export function toMatchRequestItem(raw: any): MatchRequestItem {
     teamId: raw.teamId,
     teamName: raw.team.name,
     captainName: raw.team.captain.name,
-    city: raw.city ?? raw.team.city ?? '',
-    ground: raw.ground,
+    place: toPlace(raw),
     format: raw.preferredFormat ?? 'Any',
     opponentLevel: raw.skillLevel ? skillLabels[raw.skillLevel as SkillLevel] : 'Any level',
     dateTime: formatDateTime(raw.matchDateTime),
@@ -83,7 +93,7 @@ export function toMyMatchItem(raw: any): MyMatchItem {
     challengingCaptainName: challenger.captain.name,
     challengingCaptainEmail: challenger.captain.email,
     challengingCaptainPhone: challenger.captain.phone ?? null,
-    ground: raw.ground,
+    place: toPlace(raw.matchRequest),
     dateTime: formatDateTime(raw.matchDateTime),
     format: raw.format ?? null,
     status: raw.status as MatchStatus,
@@ -100,7 +110,7 @@ export function toChallengeItem(raw: any): ChallengeItem {
     id: raw.id,
     challengingTeamName: raw.challengingTeam.name,
     challengingCaptainName: raw.challengingTeam.captain?.name ?? '',
-    matchGround: raw.matchRequest.ground,
+    place: toPlace(raw.matchRequest),
     matchFormat: raw.matchRequest.preferredFormat ?? null,
     matchDateTime: formatDateTime(raw.matchRequest.matchDateTime),
   };

@@ -12,6 +12,7 @@ import { createMatchRequest, getMatchRequests } from '../../api/matchRequest';
 import { sendChallenge } from '../../api/challenge';
 import { useIncomingChallenges, useMyMatches, useMyTeam, useRecommendations, useTeamsPlayingIn } from '../../data/hooks';
 import { toMatchRequestItem, type MatchRequestItem } from '../../data/mappers';
+import { placeName, type Place } from '../../lib/location';
 import { isActiveStatus } from '../../constants/matchStatus';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
 import { colors, radius, shadow, spacing } from '../../theme';
@@ -69,7 +70,7 @@ export default function Home() {
     return requests.filter((r) => {
       const formatOk = format === 'ALL' || r.format === format;
       const queryOk =
-        !q || r.teamName.toLowerCase().includes(q) || r.ground.toLowerCase().includes(q) || r.city.toLowerCase().includes(q);
+        !q || r.teamName.toLowerCase().includes(q) || placeName(r.place).toLowerCase().includes(q);
       return formatOk && queryOk;
     });
   }, [requests, query, format]);
@@ -90,6 +91,12 @@ export default function Home() {
       : teamsKnown
         ? { title: 'Build your team', text: 'Create a team to host matches and challenge other sides.' }
         : { title: 'Welcome to PitchUp', text: 'Find opponents and play local cricket.' };
+  const home: Place = {
+    ground: myTeam?.homeGround ?? '',
+    city: myTeam?.city ?? '',
+    area: myTeam?.homeArea ?? '',
+    mapsLink: myTeam?.homeMapsLink ?? '',
+  };
   const played = matches.data.filter((m) => m.status === 'COMPLETED').length;
   const upcoming = matches.data.filter((m) => isActiveStatus(m.status) && !m.needsResult).length;
 
@@ -106,7 +113,7 @@ export default function Home() {
     }
     const yes = await confirm({
       title: 'Send challenge?',
-      message: `Challenge ${item.teamName} to a match at ${item.ground}.`,
+      message: `Challenge ${item.teamName} to a match at ${placeName(item.place)}.`,
       confirmLabel: 'Send',
     });
     if (!yes) return;
@@ -128,8 +135,10 @@ export default function Home() {
     setPosting(true);
     try {
       await createMatchRequest(myTeam.id, {
-        ground: data.ground,
-        city: data.city || undefined,
+        ground: data.place.ground,
+        area: data.place.area,
+        city: data.place.city,
+        mapsLink: data.place.mapsLink || undefined,
         matchDateTime: data.matchDateTime,
         preferredFormat: data.format,
         skillLevel: data.opponentLevel,
@@ -260,7 +269,14 @@ export default function Home() {
         )}
       </Screen>
 
-      <HostMatchSheet visible={hostOpen} submitting={posting} onClose={() => setHostOpen(false)} onSubmit={handleHost} />
+      <HostMatchSheet
+        key={JSON.stringify(home)} // start again when the team's home ground changes
+        home={home}
+        visible={hostOpen}
+        submitting={posting}
+        onClose={() => setHostOpen(false)}
+        onSubmit={handleHost}
+      />
     </>
   );
 }

@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { CalendarDays, Check, MapPin, X } from 'lucide-react-native';
+import { CalendarDays, Check, X } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card } from '../ui';
+import { PlaceDetail } from '../location/PlaceDetail';
 import { colors, spacing } from '../../theme';
 import { formatName } from '../../lib/format';
 import type { ChallengeItem } from '../../data/mappers';
@@ -31,7 +32,7 @@ export function ChallengeCard({ item, busy, onAccept, onDecline }: Props) {
       </View>
       <View style={styles.details}>
         <Detail icon={CalendarDays} text={item.matchDateTime} />
-        <Detail icon={MapPin} text={item.matchGround} />
+        <PlaceDetail place={item.place} />
       </View>
       <View style={styles.actions}>
         <Button title="Decline" icon={X} variant="outline" size="sm" onPress={onDecline} disabled={busy} style={styles.action} />

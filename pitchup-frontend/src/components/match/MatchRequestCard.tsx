@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { CalendarDays, CircleCheck, CircleX, MapPin, Swords, Target } from 'lucide-react-native';
+import { CalendarDays, CircleCheck, CircleX, Swords, Target } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card } from '../ui';
+import { PlaceDetail } from '../location/PlaceDetail';
 import { colors, spacing } from '../../theme';
 import { formatName } from '../../lib/format';
 import type { MatchRequestItem } from '../../data/mappers';
@@ -32,7 +33,7 @@ export function MatchRequestCard({ item, isOwnTeam, onChallenge, reasons }: Prop
 
       <View style={styles.details}>
         <Detail icon={CalendarDays} text={item.dateTime} />
-        <Detail icon={MapPin} text={item.city ? `${item.ground}, ${item.city}` : item.ground} />
+        <PlaceDetail place={item.place} />
         <Detail icon={Target} text={`Looking for ${item.opponentLevel.toLowerCase()} opponents`} />
       </View>
 

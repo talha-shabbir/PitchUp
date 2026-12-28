@@ -1,8 +1,9 @@
 import React from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { CalendarDays, ClipboardList, Hourglass, Mail, MapPin, Phone, Play, Radio, Trophy } from 'lucide-react-native';
+import { CalendarDays, ClipboardList, Hourglass, Mail, Phone, Play, Radio, Trophy } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card } from '../ui';
+import { PlaceDetail } from '../location/PlaceDetail';
 import { colors, radius, spacing } from '../../theme';
 import { formatName } from '../../lib/format';
 import { STATUS_LABEL, STATUS_TONE, getStatusActions } from '../../constants/matchStatus';
@@ -60,7 +61,7 @@ export function MyMatchCard({ match, onStatusUpdate }: Props) {
 
       <View style={styles.details}>
         <Detail icon={CalendarDays} text={match.dateTime} />
-        <Detail icon={MapPin} text={match.ground} />
+        <PlaceDetail place={match.place} showMaps={match.status !== 'COMPLETED' && match.status !== 'CANCELLED'} />
       </View>
 
       {match.status === 'PENDING' ? (

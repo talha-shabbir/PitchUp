@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CalendarDays, MapPin, Send, X } from 'lucide-react-native';
-import { AppText, Button, Chip, Input } from '../ui';
-import { CityField } from '../city/CityField';
+import { CalendarDays, Send, X } from 'lucide-react-native';
+import { AppText, Button, Chip } from '../ui';
+import { PlaceFields } from '../location/PlaceFields';
+import { checkPlace, tidyPlace, type Place, type PlaceErrors } from '../../lib/location';
 import { colors, radius, spacing } from '../../theme';
 import { PREFERRED_FORMATS, formatLabels, type PreferredFormat } from '../../constants/formats';
 import { SKILL_LEVELS, skillLabels, type SkillLevel } from '../../constants/skills';
 
 export interface HostMatchData {
-  ground: string;
-  city: string;
+  place: Place;
   matchDateTime: string;
   format: PreferredFormat;
   opponentLevel?: SkillLevel;
@@ -20,6 +20,8 @@ export interface HostMatchData {
 interface Props {
   visible: boolean;
   submitting?: boolean;
+  /** my team's home ground, filled in to start with */
+  home: Place;
   onClose: () => void;
   onSubmit: (data: HostMatchData) => Promise<boolean>;
 }
@@ -31,23 +33,42 @@ function defaultDate() {
   return d;
 }
 
-export function HostMatchSheet({ visible, submitting, onClose, onSubmit }: Props) {
+export function HostMatchSheet({ visible, submitting, home, onClose, onSubmit }: Props) {
   const insets = useSafeAreaInsets();
-  const [ground, setGround] = useState('');
-  const [city, setCity] = useState('');
+  const scroll = useRef<ScrollView>(null);
+  const [place, setPlace] = useState(home);
   const [dateTime, setDateTime] = useState(defaultDate);
   const [showIosPicker, setShowIosPicker] = useState(false);
   const [format, setFormat] = useState<PreferredFormat>(PREFERRED_FORMATS[0]);
   const [opponentLevel, setOpponentLevel] = useState<SkillLevel | null>(null);
-  const [groundError, setGroundError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<PlaceErrors | null>(null);
 
   const reset = () => {
-    setGround('');
-    setCity('');
+    setPlace(home);
     setDateTime(defaultDate());
     setFormat(PREFERRED_FORMATS[0]);
     setOpponentLevel(null);
-    setGroundError(null);
+    setErrors(null);
+  };
+
+  const atHome = home.ground !== '' && place.ground.trim() === home.ground;
+
+  const changePlace = (next: Place) => {
+    setErrors(null);
+    // The home area and link belong to the home ground: with any other name
+    // they would send the opponents to the wrong place.
+    const wasHome = atHome;
+    const isHome = home.ground !== '' && next.ground.trim() === home.ground;
+    if (wasHome && !isHome) {
+      next = {
+        ...next,
+        area: next.area === home.area ? '' : next.area,
+        mapsLink: next.mapsLink === home.mapsLink ? '' : next.mapsLink,
+      };
+    } else if (!wasHome && isHome) {
+      next = { ...next, area: next.area || home.area, mapsLink: next.mapsLink || home.mapsLink };
+    }
+    setPlace(next);
   };
 
   const pickDateTime = () => {
@@ -74,13 +95,15 @@ export function HostMatchSheet({ visible, submitting, onClose, onSubmit }: Props
   };
 
   const handleSubmit = async () => {
-    if (!ground.trim()) {
-      setGroundError('Enter the ground or venue name');
+    const tidied = tidyPlace(place);
+    const problems = checkPlace(tidied, true);
+    if (problems) {
+      setErrors(problems);
+      scroll.current?.scrollTo({ y: 0 }); // these fields are at the top
       return;
     }
     const ok = await onSubmit({
-      ground: ground.trim(),
-      city,
+      place: tidied,
       matchDateTime: dateTime.toISOString(),
       format,
       opponentLevel: opponentLevel ?? undefined,
@@ -117,20 +140,15 @@ export function HostMatchSheet({ visible, submitting, onClose, onSubmit }: Props
             </Pressable>
           </View>
 
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            <Input
-              label="Ground / venue"
+          <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <PlaceFields
+              groundLabel="Ground / venue"
+              groundHint={atHome ? "Filled in from your team's home ground. Change it if you're playing somewhere else." : undefined}
+              value={place}
+              onChange={changePlace}
+              errors={errors}
               required
-              icon={MapPin}
-              placeholder="e.g. Model Town Ground"
-              value={ground}
-              onChangeText={(t) => {
-                setGround(t);
-                if (groundError) setGroundError(null);
-              }}
-              error={groundError}
             />
-            <CityField value={city} onChange={setCity} clearable />
 
             <AppText variant="label" color={colors.text} style={styles.label}>
               Date & time

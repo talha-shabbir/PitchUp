@@ -18,7 +18,9 @@ export function createMatchRequest(
     ground: string;
     preferredFormat?: string;
     skillLevel?: string;
-    city?: string;
+    city: string;
+    area: string;
+    mapsLink?: string;
   }
 ) {
   return apiClient(`/match-request/${teamId}`, {
