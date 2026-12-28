@@ -13,7 +13,9 @@ import { createMatchRequest, getMatchRequests } from '../../api/matchRequest';
 import { sendChallenge } from '../../api/challenge';
 import { useIncomingChallenges, useMyMatches, useMyTeam, usePlayerPosts, useRecommendations, useTeamsPlayingIn } from '../../data/hooks';
 import { toHomePlace, toMatchRequestItem, toRequestData, type MatchRequestItem } from '../../data/mappers';
+import { formatSoon } from '../../lib/format';
 import { placeName } from '../../lib/location';
+import { playersWanted } from '../../lib/needPlayers';
 import { isActiveStatus } from '../../constants/matchStatus';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
 import { colors, radius, shadow, spacing } from '../../theme';
@@ -102,7 +104,8 @@ export default function Home() {
         ? { title: 'Build your team', text: 'Create a team to host matches and challenge other sides.' }
         : { title: 'Welcome to PitchUp', text: 'Find opponents and play local cricket.' };
   const home = toHomePlace(myTeam);
-  const short = posts.data.filter((p) => p.open).length;
+  // soonest match first
+  const short = posts.data.filter((p) => p.open);
   const played = matches.data.filter((m) => m.status === 'COMPLETED').length;
   const upcoming = matches.data.filter((m) => isActiveStatus(m.status) && !m.needsResult).length;
 
@@ -207,9 +210,20 @@ export default function Home() {
         {posts.data.length > 0 ? (
           <Card onPress={() => router.push('/need-players')} style={styles.need}>
             <UserSearch size={20} color={colors.accentText} />
-            <AppText variant="subheading" style={styles.flex}>
-              {short === 0 ? 'Your offers to play' : short === 1 ? '1 team needs players' : `${short} teams need players`}
-            </AppText>
+            <View style={styles.flex}>
+              <AppText variant="subheading" numberOfLines={2}>
+                {short.length === 0
+                  ? 'Your offers to play'
+                  : short.length === 1
+                    ? `${short[0].team.name} needs ${playersWanted(short[0])}`
+                    : `${short.length} teams need players`}
+              </AppText>
+              {short.length > 0 ? (
+                <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+                  {short.length === 1 ? `${formatSoon(short[0].matchDateTime)} · ${short[0].ground}` : `First match: ${formatSoon(short[0].matchDateTime)}`}
+                </AppText>
+              ) : null}
+            </View>
             <ChevronRight size={18} color={colors.textMuted} />
           </Card>
         ) : null}

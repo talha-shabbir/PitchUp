@@ -8,10 +8,12 @@ import { getScoring, type ScoringState } from '../../../api/scoring';
 import { PLAYER_ROLES, roleLabels, type PlayerRole } from '../../../constants/roles';
 import { skillLabels, type SkillLevel } from '../../../constants/skills';
 import { formatDateTime } from '../../../lib/format';
-import { needsPlayersOpen } from '../../../lib/needPlayers';
+import { needsPlayersOpen, playersWanted } from '../../../lib/needPlayers';
 import { colors, spacing } from '../../../theme';
 
 type Offer = MyPost['offers'][number];
+
+const WHO_SEES = "Players who aren't in this match see it on their Home screen and can offer to play.";
 
 /** A captain who is short of players asks for some and answers who offers. */
 export default function FindPlayers() {
@@ -102,13 +104,17 @@ export default function FindPlayers() {
         <Card>
           <View style={styles.row}>
             <AppText variant="subheading" style={styles.flex}>
-              You need {post.spotsLeft} {post.role ? roleLabels[post.role].toLowerCase() : 'player'}
-              {post.spotsLeft === 1 ? '' : 's'}
+              You need {playersWanted(post)}
             </AppText>
             <Badge label="Posted" tone="success" />
           </View>
+          {post.note ? (
+            <AppText variant="caption" color={colors.text} style={styles.note}>
+              {post.note}
+            </AppText>
+          ) : null}
           <AppText variant="caption" color={colors.textMuted} style={styles.text}>
-            {post.note ?? 'Players in Rawalpindi and Islamabad can see this and offer to play.'}
+            {WHO_SEES}
           </AppText>
           <Button
             title="Stop looking"
@@ -160,6 +166,9 @@ function AskForm({ busy, onAsk }: { busy: boolean; onAsk: (data: { playersNeeded
       </View>
       <ChipField label="Playing role (optional)" options={PLAYER_ROLES} labels={roleLabels} value={role} onChange={setRole} />
       <Input label="Note (optional)" placeholder="e.g. Bring your own kit, Rs 300 each" value={note} onChangeText={setNote} maxLength={150} />
+      <AppText variant="caption" color={colors.textMuted} style={styles.text}>
+        {WHO_SEES}
+      </AppText>
       <Button
         title="Ask for players"
         icon={Megaphone}
@@ -214,6 +223,7 @@ function OfferCard({ offer: o, canAccept, busy, onAnswer }: { offer: Offer; canA
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
+  note: { marginTop: 4 },
   text: { marginTop: 4, marginBottom: spacing.sm },
   label: { marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },

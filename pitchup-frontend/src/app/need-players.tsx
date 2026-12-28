@@ -6,9 +6,9 @@ import { AppText, Avatar, Badge, Button, Card, EmptyState, Screen, ScreenHeader,
 import { Detail } from '../components/match/MatchRequestCard';
 import { PlaceDetail } from '../components/location/PlaceDetail';
 import { offerToPlay, withdrawOffer, type OpenPost } from '../api/playerPost';
-import { roleLabels } from '../constants/roles';
 import { usePlayerPosts } from '../data/hooks';
-import { formatDateTime, formatName } from '../lib/format';
+import { formatName, formatSoon } from '../lib/format';
+import { playersWanted } from '../lib/needPlayers';
 import { colors, spacing } from '../theme';
 
 /** Teams that are short of players. Anyone who isn't in the match can offer to play. */
@@ -66,7 +66,6 @@ export default function NeedPlayers() {
 }
 
 function PostCard({ post: p, busy, onOffer, onWithdraw }: { post: OpenPost; busy: boolean; onOffer: () => void; onWithdraw: () => void }) {
-  const wanted = `${p.spotsLeft} ${p.role ? roleLabels[p.role].toLowerCase() : 'player'}${p.spotsLeft === 1 ? '' : 's'}`;
   return (
     <Card style={styles.card}>
       <View style={styles.top}>
@@ -82,11 +81,11 @@ function PostCard({ post: p, busy, onOffer, onWithdraw }: { post: OpenPost; busy
       </View>
       {p.open ? (
         <View style={styles.wanted}>
-          <Badge label={`Needs ${wanted}`} tone="accent" />
+          <Badge label={`Needs ${playersWanted(p)}`} tone="accent" />
         </View>
       ) : null}
       <View style={styles.details}>
-        <Detail icon={CalendarDays} text={formatDateTime(p.matchDateTime)} />
+        <Detail icon={CalendarDays} text={formatSoon(p.matchDateTime)} />
         <PlaceDetail place={{ ground: p.ground, city: p.city ?? '', area: p.area ?? '', mapsLink: p.mapsLink ?? '' }} />
         {p.note ? (
           <View style={styles.note}>

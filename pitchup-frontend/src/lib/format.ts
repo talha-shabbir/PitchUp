@@ -7,6 +7,16 @@ export function formatDateTime(iso: string) {
   return `${day} · ${time}`;
 }
 
+/** Like formatDateTime, but "Today" and "Tomorrow" when it is that close. */
+export function formatSoon(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const day =
+    date.toDateString() === now.toDateString() ? 'Today' : date.toDateString() === tomorrow.toDateString() ? 'Tomorrow' : null;
+  if (!day) return formatDateTime(iso);
+  return `${day} · ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+}
+
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
