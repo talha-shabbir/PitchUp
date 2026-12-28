@@ -275,10 +275,10 @@ export interface InningsTotals {
 export function matchResult(
   first: InningsTotals,
   second: InningsTotals,
-  secondSquadSize: number,
+  secondSideSize: number,
 ) {
   if (second.runs > first.runs) {
-    const margin = secondSquadSize - 1 - second.wickets;
+    const margin = secondSideSize - 1 - second.wickets;
     return {
       winnerTeamId: second.battingTeamId,
       margin,
@@ -301,11 +301,11 @@ export function inningsOver(params: {
   wickets: number;
   runs: number;
   oversPerInnings: number;
-  battingSquadSize: number;
+  battingSideSize: number;
   target: number | null;
 }) {
   if (params.target !== null && params.runs >= params.target) return 'target';
-  if (params.wickets >= params.battingSquadSize - 1) return 'all_out';
+  if (params.wickets >= params.battingSideSize - 1) return 'all_out';
   if (params.legalBalls >= params.oversPerInnings * BALLS_PER_OVER)
     return 'overs';
   return null;

@@ -230,7 +230,7 @@ describe('helpers', () => {
       wickets: 2,
       runs: 50,
       oversPerInnings: 5,
-      battingSquadSize: 11,
+      battingSideSize: 11,
       target: null,
     };
     expect(inningsOver(base)).toBeNull();

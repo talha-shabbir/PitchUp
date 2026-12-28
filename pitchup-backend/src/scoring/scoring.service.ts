@@ -26,6 +26,7 @@ import {
   wicketError,
   type BallRecord,
 } from './scoring.engine';
+import { lineupError } from './lineup';
 import { buildMatchSummary, shareText } from './summary.engine';
 
 // Scoring opens this long before the scheduled start (warm-up, toss).
@@ -51,8 +52,11 @@ const matchInclude = {
   challenge: { include: { challengingTeam: { include: teamInclude } } },
   innings: {
     orderBy: { number: 'asc' as const },
-    include: { balls: { orderBy: { sequence: 'asc' as const } } },
+    include: {
+      balls: { orderBy: { sequence: 'asc' as const } },
+    },
   },
+  players: { orderBy: { createdAt: 'asc' as const } },
 };
 
 type LoadedMatch = Prisma.MatchGetPayload<{ include: typeof matchInclude }>;
@@ -100,10 +104,17 @@ export class ScoringService {
         `Scoring opens ${START_WINDOW_MINUTES} minutes before the scheduled start (${opensAt.toISOString()})`,
       );
     }
-    if (host.members.length < 2 || away.members.length < 2) {
-      throw new BadRequestException(
-        'Both teams need at least 2 players in their squad',
+    const chosen = [
+      { team: host, playerIds: dto.homePlayerIds },
+      { team: away, playerIds: dto.awayPlayerIds },
+    ];
+    for (const { team, playerIds } of chosen) {
+      const error = lineupError(
+        team.name,
+        playerIds,
+        team.members.map((m) => m.id),
       );
+      if (error) throw new BadRequestException(error);
     }
     if (dto.tossWinnerTeamId !== host.id && dto.tossWinnerTeamId !== away.id) {
       throw new BadRequestException(
@@ -116,9 +127,11 @@ export class ScoringService {
     const batting = dto.tossDecision === 'BAT' ? tossWinner : tossLoser;
     const bowling = batting === host ? away : host;
 
-    this.assertMember(batting, dto.strikerId, 'Striker');
-    this.assertMember(batting, dto.nonStrikerId, 'Non-striker');
-    this.assertMember(bowling, dto.bowlerId, 'Bowler');
+    const xiOf = (team: LoadedTeam) =>
+      team === host ? dto.homePlayerIds : dto.awayPlayerIds;
+    this.assertPlaying(batting, xiOf(batting), dto.strikerId, 'Striker');
+    this.assertPlaying(batting, xiOf(batting), dto.nonStrikerId, 'Non-striker');
+    this.assertPlaying(bowling, xiOf(bowling), dto.bowlerId, 'Bowler');
     if (dto.strikerId === dto.nonStrikerId) {
       throw new BadRequestException('Choose two different opening batsmen');
     }
@@ -134,6 +147,11 @@ export class ScoringService {
           tossDecision: dto.tossDecision,
           startedAt: new Date(),
         },
+      }),
+      this.prisma.matchPlayer.createMany({
+        data: chosen.flatMap(({ team, playerIds }) =>
+          this.playerRows(matchId, team, playerIds),
+        ),
       }),
       this.prisma.innings.create({
         data: {
@@ -168,6 +186,8 @@ export class ScoringService {
     const match = await this.load(matchId);
     const innings = this.assertScoring(match, userId);
     const { batting, bowling } = this.sides(match, innings);
+    const battingXi = this.playingXi(match, batting).map((p) => p.id);
+    const bowlingXi = this.playingXi(match, bowling).map((p) => p.id);
     const noBallsYet = innings.balls.length === 0;
     const data: Prisma.InningsUpdateInput = {};
 
@@ -187,7 +207,7 @@ export class ScoringService {
           'That batsman is still in. Undo the last ball to change them.',
         );
       }
-      this.assertMember(batting, id, 'Batsman');
+      this.assertPlaying(batting, battingXi, id, 'Batsman');
       if (out.has(id))
         throw new BadRequestException('That batsman is already out');
       if (id === other)
@@ -206,7 +226,7 @@ export class ScoringService {
     );
 
     if (dto.bowlerId) {
-      this.assertMember(bowling, dto.bowlerId, 'Bowler');
+      this.assertPlaying(bowling, bowlingXi, dto.bowlerId, 'Bowler');
       const currentOver = Math.floor(innings.legalBalls / BALLS_PER_OVER);
       const ballsThisOver = innings.balls.filter(
         (b) => b.overNumber === currentOver,
@@ -270,7 +290,8 @@ export class ScoringService {
         );
       }
       if (dto.fielderId) {
-        this.assertMember(bowling, dto.fielderId, 'Fielder');
+        // anyone in the squad can field: substitutes take catches too
+        this.assertFielder(match, bowling, dto.fielderId);
         fielderId = dto.fielderId;
       }
       if (dto.wicketType === 'STUMPED' && !fielderId) {
@@ -334,7 +355,7 @@ export class ScoringService {
           wickets,
           runs,
           oversPerInnings: match.oversPerInnings ?? 20,
-          battingSquadSize: batting.members.length,
+          battingSideSize: this.playingXi(match, batting).length,
           target: innings.target,
         });
         if (finished) {
@@ -363,18 +384,7 @@ export class ScoringService {
     }
 
     // sent after the transaction commits, so a rolled-back ball never notifies
-    if (resultText) {
-      const { host, away } = this.teams(match);
-      await this.notifications.notify(
-        squadUserIds([host, away]).map((id) => ({
-          userId: id,
-          type: 'MATCH_COMPLETED' as const,
-          title: 'Match finished',
-          body: `${host.name} vs ${away.name}: ${resultText}. Tap to see the scorecard.`,
-          matchId,
-        })),
-      );
-    }
+    if (resultText) await this.notifyFinished(match, resultText);
 
     return this.getState(matchId, userId);
   }
@@ -462,8 +472,9 @@ export class ScoringService {
     // returns the result text when this innings finished the match, else null
     const { batting, bowling } = this.sides(match, innings);
     const name = this.namer(match);
+    const battingXi = this.playingXi(match, batting);
     const members = new Map(
-      [...batting.members, ...bowling.members].map((m) => [m.id, m]),
+      [...battingXi, ...this.playingXi(match, bowling)].map((p) => [p.id, p]),
     );
 
     const bat = battingCard(balls, name);
@@ -532,7 +543,7 @@ export class ScoringService {
         runs: innings.runs,
         wickets: innings.wickets,
       },
-      batting.members.length,
+      battingXi.length,
     );
     const { host, away } = this.teams(match);
     const winnerName = result.winnerTeamId === host.id ? host.name : away.name;
@@ -553,6 +564,19 @@ export class ScoringService {
       },
     });
     return resultText;
+  }
+
+  private async notifyFinished(match: LoadedMatch, resultText: string) {
+    const { host, away } = this.teams(match);
+    await this.notifications.notify(
+      squadUserIds([host, away]).map((id) => ({
+        userId: id,
+        type: 'MATCH_COMPLETED' as const,
+        title: 'Match finished',
+        body: `${host.name} vs ${away.name}: ${resultText}. Tap to see the scorecard.`,
+        matchId: match.id,
+      })),
+    );
   }
 
   private async load(matchId: string) {
@@ -581,7 +605,12 @@ export class ScoringService {
   private namer(match: LoadedMatch) {
     const { host, away } = this.teams(match);
     const names = new Map(
-      [...host.members, ...away.members].map((m) => [m.id, m.name]),
+      [
+        ...host.members,
+        ...away.members,
+        // last, so the name saved with the match wins
+        ...match.players.map((p) => ({ id: p.memberId, name: p.name })),
+      ].map((m) => [m.id, m.name]),
     );
     return (id: string | null) => (id ? (names.get(id) ?? 'Unknown') : '');
   }
@@ -592,9 +621,63 @@ export class ScoringService {
     );
   }
 
-  private assertMember(team: LoadedTeam, memberId: string, label: string) {
-    if (!team.members.some((m) => m.id === memberId)) {
-      throw new BadRequestException(`${label} must be in ${team.name}'s squad`);
+  /**
+   * Who is playing for a team. Before the start, and for matches played before
+   * XIs were saved, that is the whole squad.
+   */
+  private playingXi(match: LoadedMatch, team: LoadedTeam) {
+    const squad = new Map(team.members.map((m) => [m.id, m]));
+    const saved = match.players.filter((p) => p.teamId === team.id);
+    const players = saved.length
+      ? saved.map((p) => ({ id: p.memberId, name: p.name, userId: p.userId }))
+      : team.members;
+    return players.map(({ id, name, userId }) => {
+      const member = squad.get(id); // missing if they have left the squad
+      return {
+        id,
+        name,
+        userId,
+        role: member ? memberRole(member) : null,
+        photo: member?.user?.photo ?? null,
+      };
+    });
+  }
+
+  /** Rows to save for the chosen players, copying name and account. */
+  private playerRows(matchId: string, team: LoadedTeam, playerIds: string[]) {
+    const chosen = new Set(playerIds);
+    return team.members
+      .filter((m) => chosen.has(m.id))
+      .map((m) => ({
+        matchId,
+        teamId: team.id,
+        memberId: m.id,
+        userId: m.userId,
+        name: m.name,
+      }));
+  }
+
+  private assertPlaying(
+    team: LoadedTeam,
+    xi: string[],
+    memberId: string,
+    label: string,
+  ) {
+    if (!xi.includes(memberId)) {
+      throw new BadRequestException(
+        `${label} must be in ${team.name}'s playing XI`,
+      );
+    }
+  }
+
+  private assertFielder(
+    match: LoadedMatch,
+    team: LoadedTeam,
+    memberId: string,
+  ) {
+    const allowed = [...team.members, ...this.playingXi(match, team)];
+    if (!allowed.some((p) => p.id === memberId)) {
+      throw new BadRequestException(`Fielder must be in ${team.name}'s squad`);
     }
   }
 
@@ -614,17 +697,28 @@ export class ScoringService {
   private present(match: LoadedMatch, userId: string) {
     const { host, away } = this.teams(match);
     const name = this.namer(match);
-    const team = (t: LoadedTeam) => ({
-      id: t.id,
-      name: t.name,
-      captainId: t.captainId,
-      players: t.members.map((m) => ({
-        id: m.id,
-        name: m.name,
-        role: memberRole(m),
-        photo: m.user?.photo ?? null,
-      })),
-    });
+    const team = (t: LoadedTeam) => {
+      const players = this.playingXi(match, t);
+      const playing = new Set(players.map((p) => p.id));
+      return {
+        id: t.id,
+        name: t.name,
+        captainId: t.captainId,
+        // the playing XI; the whole squad until the match starts
+        players: players.map(({ userId: _userId, ...p }) => ({
+          ...p,
+        })),
+        // in the squad but not playing: they can field, or join the XI late
+        substitutes: t.members
+          .filter((m) => !playing.has(m.id))
+          .map((m) => ({
+            id: m.id,
+            name: m.name,
+            role: memberRole(m),
+            photo: m.user?.photo ?? null,
+          })),
+      };
+    };
     const isCaptain = host.captainId === userId || away.captainId === userId;
     const opensAt = this.opensAt(match);
 
@@ -718,7 +812,9 @@ export class ScoringService {
         ? buildMatchSummary({
             teams: [host, away],
             userIds: new Map(
-              [...host.members, ...away.members].map((m) => [m.id, m.userId]),
+              [host, away]
+                .flatMap((t) => this.playingXi(match, t))
+                .map((p) => [p.id, p.userId]),
             ),
             innings,
             winnerTeamId: match.winnerTeamId,
