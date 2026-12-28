@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { enteredTotals } from '../match/match-result';
 import {
   battingSummary,
   bowlingSummary,
@@ -59,7 +60,10 @@ export class StatsService {
         match: { select: MATCH_SIDES },
       },
     };
-    const [batRows, bowlRows, xiRows] = await Promise.all([
+    const joined = {
+      members: { where: { userId }, select: { createdAt: true } },
+    };
+    const [batRows, bowlRows, xiRows, unscored] = await Promise.all([
       this.prisma.battingFigure.findMany({
         where: { userId, innings: COMPLETED },
         include: { innings: inningsSelect },
@@ -72,6 +76,26 @@ export class StatsService {
         where: { userId, ...COMPLETED },
         select: { matchId: true },
       }),
+      // results typed in by the captains: no XI was saved, so everyone in the
+      // squad on match day played (the same rule as my-side.ts)
+      this.prisma.match.findMany({
+        where: {
+          status: 'COMPLETED',
+          result: { acceptedAt: { not: null } },
+          OR: [
+            { matchRequest: { team: { members: { some: { userId } } } } },
+            {
+              challenge: { challengingTeam: { members: { some: { userId } } } },
+            },
+          ],
+        },
+        select: {
+          id: true,
+          matchDateTime: true,
+          matchRequest: { select: { team: { select: joined } } },
+          challenge: { select: { challengingTeam: { select: joined } } },
+        },
+      }),
     ]);
 
     const bat: BatInput[] = batRows.map((r) => ({
@@ -82,6 +106,15 @@ export class StatsService {
       ...r,
       matchId: r.innings.matchId,
     }));
+
+    const squadMatches = unscored
+      .filter((m) =>
+        [
+          ...m.matchRequest.team.members,
+          ...m.challenge.challengingTeam.members,
+        ].some((me) => me.createdAt <= m.matchDateTime),
+      )
+      .map((m) => ({ matchId: m.id }));
 
     // one entry per match: what the player did with bat and ball
     type FormEntry = {
@@ -133,7 +166,7 @@ export class StatsService {
 
     return {
       player: user,
-      matches: matchesPlayed(bat, bowl, xiRows),
+      matches: matchesPlayed(bat, bowl, [...xiRows, ...squadMatches]),
       batting: battingSummary(bat),
       bowling: bowlingSummary(bowl),
       recentForm: [...form.values()]
@@ -166,6 +199,7 @@ export class StatsService {
           where: { battingTeamId: teamId },
           select: { runs: true, wickets: true, legalBalls: true },
         },
+        result: true,
       },
     });
 
@@ -177,7 +211,14 @@ export class StatsService {
         opponent: otherTeam(m, teamId).name,
         winnerTeamId: m.winnerTeamId,
         resultText: m.resultText,
-        totals: m.innings,
+        // scored matches have innings, the others only what was typed in
+        totals: m.result?.acceptedAt
+          ? enteredTotals(
+              m.result,
+              m.matchRequest.team.id,
+              m.challenge.challengingTeam.id,
+            ).filter((t) => t.teamId === teamId)
+          : m.innings,
       })),
     );
 

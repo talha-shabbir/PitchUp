@@ -158,15 +158,15 @@ export function bowlingSummary(rows: BowlInput[]): BowlingSummary {
 }
 
 /**
- * Distinct matches a player appeared in: in the playing XI, or for matches from
- * before XIs were saved, batted or bowled.
+ * Distinct matches a player appeared in: batted, bowled, or `present` (in the
+ * playing XI, or in the squad for a match that was never scored).
  */
 export function matchesPlayed(
   bat: BatInput[],
   bowl: BowlInput[],
-  xi: { matchId: string }[] = [],
+  present: { matchId: string }[] = [],
 ) {
-  return new Set([...bat, ...bowl, ...xi].map((r) => r.matchId)).size;
+  return new Set([...bat, ...bowl, ...present].map((r) => r.matchId)).size;
 }
 
 // ---------------------------------------------------------------- team
