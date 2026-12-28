@@ -48,11 +48,11 @@ export class AnalysisService {
   async get(userId: string) {
     const data = playerFacts(await this.innings(userId));
     const [latest, today] = await Promise.all([
-      this.prisma.playerAnalysis.findFirst({
+      this.prisma.analysis.findFirst({
         where: { userId, report: { not: Prisma.AnyNull } },
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.playerAnalysis.count({ where: this.lastDay(userId) }),
+      this.prisma.analysis.count({ where: this.lastDay(userId) }),
     ]);
     return {
       matches: data.matches,
@@ -96,14 +96,14 @@ export class AnalysisService {
       // one request per player at a time gets past this line
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
 
-      const ready = await tx.playerAnalysis.findFirst({
+      const ready = await tx.analysis.findFirst({
         where: { userId, report: { not: Prisma.AnyNull } },
         orderBy: { createdAt: 'desc' },
         select: { dataHash: true },
       });
       if (ready?.dataHash === dataHash) return null;
 
-      const writing = await tx.playerAnalysis.count({
+      const writing = await tx.analysis.count({
         where: {
           userId,
           failed: false,
@@ -115,7 +115,7 @@ export class AnalysisService {
         throw new ConflictException('Your report is already being written');
       }
 
-      const today = await tx.playerAnalysis.count({
+      const today = await tx.analysis.count({
         where: this.lastDay(userId),
       });
       if (today >= REPORTS_PER_DAY) {
@@ -125,7 +125,7 @@ export class AnalysisService {
         );
       }
 
-      const row = await tx.playerAnalysis.create({
+      const row = await tx.analysis.create({
         data: { userId, dataHash, model: this.ai.model },
         select: { id: true },
       });
@@ -142,7 +142,7 @@ export class AnalysisService {
       const { answer, model } = await this.ai.write(data, user.role);
       const report = answer && checkAnswer(answer, data);
       // an unusable answer used up a request, so it still counts for today
-      await this.prisma.playerAnalysis.update({
+      await this.prisma.analysis.update({
         where: { id },
         data: report
           ? { model, report: report as unknown as Prisma.InputJsonValue }
@@ -156,7 +156,7 @@ export class AnalysisService {
     } catch (err) {
       if (err instanceof HttpException) throw err;
       // nothing was written, so it doesn't count for today
-      await this.prisma.playerAnalysis.deleteMany({ where: { id } });
+      await this.prisma.analysis.deleteMany({ where: { id } });
       if (err instanceof AiUnavailable) {
         throw new ServiceUnavailableException(
           'The AI coach is not available right now. Please try again later.',

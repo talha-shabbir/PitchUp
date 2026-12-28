@@ -9,7 +9,7 @@ type Row = {
   createdAt: Date;
 };
 
-// A small stand-in for the database: `rows` is the PlayerAnalysis table.
+// A small stand-in for the database: `rows` is the Analysis table.
 describe('AnalysisService.create', () => {
   let rows: Row[];
   let runs: number; // change it to change the player's match data
@@ -25,7 +25,7 @@ describe('AnalysisService.create', () => {
     },
   });
   const makeService = (matches = 3) => {
-    const playerAnalysis = {
+    const analysis = {
       findFirst: () =>
         Promise.resolve(rows.filter((r) => r.report).at(-1) ?? null),
       // `failed` is only asked for when looking for a report being written
@@ -58,9 +58,9 @@ describe('AnalysisService.create', () => {
         return Promise.resolve();
       },
     };
-    const tx = { playerAnalysis, $queryRaw: () => Promise.resolve([]) };
+    const tx = { analysis, $queryRaw: () => Promise.resolve([]) };
     const prisma = {
-      playerAnalysis,
+      analysis,
       $transaction: (work: (t: typeof tx) => unknown) => work(tx),
       user: { findUniqueOrThrow: () => Promise.resolve({ role: 'BATSMAN' }) },
       battingFigure: {
