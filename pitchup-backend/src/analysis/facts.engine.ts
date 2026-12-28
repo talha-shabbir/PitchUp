@@ -14,7 +14,7 @@ import { performancePoints } from '../scoring/summary.engine';
 /** Matches scored ball by ball that a player needs before we say anything. */
 export const MATCHES_NEEDED = 3;
 /** Fewer balls than this say nothing about, for example, the middle overs. */
-const MIN_BALLS = 12;
+export const MIN_BALLS = 12;
 /** The trend compares the last few matches with at least this many earlier ones. */
 const RECENT_MATCHES = 3;
 const MIN_EARLIER_MATCHES = 2;
@@ -22,7 +22,8 @@ const TREND_CHANGE = 0.2;
 
 export interface Fact {
   id: string;
-  area: 'batting' | 'bowling';
+  /** results are only for teams */
+  area: 'batting' | 'bowling' | 'results';
   label: string;
   value: string;
   /** what the number is based on, e.g. "42 balls" */
@@ -30,6 +31,14 @@ export interface Fact {
 }
 
 export type Trend = 'IMPROVING' | 'STEADY' | 'DROPPING';
+
+/** What a report is made from, for a player or a team. */
+export interface FactSet {
+  /** how many matches the facts come from */
+  matches: number;
+  facts: Fact[];
+  trend: Trend | null;
+}
 
 /** One innings in which the player batted or bowled. */
 export interface PlayerInnings {
@@ -45,13 +54,13 @@ export interface PlayerInnings {
   balls: BallRecord[];
 }
 
-const STAGES = [
+export const STAGES = [
   { id: 'early', label: 'in the early overs' },
   { id: 'middle', label: 'in the middle overs' },
   { id: 'late', label: 'in the last overs' },
 ];
 
-const WICKETS: { type: WicketType; id: string; label: string }[] = [
+export const WICKETS: { type: WicketType; id: string; label: string }[] = [
   { type: 'BOWLED', id: 'bowled', label: 'bowled' },
   { type: 'CAUGHT', id: 'caught', label: 'caught' },
   { type: 'LBW', id: 'lbw', label: 'lbw' },
@@ -61,27 +70,28 @@ const WICKETS: { type: WicketType; id: string; label: string }[] = [
 ];
 
 /** 0 = first third of the overs, 1 = middle, 2 = last; null when unknown */
-function stageOf(ball: BallRecord, overs: number | null) {
+export function stageOf(ball: BallRecord, overs: number | null) {
   if (!overs || overs < STAGES.length) return null;
   return Math.min(2, Math.floor((ball.overNumber * STAGES.length) / overs));
 }
 
-const count = (n: number, one: string, many = `${one}s`) =>
+export const count = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
-const oneDecimal = (n: number) => String(Math.round(n * 10) / 10);
-const percent = (part: number, whole: number) =>
+export const oneDecimal = (n: number) => String(Math.round(n * 10) / 10);
+export const percent = (part: number, whole: number) =>
   `${Math.round((part / whole) * 100)}%`;
 
-const isLegal = (b: BallRecord) =>
+export const isLegal = (b: BallRecord) =>
   b.extraType !== 'WIDE' && b.extraType !== 'NO_BALL';
 const batRuns = (b: BallRecord) =>
   b.extraType === 'NONE' || b.extraType === 'NO_BALL' ? b.runs : 0;
-const isBoundary = (b: BallRecord) => batRuns(b) === 4 || batRuns(b) === 6;
+export const isBoundary = (b: BallRecord) =>
+  batRuns(b) === 4 || batRuns(b) === 6;
 /** what counts against the bowler: not byes and leg-byes */
 const conceded = (b: BallRecord) =>
   batRuns(b) +
   (b.extraType === 'WIDE' || b.extraType === 'NO_BALL' ? b.extras : 0);
-const sum = (balls: BallRecord[], of: (b: BallRecord) => number) =>
+export const sum = (balls: BallRecord[], of: (b: BallRecord) => number) =>
   balls.reduce((total, b) => total + of(b), 0);
 
 function battingFacts(all: PlayerInnings[]): Fact[] {
@@ -259,21 +269,26 @@ function matchPoints(innings: PlayerInnings[]) {
   );
 }
 
-/** Recent matches against earlier ones; null when there are too few to compare. */
-export function trendOf(points: number[]): Trend | null {
-  const earlier = points.slice(0, -RECENT_MATCHES);
+/** Averages of the recent and the earlier matches; null when there are too few. */
+export function splitRecent(perMatch: number[]) {
+  const earlier = perMatch.slice(0, -RECENT_MATCHES);
   if (earlier.length < MIN_EARLIER_MATCHES) return null;
   const mean = (list: number[]) =>
     list.reduce((a, b) => a + b, 0) / list.length;
-  const before = mean(earlier);
-  const now = mean(points.slice(-RECENT_MATCHES));
+  return { before: mean(earlier), now: mean(perMatch.slice(-RECENT_MATCHES)) };
+}
+
+export function trendOf(points: number[]): Trend | null {
+  const split = splitRecent(points);
+  if (!split) return null;
+  const { before, now } = split;
   if (now > before * (1 + TREND_CHANGE)) return 'IMPROVING';
   if (now < before * (1 - TREND_CHANGE)) return 'DROPPING';
   return 'STEADY';
 }
 
 /** Everything we know about a player's game. `innings` is oldest match first. */
-export function playerFacts(innings: PlayerInnings[]) {
+export function playerFacts(innings: PlayerInnings[]): FactSet {
   const byMatch = new Map<string, PlayerInnings[]>();
   for (const i of innings) {
     byMatch.set(i.matchId, [...(byMatch.get(i.matchId) ?? []), i]);
@@ -285,4 +300,4 @@ export function playerFacts(innings: PlayerInnings[]) {
   };
 }
 
-export type PlayerFacts = ReturnType<typeof playerFacts>;
+export type PlayerFacts = FactSet;
