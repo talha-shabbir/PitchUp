@@ -11,6 +11,8 @@ const match = (over: object = {}) => ({
   matchDateTime: day(12),
   startedAt: day(12),
   innings: [] as unknown[],
+  players: [] as { teamId: string }[],
+  _count: { players: 0 },
   ...over,
 });
 const sideFor = (joined: Date, over: object = {}) =>
@@ -37,6 +39,25 @@ describe('mySide', () => {
     for (const status of ['PENDING', 'CONFIRMED', 'IN_PROGRESS'] as const) {
       expect(sideFor(day(28), { status })).toBe('lions');
     }
+  });
+
+  it('hides a finished match the player sat out', () => {
+    expect(sideFor(day(1), { _count: { players: 22 } })).toBeNull();
+  });
+
+  it('counts a match for someone in the XI who never batted or bowled', () => {
+    expect(
+      sideFor(day(1), {
+        players: [{ teamId: 'lions' }],
+        _count: { players: 22 },
+      }),
+    ).toBe('lions');
+  });
+
+  it('still shows a live match to a squad player who is not in the XI', () => {
+    expect(
+      sideFor(day(1), { status: 'IN_PROGRESS', _count: { players: 22 } }),
+    ).toBe('lions');
   });
 
   it('hides matches cancelled before the player joined', () => {

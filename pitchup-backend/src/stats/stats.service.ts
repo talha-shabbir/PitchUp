@@ -59,7 +59,7 @@ export class StatsService {
         match: { select: MATCH_SIDES },
       },
     };
-    const [batRows, bowlRows] = await Promise.all([
+    const [batRows, bowlRows, xiRows] = await Promise.all([
       this.prisma.battingFigure.findMany({
         where: { userId, innings: COMPLETED },
         include: { innings: inningsSelect },
@@ -67,6 +67,10 @@ export class StatsService {
       this.prisma.bowlingFigure.findMany({
         where: { userId, innings: COMPLETED },
         include: { innings: inningsSelect },
+      }),
+      this.prisma.matchPlayer.findMany({
+        where: { userId, ...COMPLETED },
+        select: { matchId: true },
       }),
     ]);
 
@@ -129,7 +133,7 @@ export class StatsService {
 
     return {
       player: user,
-      matches: matchesPlayed(bat, bowl),
+      matches: matchesPlayed(bat, bowl, xiRows),
       batting: battingSummary(bat),
       bowling: bowlingSummary(bowl),
       recentForm: [...form.values()]

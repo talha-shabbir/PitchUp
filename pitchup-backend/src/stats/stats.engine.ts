@@ -157,9 +157,16 @@ export function bowlingSummary(rows: BowlInput[]): BowlingSummary {
   };
 }
 
-/** Distinct matches a player appeared in (batted or bowled). */
-export function matchesPlayed(bat: BatInput[], bowl: BowlInput[]) {
-  return new Set([...bat, ...bowl].map((r) => r.matchId)).size;
+/**
+ * Distinct matches a player appeared in: in the playing XI, or for matches from
+ * before XIs were saved, batted or bowled.
+ */
+export function matchesPlayed(
+  bat: BatInput[],
+  bowl: BowlInput[],
+  xi: { matchId: string }[] = [],
+) {
+  return new Set([...bat, ...bowl, ...xi].map((r) => r.matchId)).size;
 }
 
 // ---------------------------------------------------------------- team

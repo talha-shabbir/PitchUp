@@ -18,6 +18,8 @@ const matchRow = (host: object, away: object) => ({
   matchDateTime: new Date('2026-12-12'),
   startedAt: null as Date | null,
   innings: [],
+  players: [],
+  _count: { players: 0 },
   matchRequest: { id: 'r1', team: host },
   challenge: { id: 'c1', challengingTeam: away },
 });

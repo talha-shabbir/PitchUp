@@ -32,6 +32,12 @@ const myInnings = (userId: string) => ({
   select: { id: true },
 });
 
+// the user's place in the saved playing XI, and whether an XI was saved at all
+const myPlace = (userId: string) => ({
+  players: { where: { userId }, select: { teamId: true } },
+  _count: { select: { players: true } },
+});
+
 // what updateStatus needs to know about each team
 const statusTeamSelect = {
   captainId: true,
@@ -68,15 +74,20 @@ export class MatchService {
         matchRequest: { include: { team } },
         challenge: { include: { challengingTeam: team } },
         innings: myInnings(userId),
+        ...myPlace(userId),
       },
       orderBy: { matchDateTime: 'asc' },
     });
 
-    return matches.flatMap(({ innings, ...match }) => {
+    return matches.flatMap(({ innings, players, _count, ...match }) => {
       const host = match.matchRequest.team;
       const away = match.challenge.challengingTeam;
-      const myTeam = mySide({ ...match, innings }, [host, away], userId);
-      if (!myTeam) return []; // finished before they joined
+      const myTeam = mySide(
+        { ...match, innings, players, _count },
+        [host, away],
+        userId,
+      );
+      if (!myTeam) return []; // finished, and they didn't play in it
       const isCaptain = myTeam.captainId === userId;
 
       const present = ({ members: _members, ...t }: typeof host) => ({
@@ -208,6 +219,7 @@ export class MatchService {
           },
         },
         innings: myInnings(userId),
+        ...myPlace(userId),
       },
       orderBy: { matchDateTime: 'desc' },
     });
@@ -216,7 +228,7 @@ export class MatchService {
       const host = m.matchRequest.team;
       const challenger = m.challenge.challengingTeam;
       const myTeam = mySide(m, [host, challenger], userId);
-      if (!myTeam) return []; // finished before they joined
+      if (!myTeam) return []; // finished, and they didn't play in it
       const opponent = myTeam === host ? challenger : host;
       return {
         id: m.id,
