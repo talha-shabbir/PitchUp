@@ -10,12 +10,11 @@ import { MatchRequestCard } from './MatchRequestCard';
 interface Props {
   items: RecommendedItem[];
   onChallenge: (item: MatchRequestItem) => void;
-  limit?: number;
 }
 
 // "Recommended for you" on Home (6.3). Renders nothing when there is nothing
 // to recommend, so Home doesn't need its own empty-state logic for it.
-export function RecommendedSection({ items, onChallenge, limit = 3 }: Props) {
+export function RecommendedSection({ items, onChallenge }: Props) {
   if (items.length === 0) return null;
 
   return (
@@ -31,7 +30,7 @@ export function RecommendedSection({ items, onChallenge, limit = 3 }: Props) {
           </View>
         }
       />
-      {items.slice(0, limit).map(({ item, reasons }) => (
+      {items.map(({ item, reasons }) => (
         <MatchRequestCard
           key={item.id}
           item={item}

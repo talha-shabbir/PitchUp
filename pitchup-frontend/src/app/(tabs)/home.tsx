@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { ChevronRight, Plus, Search, UserSearch, Users, X, CalendarCheck, Swords, Trophy } from 'lucide-react-native';
+import { ChevronRight, Plus, Search, UserSearch, Users, X } from 'lucide-react-native';
 import { AppText, Card, Chip, EmptyState, Input, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
 import { MatchRequestCard } from '../../components/match/MatchRequestCard';
 import { DateFilterChip } from '../../components/match/DateFilterChip';
@@ -16,6 +16,8 @@ import { placeName, type Place } from '../../lib/location';
 import { isActiveStatus } from '../../constants/matchStatus';
 import { PREFERRED_FORMATS, formatLabels, type PreferredFormat } from '../../constants/formats';
 import { colors, radius, shadow, spacing } from '../../theme';
+
+const MAX_RECOMMENDED = 3;
 
 export default function Home() {
   const toast = useToast();
@@ -69,15 +71,19 @@ export default function Home() {
     posts.reload();
   };
 
+  const filtering = !!query.trim() || format !== 'ALL' || !!date;
+  const recommended = useMemo(() => recommendations.data.slice(0, MAX_RECOMMENDED), [recommendations.data]);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return requests.filter((r) => {
+      // already shown above; a search still finds them
+      if (!filtering && recommended.some((x) => x.item.id === r.id)) return false;
       const formatOk = format === 'ALL' || r.format === format;
       const queryOk =
         !q || r.teamName.toLowerCase().includes(q) || placeName(r.place).toLowerCase().includes(q);
       return formatOk && queryOk;
     });
-  }, [requests, query, format]);
+  }, [requests, query, format, filtering, recommended]);
 
   const myTeam = team.data;
   // the team they play in, for someone who captains none
@@ -207,46 +213,26 @@ export default function Home() {
           <NotificationBell />
         </View>
 
-        {/* Hero */}
         <View style={styles.hero}>
-          <View style={styles.heroIcon}>
-            <Trophy size={20} color="#FFFFFF" />
-          </View>
-          <AppText variant="title" color="#FFFFFF">
+          <AppText variant="heading" color="#FFFFFF">
             {hero.title}
           </AppText>
-          <AppText variant="body" color="rgba(255,255,255,0.82)" style={styles.heroText}>
+          <AppText variant="caption" color="rgba(255,255,255,0.82)" style={styles.heroText}>
             {hero.text}
           </AppText>
           {myTeam ? (
-            <Pressable style={styles.heroBtn} onPress={() => setHostOpen(true)} accessibilityRole="button">
-              <Plus size={18} color={colors.primary} />
-              <AppText variant="button" color={colors.primary}>
-                Host a match
-              </AppText>
-            </Pressable>
+            <HeroButton icon={Plus} label="Host a match" onPress={() => setHostOpen(true)} />
           ) : playerTeam ? (
-            <Pressable style={styles.heroBtn} onPress={() => router.push('/team')} accessibilityRole="button">
-              <Users size={18} color={colors.primary} />
-              <AppText variant="button" color={colors.primary}>
-                View team
-              </AppText>
-            </Pressable>
+            <HeroButton icon={Users} label="View team" onPress={() => router.push('/team')} />
           ) : teamsKnown ? (
-            <Pressable style={styles.heroBtn} onPress={() => router.push('/create-team')} accessibilityRole="button">
-              <Users size={18} color={colors.primary} />
-              <AppText variant="button" color={colors.primary}>
-                Create team
-              </AppText>
-            </Pressable>
+            <HeroButton icon={Users} label="Create team" onPress={() => router.push('/create-team')} />
           ) : null}
         </View>
 
-        {/* Stats */}
         <View style={styles.stats}>
-          <Stat icon={Trophy} value={played} label="Played" onPress={() => openMatches('played')} />
-          <Stat icon={CalendarCheck} value={upcoming} label="Upcoming" onPress={() => openMatches('upcoming')} />
-          <Stat icon={Swords} value={challenges.data.length} label="Challenges" onPress={() => openMatches('challenges')} />
+          <Stat value={played} label="Played" onPress={() => openMatches('played')} />
+          <Stat value={upcoming} label="Upcoming" onPress={() => openMatches('upcoming')} />
+          <Stat value={challenges.data.length} label="Challenges" onPress={() => openMatches('challenges')} />
         </View>
 
         {posts.data.length > 0 ? (
@@ -259,9 +245,9 @@ export default function Home() {
           </Card>
         ) : null}
 
-        <RecommendedSection items={recommendations.data} onChallenge={handleChallenge} />
+        <RecommendedSection items={recommended} onChallenge={handleChallenge} />
 
-        <SectionHeader title="Open matches" meta={`${visible.length} available`} />
+        <SectionHeader title={!filtering && recommended.length > 0 ? 'More open matches' : 'Open matches'} meta={`${visible.length} available`} />
 
         <Input
           icon={Search}
@@ -290,11 +276,15 @@ export default function Home() {
           <SkeletonCards />
         ) : error ? (
           <EmptyState icon={X} title="Couldn't load matches" message={error} actionLabel="Try again" onAction={loadRequests} />
+        ) : visible.length === 0 && !filtering && recommended.length > 0 ? (
+          <AppText variant="caption" color={colors.textMuted} align="center" style={styles.noMore}>
+            No other open matches right now.
+          </AppText>
         ) : visible.length === 0 ? (
           <EmptyState
             icon={Search}
             title="No open matches"
-            message={query || format !== 'ALL' || date ? 'Try a different search or filter.' : 'Be the first to host a match.'}
+            message={filtering ? 'Try a different search or filter.' : 'Be the first to host a match.'}
             actionLabel={myTeam ? 'Host a match' : undefined}
             onAction={myTeam ? () => setHostOpen(true) : undefined}
           />
@@ -343,23 +333,26 @@ export default function Home() {
   );
 }
 
-function Stat({
-  icon: Icon,
-  value,
-  label,
-  onPress,
-}: {
-  icon: typeof Trophy;
-  value: number;
-  label: string;
-  onPress?: () => void;
-}) {
+function HeroButton({ icon: Icon, label, onPress }: { icon: typeof Plus; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [styles.stat, pressed && styles.pressed]}>
+    <Pressable style={({ pressed }) => [styles.heroBtn, pressed && styles.pressed]} onPress={onPress} accessibilityRole="button">
       <Icon size={18} color={colors.primary} />
-      <AppText variant="stat" style={styles.statValue}>
-        {value}
+      <AppText variant="button" color={colors.primary}>
+        {label}
       </AppText>
+    </Pressable>
+  );
+}
+
+function Stat({ value, label, onPress }: { value: number; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+      style={({ pressed }) => [styles.stat, pressed && styles.pressed]}
+    >
+      <AppText variant="heading">{value}</AppText>
       <AppText variant="caption" color={colors.textMuted}>
         {label}
       </AppText>
@@ -381,42 +374,33 @@ const styles = StyleSheet.create({
   hero: {
     backgroundColor: colors.primary,
     borderRadius: radius.lg,
-    padding: spacing.md - 4,
+    padding: spacing.sm,
     ...shadow.raised,
   },
-  heroIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm - 4,
-  },
-  heroText: { marginTop: 6 },
+  heroText: { marginTop: 2 },
   heroBtn: {
-    marginTop: spacing.sm,
+    marginTop: 12,
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 18,
-    paddingVertical: 11,
+    paddingVertical: 9,
     borderRadius: radius.md,
   },
-  stats: { flexDirection: 'row', gap: spacing.xs + 2, marginTop: spacing.sm },
+  stats: { flexDirection: 'row', gap: spacing.xs + 2, marginTop: spacing.sm - 4 },
   stat: {
     flex: 1,
     backgroundColor: colors.background,
     borderRadius: radius.default,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 14,
-    gap: 2,
+    alignItems: 'center',
+    paddingVertical: 10,
   },
-  statValue: { marginTop: 8 },
   need: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: spacing.sm - 4 },
+  noMore: { marginVertical: spacing.sm },
   flex: { flex: 1 },
   pressed: { opacity: 0.85 },
   filterRow: { flexGrow: 0 },
