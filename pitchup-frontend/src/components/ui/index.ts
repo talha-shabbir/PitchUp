@@ -8,6 +8,7 @@ export { Chip } from './Chip';
 export { ConfirmProvider, useConfirm } from './Confirm';
 export { EmptyState } from './EmptyState';
 export { Input } from './Input';
+export { OptionSheet } from './OptionSheet';
 export { Screen } from './Screen';
 export { ScreenHeader } from './ScreenHeader';
 export { SectionHeader } from './SectionHeader';

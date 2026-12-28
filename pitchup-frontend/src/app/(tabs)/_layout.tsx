@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { CalendarDays, House, UserRound, Users } from 'lucide-react-native';
+import { CalendarDays, House, Trophy, UserRound, Users } from 'lucide-react-native';
 import { useWaitingChallenges } from '../../data/waitingChallenges';
 import { colors, fonts } from '../../theme';
 
@@ -31,6 +31,10 @@ export default function TabsLayout() {
           tabBarBadge: waiting > 0 ? waiting : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.error, color: '#FFFFFF', fontFamily: fonts.semibold, fontSize: 11 },
         }}
+      />
+      <Tabs.Screen
+        name="rankings"
+        options={{ title: 'Rankings', tabBarIcon: ({ color, size }) => <Trophy color={color} size={size - 2} /> }}
       />
       <Tabs.Screen
         name="team"
