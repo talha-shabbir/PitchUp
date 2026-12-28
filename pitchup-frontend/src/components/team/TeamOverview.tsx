@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { BarChart3, Crown, Pencil, Trash2 } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card, EmptyState, SectionHeader } from '../ui';
+import { AnalysisLink } from '../analysis/AnalysisLink';
 import { LeadersCard, TeamMatchList, TeamRecordCard } from '../stats';
 import type { Team, TeamMember } from '../../api/team';
 import type { TeamStats } from '../../api/stats';
@@ -43,6 +44,12 @@ export function TeamOverview({ team: t, stats, onEdit, onRemovePlayer }: Props) 
         </View>
         {onEdit ? <Button title="Edit" icon={Pencil} size="sm" variant="outline" fullWidth={false} onPress={onEdit} /> : null}
       </View>
+
+      <AnalysisLink
+        title="Team analysis"
+        subtitle="What your team does well and what to practise"
+        onPress={() => router.push({ pathname: '/team-analysis/[teamId]', params: { teamId: t.id } })}
+      />
 
       {/* Record and leaders (module 6.6) */}
       {stats ? (
