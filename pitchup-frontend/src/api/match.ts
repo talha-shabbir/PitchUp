@@ -28,16 +28,19 @@ export interface Match {
   /** its time has passed, but it was never scored and has no agreed result */
   needsResult: boolean;
   result: MatchResult | null;
+  /** set when a captain cancelled it; null when an admin did */
+  cancelledByTeamId: string | null;
+  cancelReason: string | null;
 }
 
 export function getMyMatches(): Promise<Match[]> {
   return apiClient('/match/mine');
 }
 
-export function updateMatchStatus(id: string, status: MatchStatus) {
+export function updateMatchStatus(id: string, status: MatchStatus, reason?: string) {
   return apiClient(`/match/${id}/status`, {
     method: 'PATCH',
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, reason }),
   });
 }
 

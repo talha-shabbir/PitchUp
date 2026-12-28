@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CalendarDays, ClipboardList, Flag, Play, Radio, Undo2, UserMinus, Users } from 'lucide-react-native';
+import { Ban, CalendarDays, ClipboardList, Flag, Play, Radio, Undo2, UserMinus, Users, X } from 'lucide-react-native';
 import { ActionSheet, AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SkeletonCards, useConfirm, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
@@ -9,6 +9,7 @@ import { ScoringPad } from '../../../components/scoring/ScoringPad';
 import { PlayerPicker } from '../../../components/scoring/PlayerPicker';
 import { Scorecard } from '../../../components/scoring/Scorecard';
 import { WicketSheet, type WicketData } from '../../../components/scoring/WicketSheet';
+import { CancelMatchSheet } from '../../../components/match/CancelMatchSheet';
 import { ResultCard } from '../../../components/match/ResultCard';
 import { Detail } from '../../../components/match/MatchRequestCard';
 import {
@@ -22,9 +23,10 @@ import {
   type LastAction,
   type ScoringState,
 } from '../../../api/scoring';
-import { formatDateTime } from '../../../lib/format';
+import { isActiveStatus } from '../../../constants/matchStatus';
+import { cancelText, formatDateTime } from '../../../lib/format';
 import { PlaceDetail } from '../../../components/location/PlaceDetail';
-import { colors, spacing } from '../../../theme';
+import { colors, radius, spacing } from '../../../theme';
 
 const POLL_MS = 5000;
 
@@ -44,6 +46,7 @@ export default function LiveMatch() {
   const [view, setView] = useState<'live' | 'scorecard'>('live');
   const [wicketExtra, setWicketExtra] = useState<ExtraType | null>(null);
   const [retiring, setRetiring] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const busyRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -209,7 +212,16 @@ export default function LiveMatch() {
         <Detail icon={CalendarDays} text={formatDateTime(state.matchDateTime)} />
       </View>
 
-      <ScoreHeader state={state} innings={shown} />
+      {shown || state.resultText ? <ScoreHeader state={state} innings={shown} /> : null}
+
+      {state.cancellation ? (
+        <View style={styles.cancelled}>
+          <Ban size={18} color={colors.error} />
+          <AppText variant="bodyMedium" color={colors.error} style={styles.flex}>
+            {cancelText(state.cancellation.team, state.cancellation.reason)}
+          </AppText>
+        </View>
+      ) : null}
 
       {state.needsResult ? <ResultCard state={state} onChanged={load} /> : null}
 
@@ -283,6 +295,14 @@ export default function LiveMatch() {
         <Button title={state.lastAction === 'END_INNINGS' ? 'Reopen the innings' : 'Undo last ball'} icon={Undo2} variant="ghost" onPress={undo} style={styles.note} />
       ) : null}
 
+      {/* once its time has passed, "Not played" on the result card does this */}
+      {state.myCaptainTeamId && isActiveStatus(state.status) && !state.needsResult ? (
+        <>
+          <Button title={live ? 'Abandon match' : 'Cancel match'} icon={X} variant="danger" onPress={() => setCancelOpen(true)} disabled={busy} style={styles.note} />
+          <CancelMatchSheet matchId={id} visible={cancelOpen} started={live} onClose={() => setCancelOpen(false)} onCancelled={load} />
+        </>
+      ) : null}
+
       <WicketSheet
         visible={wicketExtra !== null}
         extraType={wicketExtra ?? 'NONE'}
@@ -313,6 +333,8 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: spacing.sm },
   liveDot: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 'auto' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.error },
+  cancelled: { flexDirection: 'row', gap: 10, backgroundColor: colors.dangerBg, borderRadius: radius.md, padding: 14, marginTop: spacing.sm },
+  flex: { flex: 1 },
   gap: { height: spacing.sm - 4 },
   note: { marginTop: spacing.sm },
 });

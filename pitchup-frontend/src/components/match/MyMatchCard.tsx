@@ -1,22 +1,22 @@
 import React from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { CalendarDays, ClipboardList, Hourglass, Mail, Phone, Play, Radio, Trophy } from 'lucide-react-native';
+import { Ban, CalendarDays, ClipboardList, Hourglass, Mail, Phone, Play, Radio, Trophy, X } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card } from '../ui';
 import { PlaceDetail } from '../location/PlaceDetail';
 import { colors, radius, spacing } from '../../theme';
 import { formatName } from '../../lib/format';
 import { STATUS_LABEL, STATUS_TONE, getStatusActions } from '../../constants/matchStatus';
-import type { MatchStatus } from '../../api/match';
 import type { MyMatchItem } from '../../data/mappers';
 import { Detail } from './MatchRequestCard';
 
 interface Props {
   match: MyMatchItem;
-  onStatusUpdate: (id: string, status: MatchStatus) => void;
+  onConfirm: () => void;
+  onCancel: () => void;
 }
 
-export function MyMatchCard({ match, onStatusUpdate }: Props) {
+export function MyMatchCard({ match, onConfirm, onCancel }: Props) {
   const isChallenger = match.challengingTeamId === match.myTeamId;
   const opponent = isChallenger
     ? { captain: match.homeCaptainName, email: match.homeCaptainEmail, phone: match.homeCaptainPhone }
@@ -93,6 +93,15 @@ export function MyMatchCard({ match, onStatusUpdate }: Props) {
         </View>
       ) : null}
 
+      {match.cancelText ? (
+        <View style={[styles.note, styles.noteCancelled]}>
+          <Ban size={16} color={colors.error} />
+          <AppText variant="caption" color={colors.error} style={styles.noteText}>
+            {match.cancelText}
+          </AppText>
+        </View>
+      ) : null}
+
       {match.isCaptain && match.status !== 'CANCELLED' && match.status !== 'COMPLETED' ? (
         <View style={styles.contact}>
           <AppText variant="overline" color={colors.textSubtle}>
@@ -134,8 +143,9 @@ export function MyMatchCard({ match, onStatusUpdate }: Props) {
               key={action.next}
               title={action.label}
               size="sm"
-              variant={action.variant === 'danger' ? 'ghost' : 'primary'}
-              onPress={() => onStatusUpdate(match.id, action.next)}
+              icon={action.variant === 'danger' ? X : undefined}
+              variant={action.variant}
+              onPress={action.next === 'CANCELLED' ? onCancel : onConfirm}
               style={styles.action}
             />
           ))}
@@ -197,6 +207,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm - 4,
   },
   noteResult: { backgroundColor: colors.primaryLight },
+  noteCancelled: { backgroundColor: colors.dangerBg },
   open: { marginTop: spacing.sm },
   noteText: { flex: 1 },
   contact: { marginTop: spacing.sm - 4, paddingTop: spacing.sm - 4, borderTopWidth: 1, borderTopColor: colors.divider },

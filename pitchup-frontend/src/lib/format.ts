@@ -27,3 +27,7 @@ export function timeAgo(iso: string, now = Date.now()) {
   if (days < 7) return `${days}d ago`;
   return formatDate(iso);
 }
+
+/** Who cancelled a match and why, as far as we know. */
+export const cancelText = (team: string | null, reason: string | null) =>
+  `${team ? `${team} cancelled this match` : 'This match was cancelled'}${reason ? `: ${reason}` : ''}`;

@@ -1,7 +1,7 @@
 import type { MatchStatus } from '../api/match';
 import type { MatchResult } from '../api/result';
 import { skillLabels, type SkillLevel } from '../constants/skills';
-import { formatDateTime } from '../lib/format';
+import { cancelText, formatDateTime } from '../lib/format';
 import type { Place } from '../lib/location';
 
 export interface MatchRequestItem {
@@ -38,6 +38,8 @@ export interface MyMatchItem {
   needsResult: boolean;
   /** typed in by a captain instead of scored */
   result: MatchResult | null;
+  /** e.g. "Lions cancelled this match: Rain"; null unless cancelled */
+  cancelText: string | null;
   /** the side I captain or play for */
   myTeamId: string;
   /** false = I only play in this match, so the card is view-only */
@@ -100,6 +102,10 @@ export function toMyMatchItem(raw: any): MyMatchItem {
     resultText: raw.resultText ?? null,
     needsResult: raw.needsResult ?? false,
     result: raw.result ?? null,
+    cancelText:
+      raw.status === 'CANCELLED'
+        ? cancelText([host, challenger].find((t) => t.id === raw.cancelledByTeamId)?.name ?? null, raw.cancelReason ?? null)
+        : null,
     myTeamId: raw.myTeamId,
     isCaptain: raw.myRole === 'CAPTAIN',
   };

@@ -1,14 +1,15 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarDays } from 'lucide-react-native';
 import { Chip, EmptyState, Screen, ScreenHeader, Segmented, SkeletonCards, useConfirm, useToast } from '../../components/ui';
+import { CancelMatchSheet } from '../../components/match/CancelMatchSheet';
 import { ChallengeList } from '../../components/match/ChallengeList';
 import { MyMatchCard } from '../../components/match/MyMatchCard';
-import { updateMatchStatus, type MatchStatus } from '../../api/match';
+import { updateMatchStatus } from '../../api/match';
 import { useIncomingChallenges, useMyMatches, useMyTeam } from '../../data/hooks';
 import type { MyMatchItem } from '../../data/mappers';
-import { STATUS_LABEL, isActiveStatus } from '../../constants/matchStatus';
+import { isActiveStatus } from '../../constants/matchStatus';
 import { spacing } from '../../theme';
 
 type Filter = 'upcoming' | 'result' | 'played' | 'cancelled';
@@ -48,6 +49,8 @@ export default function Matches() {
   const team = useMyTeam();
   const matches = useMyMatches();
   const challenges = useIncomingChallenges();
+  const [cancelling, setCancelling] = useState<MyMatchItem | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
   // The selected list lives in the URL (/matches?filter=played or
   // ?filter=challenges), so other screens can open the one they need.
   const params = useLocalSearchParams<{ filter?: string }>();
@@ -69,26 +72,21 @@ export default function Matches() {
     return filter === 'upcoming' ? items : items.reverse();
   }, [matches.data, filter]);
 
-  const handleStatus = async (id: string, status: MatchStatus) => {
-    const yes = await confirm(
-      status === 'CANCELLED'
-        ? {
-            title: 'Cancel this match?',
-            message: 'Both teams will see the match as cancelled.',
-            confirmLabel: 'Cancel match',
-            cancelLabel: 'Keep it',
-            danger: true,
-          }
-        : { title: 'Confirm this match?', confirmLabel: 'Confirm', cancelLabel: 'Not now' },
-    );
+  const confirmMatch = async (match: MyMatchItem) => {
+    const yes = await confirm({
+      title: 'Confirm this match?',
+      message: `${match.homeTeamName} will be told that you are coming.`,
+      confirmLabel: 'Confirm',
+      cancelLabel: 'Not now',
+    });
     if (!yes) return;
     try {
-      await updateMatchStatus(id, status);
-      toast.success(`Match ${STATUS_LABEL[status].toLowerCase()}`);
-      matches.reload();
+      await updateMatchStatus(match.id, 'CONFIRMED');
+      toast.success('Match confirmed');
     } catch (err: any) {
-      toast.error('Could not update match', err.message);
+      toast.error('Could not confirm the match', err.message);
     }
+    matches.reload();
   };
 
   return (
@@ -135,10 +133,31 @@ export default function Matches() {
               onAction={filter === 'upcoming' && team.data ? () => router.push('/home') : undefined}
             />
           ) : (
-            list.map((m) => <MyMatchCard key={m.id} match={m} onStatusUpdate={handleStatus} />)
+            list.map((m) => (
+              <MyMatchCard
+                key={m.id}
+                match={m}
+                onConfirm={() => confirmMatch(m)}
+                onCancel={() => {
+                  setCancelling(m);
+                  setCancelOpen(true);
+                }}
+              />
+            ))
           )}
         </>
       )}
+
+      {cancelling ? (
+        <CancelMatchSheet
+          key={cancelling.id}
+          matchId={cancelling.id}
+          visible={cancelOpen}
+          started={cancelling.status === 'IN_PROGRESS'}
+          onClose={() => setCancelOpen(false)}
+          onCancelled={matches.reload}
+        />
+      ) : null}
     </Screen>
   );
 }

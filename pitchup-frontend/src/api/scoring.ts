@@ -104,6 +104,8 @@ export interface ScoringState {
   matchDateTime: string;
   format: string | null;
   oversPerInnings: number | null;
+  /** who cancelled the match and why; team is null when an admin did */
+  cancellation: { team: string | null; reason: string | null } | null;
   toss: { winnerTeamId: string; decision: 'BAT' | 'BOWL' } | null;
   resultText: string | null;
   winnerTeamId: string | null;

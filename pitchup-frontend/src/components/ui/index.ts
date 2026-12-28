@@ -14,5 +14,6 @@ export { Screen } from './Screen';
 export { ScreenHeader } from './ScreenHeader';
 export { SectionHeader } from './SectionHeader';
 export { Segmented } from './Segmented';
+export { Sheet } from './Sheet';
 export { SkeletonCards } from './Skeleton';
 export { ToastProvider, useToast } from './Toast';
