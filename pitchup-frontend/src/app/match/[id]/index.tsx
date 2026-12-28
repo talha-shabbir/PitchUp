@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Ban, Bandage, CalendarDays, ClipboardList, Flag, Play, Radio, Undo2, UserMinus, UserRound, Users, X } from 'lucide-react-native';
+import { Ban, Bandage, CalendarDays, ClipboardList, Flag, Play, Radio, Undo2, UserMinus, UserRound, UserSearch, Users, X } from 'lucide-react-native';
 import { ActionSheet, AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SkeletonCards, useConfirm, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
@@ -26,6 +26,7 @@ import {
 import { isActiveStatus } from '../../../constants/matchStatus';
 import { cancelText, formatDateTime } from '../../../lib/format';
 import { haptics } from '../../../lib/haptics';
+import { needsPlayersOpen } from '../../../lib/needPlayers';
 import { PlaceDetail } from '../../../components/location/PlaceDetail';
 import { colors, radius, spacing } from '../../../theme';
 
@@ -306,6 +307,15 @@ export default function LiveMatch() {
         <Button title={state.lastAction === 'END_INNINGS' ? 'Reopen the innings' : 'Undo last ball'} icon={Undo2} variant="ghost" onPress={undo} style={styles.note} />
       ) : null}
 
+      {state.myCaptainTeamId && needsPlayersOpen(state) ? (
+        <Button
+          title="Short of players? Find some"
+          icon={UserSearch}
+          variant="outline"
+          onPress={() => router.push({ pathname: '/match/[id]/players', params: { id } })}
+          style={styles.note}
+        />
+      ) : null}
       {/* once its time has passed, "Not played" on the result card does this */}
       {state.myCaptainTeamId && isActiveStatus(state.status) && !state.needsResult ? (
         <>

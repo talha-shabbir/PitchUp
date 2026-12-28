@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Plus, Search, Users, X, CalendarCheck, Swords, Trophy } from 'lucide-react-native';
-import { AppText, Chip, EmptyState, Input, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
+import { ChevronRight, Plus, Search, UserSearch, Users, X, CalendarCheck, Swords, Trophy } from 'lucide-react-native';
+import { AppText, Card, Chip, EmptyState, Input, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
 import { MatchRequestCard } from '../../components/match/MatchRequestCard';
 import { DateFilterChip } from '../../components/match/DateFilterChip';
 import { HostMatchSheet, type HostMatchData } from '../../components/match/HostMatchSheet';
@@ -10,7 +10,7 @@ import { RecommendedSection } from '../../components/match/RecommendedSection';
 import { NotificationBell } from '../../components/notifications/NotificationBell';
 import { cancelMatchRequest, createMatchRequest, getMatchRequests, updateMatchRequest } from '../../api/matchRequest';
 import { sendChallenge } from '../../api/challenge';
-import { useIncomingChallenges, useMyMatches, useMyTeam, useRecommendations, useTeamsPlayingIn } from '../../data/hooks';
+import { useIncomingChallenges, useMyMatches, useMyTeam, usePlayerPosts, useRecommendations, useTeamsPlayingIn } from '../../data/hooks';
 import { toMatchRequestItem, type MatchRequestItem } from '../../data/mappers';
 import { placeName, type Place } from '../../lib/location';
 import { isActiveStatus } from '../../constants/matchStatus';
@@ -25,6 +25,7 @@ export default function Home() {
   const matches = useMyMatches();
   const challenges = useIncomingChallenges();
   const recommendations = useRecommendations();
+  const posts = usePlayerPosts();
 
   const [requests, setRequests] = useState<MatchRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +66,7 @@ export default function Home() {
     matches.reload();
     challenges.reload();
     recommendations.reload();
+    posts.reload();
   };
 
   const visible = useMemo(() => {
@@ -99,6 +101,7 @@ export default function Home() {
     area: myTeam?.homeArea ?? '',
     mapsLink: myTeam?.homeMapsLink ?? '',
   };
+  const short = posts.data.filter((p) => p.open).length;
   const played = matches.data.filter((m) => m.status === 'COMPLETED').length;
   const upcoming = matches.data.filter((m) => isActiveStatus(m.status) && !m.needsResult).length;
 
@@ -245,6 +248,16 @@ export default function Home() {
           <Stat icon={CalendarCheck} value={upcoming} label="Upcoming" onPress={() => openMatches('upcoming')} />
           <Stat icon={Swords} value={challenges.data.length} label="Challenges" onPress={() => openMatches('challenges')} />
         </View>
+
+        {posts.data.length > 0 ? (
+          <Card onPress={() => router.push('/need-players')} style={styles.need}>
+            <UserSearch size={20} color={colors.accentText} />
+            <AppText variant="subheading" style={styles.flex}>
+              {short === 0 ? 'Your offers to play' : short === 1 ? '1 team needs players' : `${short} teams need players`}
+            </AppText>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </Card>
+        ) : null}
 
         <RecommendedSection items={recommendations.data} onChallenge={handleChallenge} />
 
@@ -403,6 +416,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   statValue: { marginTop: 8 },
+  need: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: spacing.sm - 4 },
+  flex: { flex: 1 },
   pressed: { opacity: 0.85 },
   filterRow: { flexGrow: 0 },
   filters: { gap: 8, paddingBottom: spacing.sm, alignItems: 'center' },

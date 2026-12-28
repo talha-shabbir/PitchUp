@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { getMyTeam, getTeamsPlayingIn, type Team } from '../api/team';
 import { getTeamStats, type TeamStats } from '../api/stats';
 import { getMyMatches } from '../api/match';
+import { getOpenPosts, type OpenPost } from '../api/playerPost';
 import { getIncomingChallenges, getSentChallenges } from '../api/challenge';
 import { getRecommendedMatchRequests } from '../api/recommendation';
 import {
@@ -66,6 +67,7 @@ const fetchChallenges = async () => {
   return items;
 };
 const fetchSent = async () => ((await getSentChallenges()) as any[]).map(toSentChallenge);
+const fetchPosts = () => getOpenPosts();
 const fetchRecommendations = async () =>
   (await getRecommendedMatchRequests()).map((r) => ({
     item: toMatchRequestItem(r.matchRequest),
@@ -98,6 +100,11 @@ export function useIncomingChallenges() {
 
 export function useSentChallenges() {
   return useFocusedLoader<SentChallenge[]>(fetchSent, []);
+}
+
+// Other teams that are short of players.
+export function usePlayerPosts() {
+  return useFocusedLoader<OpenPost[]>(fetchPosts, []);
 }
 
 export interface RecommendedItem {

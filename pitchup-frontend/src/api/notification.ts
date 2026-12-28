@@ -13,7 +13,10 @@ export type NotificationType =
   | 'RESULT_ENTERED'
   | 'RESULT_REJECTED'
   | 'REQUEST_CHANGED'
-  | 'REQUEST_CANCELLED';
+  | 'REQUEST_CANCELLED'
+  | 'PLAYER_OFFER'
+  | 'PLAYER_ACCEPTED'
+  | 'PLAYER_DECLINED';
 
 export interface AppNotification {
   id: string;

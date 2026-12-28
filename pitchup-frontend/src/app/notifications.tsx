@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useFocusEffect, router } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import {
   Ban,
   BellOff,
@@ -8,6 +8,7 @@ import {
   CircleCheck,
   CircleX,
   ClipboardCheck,
+  Hand,
   Pencil,
   Radio,
   Swords,
@@ -23,6 +24,7 @@ import {
   type NotificationType,
 } from '../api/notification';
 import { timeAgo } from '../lib/format';
+import { openNotification } from '../lib/openNotification';
 import { colors, radius, spacing } from '../theme';
 
 const ICONS: Record<NotificationType, LucideIcon> = {
@@ -37,20 +39,10 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   RESULT_REJECTED: CircleX,
   REQUEST_CHANGED: Pencil,
   REQUEST_CANCELLED: Ban,
+  PLAYER_OFFER: Hand,
+  PLAYER_ACCEPTED: CircleCheck,
+  PLAYER_DECLINED: CircleX,
 };
-
-// where tapping a notification takes you
-function open(n: AppNotification) {
-  if (n.type === 'CHALLENGE_RECEIVED') return router.push('/matches?filter=challenges');
-  // the Confirm button for a pending match lives on its card in the Matches tab,
-  // and a cancelled match has nothing to open, so both go to that list
-  if (n.type === 'CHALLENGE_ACCEPTED' || n.type === 'MATCH_CANCELLED') return router.push('/matches');
-  if (!n.matchId) return;
-  if (n.type === 'MATCH_COMPLETED') {
-    return router.push({ pathname: '/match/[id]/scorecard', params: { id: n.matchId } });
-  }
-  router.push({ pathname: '/match/[id]', params: { id: n.matchId } });
-}
 
 export default function NotificationsScreen() {
   const toast = useToast();
@@ -86,7 +78,7 @@ export default function NotificationsScreen() {
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, readAt: now } : x)));
       markNotificationRead(n.id).catch(() => void load());
     }
-    open(n);
+    openNotification(n);
   };
 
   const handleReadAll = async () => {
