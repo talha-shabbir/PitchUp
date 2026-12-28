@@ -41,6 +41,17 @@ export type TeamMember = {
   createdAt: string;
 };
 
+export type Team = {
+  id: string;
+  name: string;
+  captainId: string;
+  city: string | null;
+  homeGround: string | null;
+  preferredFormat: string | null;
+  skillLevel: string | null;
+  members: TeamMember[];
+};
+
 export function getTeamMembers(teamId: string): Promise<TeamMember[]> {
   return apiClient(`/team/${teamId}/members`);
 }

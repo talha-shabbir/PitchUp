@@ -1,19 +1,17 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
-import { BarChart3, Building2, Crown, Mail, MapPin, Save, Trash2, UserPlus, Users } from 'lucide-react-native';
-import { AppText, Avatar, Badge, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, useConfirm, useToast } from '../../components/ui';
-import { addTeamMember, removeTeamMember, updateTeam, type TeamMember } from '../../api/team';
-import { getTeamStats, type TeamStats } from '../../api/stats';
-import { LeadersCard, TeamRecordCard } from '../../components/stats';
-import { useMyTeam } from '../../data/hooks';
-import { statText } from '../../lib/stats';
+import { router } from 'expo-router';
+import { Building2, Mail, MapPin, Save, UserPlus, Users } from 'lucide-react-native';
+import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, useConfirm, useToast } from '../../components/ui';
+import { TeamOverview } from '../../components/team/TeamOverview';
+import { addTeamMember, removeTeamMember, updateTeam, type Team, type TeamMember } from '../../api/team';
+import { useMyTeam, useTeamStats } from '../../data/hooks';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
 import { SKILL_LEVELS, skillLabels } from '../../constants/skills';
 import { PLAYER_ROLES, roleLabels, type PlayerRole } from '../../constants/roles';
 import { colors, radius, spacing } from '../../theme';
 
-export default function Team() {
+export default function TeamTab() {
   const team = useMyTeam();
 
   if (team.loading) {
@@ -49,7 +47,7 @@ function TeamEditor({
   onRefresh,
   onSaved,
 }: {
-  team: any;
+  team: Team;
   refreshing: boolean;
   onRefresh: () => void;
   onSaved: () => Promise<void>;
@@ -64,31 +62,15 @@ function TeamEditor({
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
 
-  // straight from the loaded team, so roles changed on a profile show up here
-  const members: TeamMember[] = t.members ?? [];
   const [addMode, setAddMode] = useState<'email' | 'name'>('email');
   const [newPlayer, setNewPlayer] = useState('');
   const [newRole, setNewRole] = useState<PlayerRole | ''>('');
   const [adding, setAdding] = useState(false);
-  const [stats, setStats] = useState<TeamStats | null>(null);
-
-  const loadStats = useCallback(async () => {
-    try {
-      setStats(await getTeamStats(t.id));
-    } catch {
-      setStats(null); // stats are extra; the squad screen still works without them
-    }
-  }, [t.id]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadStats();
-    }, [loadStats]),
-  );
+  const stats = useTeamStats(t.id);
 
   const refreshAll = () => {
     onRefresh();
-    void loadStats();
+    void stats.reload();
   };
 
   const save = async () => {
@@ -156,91 +138,7 @@ function TeamEditor({
 
   return (
     <Screen inTabs refreshing={refreshing} onRefresh={refreshAll}>
-      <View style={styles.identity}>
-        <Avatar name={t.name} size={64} />
-        <View style={styles.identityText}>
-          <AppText variant="display" numberOfLines={2}>
-            {t.name}
-          </AppText>
-          <AppText variant="caption" color={colors.textMuted}>
-            {[t.city, t.preferredFormat ? formatLabels[t.preferredFormat as keyof typeof formatLabels] : null, `${members.length} players`]
-              .filter(Boolean)
-              .join(' · ')}
-          </AppText>
-        </View>
-      </View>
-
-      {/* Record and leaders (module 6.6) */}
-      {stats ? (
-        <>
-          <SectionHeader title="Team record" />
-          {stats.record.played === 0 ? (
-            <EmptyState icon={BarChart3} title="No completed matches yet" message="Results, totals and top performers appear here after your first finished match." />
-          ) : (
-            <>
-              <TeamRecordCard record={stats.record} />
-              {stats.topRunScorers.length ? (
-                <LeadersCard
-                  title="Top run scorers"
-                  unit="runs"
-                  leaders={stats.topRunScorers.map((r) => ({
-                    ...r,
-                    value: String(r.runs),
-                    detail: `${r.innings} innings · SR ${statText(r.balls ? (r.runs / r.balls) * 100 : null, 0)}`,
-                  }))}
-                />
-              ) : null}
-              {stats.topWicketTakers.length ? (
-                <LeadersCard
-                  title="Top wicket takers"
-                  unit="wkts"
-                  leaders={stats.topWicketTakers.map((r) => ({
-                    ...r,
-                    value: String(r.wickets),
-                    detail: `${r.runs} runs · econ ${statText(r.balls ? r.runs / (r.balls / 6) : null)}`,
-                  }))}
-                />
-              ) : null}
-            </>
-          )}
-        </>
-      ) : null}
-
-      {/* Squad */}
-      <SectionHeader title="Squad" meta={`${members.length} ${members.length === 1 ? 'player' : 'players'}`} />
-      <Card padded={false}>
-        {members.map((m, i) => {
-          const isCaptain = m.userId === t.captainId;
-          return (
-            <Pressable
-              key={m.id}
-              // registered players open their career stats; guests have no profile
-              disabled={!m.userId}
-              onPress={() => m.userId && router.push({ pathname: '/player/[userId]', params: { userId: m.userId } })}
-              style={({ pressed }) => [styles.member, i > 0 && styles.memberBorder, pressed && styles.memberPressed]}
-            >
-              <Avatar name={m.name} photo={m.photo} size={38} />
-              <View style={styles.memberInfo}>
-                <View style={styles.memberNameRow}>
-                  <AppText variant="subheading" numberOfLines={1} style={styles.flexShrink}>
-                    {m.name}
-                  </AppText>
-                  {isCaptain ? <Crown size={14} color={colors.warningText} /> : null}
-                </View>
-                <AppText variant="caption" color={colors.textMuted}>
-                  {m.role ? roleLabels[m.role as PlayerRole] : 'Role not set'}
-                </AppText>
-              </View>
-              {!m.userId ? <Badge label="Guest" /> : null}
-              {!isCaptain ? (
-                <Pressable onPress={() => removePlayer(m)} hitSlop={10} accessibilityLabel={`Remove ${m.name}`} style={styles.remove}>
-                  <Trash2 size={17} color={colors.textSubtle} />
-                </Pressable>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </Card>
+      <TeamOverview team={t} stats={stats.data} onRemovePlayer={removePlayer} />
 
       <Card style={styles.addCard}>
         <AppText variant="subheading">Add a player</AppText>
@@ -316,15 +214,6 @@ function TeamEditor({
 
 const styles = StyleSheet.create({
   loader: { marginTop: spacing.xl },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs },
-  identityText: { flex: 1, gap: 4 },
-  member: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.sm, paddingVertical: 12 },
-  memberBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  memberPressed: { backgroundColor: colors.surface },
-  memberInfo: { flex: 1 },
-  memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  flexShrink: { flexShrink: 1 },
-  remove: { padding: 4 },
   addCard: { marginTop: spacing.sm - 4 },
   segment: {
     flexDirection: 'row',

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { getMyTeam } from '../api/team';
+import { getTeamStats, type TeamStats } from '../api/stats';
 import { getMyMatches } from '../api/match';
 import { getIncomingChallenges } from '../api/challenge';
 import { getRecommendedMatchRequests } from '../api/recommendation';
@@ -63,8 +64,14 @@ const fetchRecommendations = async () =>
     reasons: r.reasons,
   }));
 
+// The team the user captains. Hosting and challenging depend on this one.
 export function useMyTeam() {
   return useFocusedLoader<any>(fetchTeam, null);
+}
+
+export function useTeamStats(teamId: string) {
+  const fetcher = useCallback(() => getTeamStats(teamId), [teamId]);
+  return useFocusedLoader<TeamStats | null>(fetcher, null);
 }
 
 export function useMyMatches() {
