@@ -1,20 +1,20 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { CalendarCheck, Plus, Search, Swords, Trophy, Users, X } from 'lucide-react-native';
+import { Plus, Search, Users, X, CalendarCheck, Swords, Trophy } from 'lucide-react-native';
 import { AppText, Chip, EmptyState, Input, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
 import { MatchRequestCard } from '../../components/match/MatchRequestCard';
 import { DateFilterChip } from '../../components/match/DateFilterChip';
 import { HostMatchSheet, type HostMatchData } from '../../components/match/HostMatchSheet';
 import { RecommendedSection } from '../../components/match/RecommendedSection';
 import { NotificationBell } from '../../components/notifications/NotificationBell';
-import { createMatchRequest, getMatchRequests } from '../../api/matchRequest';
+import { cancelMatchRequest, createMatchRequest, getMatchRequests, updateMatchRequest } from '../../api/matchRequest';
 import { sendChallenge } from '../../api/challenge';
 import { useIncomingChallenges, useMyMatches, useMyTeam, useRecommendations, useTeamsPlayingIn } from '../../data/hooks';
 import { toMatchRequestItem, type MatchRequestItem } from '../../data/mappers';
 import { placeName, type Place } from '../../lib/location';
 import { isActiveStatus } from '../../constants/matchStatus';
-import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
+import { PREFERRED_FORMATS, formatLabels, type PreferredFormat } from '../../constants/formats';
 import { colors, radius, shadow, spacing } from '../../theme';
 
 export default function Home() {
@@ -34,6 +34,8 @@ export default function Home() {
   const [format, setFormat] = useState<string>('ALL');
   const [date, setDate] = useState<Date | null>(null);
   const [hostOpen, setHostOpen] = useState(false);
+  const [editing, setEditing] = useState<MatchRequestItem | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [posting, setPosting] = useState(false);
 
   const loadRequests = useCallback(async () => {
@@ -130,11 +132,12 @@ export default function Home() {
     }
   };
 
-  const handleHost = async (data: HostMatchData) => {
+  // publishes a new request, or saves changes to one of mine
+  const handleHost = async (data: HostMatchData, requestId?: string) => {
     if (!myTeam) return false;
     setPosting(true);
     try {
-      await createMatchRequest(myTeam.id, {
+      const request = {
         ground: data.place.ground,
         area: data.place.area,
         city: data.place.city,
@@ -142,16 +145,41 @@ export default function Home() {
         matchDateTime: data.matchDateTime,
         preferredFormat: data.format,
         skillLevel: data.opponentLevel,
-      });
-      toast.success('Match request published', 'Teams can now challenge you.');
+      };
+      if (requestId) {
+        await updateMatchRequest(requestId, request);
+        toast.success('Match request changed');
+      } else {
+        await createMatchRequest(myTeam.id, request);
+        toast.success('Match request published', 'Teams can now challenge you.');
+      }
       void loadRequests();
       return true;
     } catch (err: any) {
-      toast.error('Could not publish', err.message);
+      toast.error(requestId ? 'Could not save' : 'Could not publish', err.message);
       return false;
     } finally {
       setPosting(false);
     }
+  };
+
+  const cancelRequest = async (item: MatchRequestItem) => {
+    const yes = await confirm({
+      title: 'Cancel this match request?',
+      message: 'It is taken off the list, and teams that challenged it are told.',
+      confirmLabel: 'Cancel request',
+      cancelLabel: 'Keep it',
+      danger: true,
+    });
+    if (!yes) return;
+    try {
+      await cancelMatchRequest(item.id);
+      toast.show('Match request cancelled');
+      challenges.reload();
+    } catch (err: any) {
+      toast.error('Could not cancel', err.message);
+    }
+    void loadRequests();
   };
 
   return (
@@ -264,6 +292,11 @@ export default function Home() {
               item={item}
               isOwnTeam={myTeam?.id === item.teamId}
               onChallenge={() => handleChallenge(item)}
+              onEdit={() => {
+                setEditing(item);
+                setEditOpen(true);
+              }}
+              onCancel={() => cancelRequest(item)}
             />
           ))
         )}
@@ -275,8 +308,24 @@ export default function Home() {
         visible={hostOpen}
         submitting={posting}
         onClose={() => setHostOpen(false)}
-        onSubmit={handleHost}
+        onSubmit={(data) => handleHost(data)}
       />
+      {editing ? (
+        <HostMatchSheet
+          key={JSON.stringify(editing)}
+          home={home}
+          editing={{
+            place: editing.place,
+            matchDateTime: editing.matchDateTime,
+            format: editing.format === 'Any' ? null : (editing.format as PreferredFormat),
+            opponentLevel: editing.skillLevel ?? undefined,
+          }}
+          visible={editOpen}
+          submitting={posting}
+          onClose={() => setEditOpen(false)}
+          onSubmit={(data) => handleHost(data, editing.id)}
+        />
+      ) : null}
     </>
   );
 }

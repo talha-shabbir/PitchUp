@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect, router } from 'expo-router';
 import {
   Ban,
   BellOff,
@@ -8,6 +8,7 @@ import {
   CircleCheck,
   CircleX,
   ClipboardCheck,
+  Pencil,
   Radio,
   Swords,
   Trophy,
@@ -34,6 +35,8 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   MATCH_COMPLETED: Trophy,
   RESULT_ENTERED: ClipboardCheck,
   RESULT_REJECTED: CircleX,
+  REQUEST_CHANGED: Pencil,
+  REQUEST_CANCELLED: Ban,
 };
 
 // where tapping a notification takes you

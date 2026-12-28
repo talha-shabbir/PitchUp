@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CalendarDays, Send, X } from 'lucide-react-native';
+import { CalendarDays, Save, Send, X } from 'lucide-react-native';
 import { AppText, Button, Chip } from '../ui';
 import { PlaceFields } from '../location/PlaceFields';
 import { checkPlace, tidyPlace, type Place, type PlaceErrors } from '../../lib/location';
@@ -17,11 +17,15 @@ export interface HostMatchData {
   opponentLevel?: SkillLevel;
 }
 
+export type HostMatchValues = Omit<HostMatchData, 'format'> & { format: PreferredFormat | null };
+
 interface Props {
   visible: boolean;
   submitting?: boolean;
   /** my team's home ground, filled in to start with */
   home: Place;
+  /** a request that is already posted, to change it */
+  editing?: HostMatchValues;
   onClose: () => void;
   onSubmit: (data: HostMatchData) => Promise<boolean>;
 }
@@ -33,14 +37,14 @@ function defaultDate() {
   return d;
 }
 
-export function HostMatchSheet({ visible, submitting, home, onClose, onSubmit }: Props) {
+export function HostMatchSheet({ visible, submitting, home, editing, onClose, onSubmit }: Props) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
-  const [place, setPlace] = useState(home);
-  const [dateTime, setDateTime] = useState(defaultDate);
+  const [place, setPlace] = useState(editing?.place ?? home);
+  const [dateTime, setDateTime] = useState(() => (editing ? new Date(editing.matchDateTime) : defaultDate()));
   const [showIosPicker, setShowIosPicker] = useState(false);
-  const [format, setFormat] = useState<PreferredFormat>(PREFERRED_FORMATS[0]);
-  const [opponentLevel, setOpponentLevel] = useState<SkillLevel | null>(null);
+  const [format, setFormat] = useState<PreferredFormat>(editing?.format ?? PREFERRED_FORMATS[0]);
+  const [opponentLevel, setOpponentLevel] = useState<SkillLevel | null>(editing?.opponentLevel ?? null);
   const [errors, setErrors] = useState<PlaceErrors | null>(null);
 
   const reset = () => {
@@ -109,7 +113,7 @@ export function HostMatchSheet({ visible, submitting, home, onClose, onSubmit }:
       opponentLevel: opponentLevel ?? undefined,
     });
     if (ok) {
-      reset();
+      if (!editing) reset();
       onClose();
     }
   };
@@ -130,9 +134,11 @@ export function HostMatchSheet({ visible, submitting, home, onClose, onSubmit }:
           <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerText}>
-              <AppText variant="title">Host a match</AppText>
+              <AppText variant="title">{editing ? 'Edit match request' : 'Host a match'}</AppText>
               <AppText variant="caption" color={colors.textMuted}>
-                Post an open request that other teams can challenge.
+                {editing
+                  ? 'Teams that already challenged you will be told about the change.'
+                  : 'Post an open request that other teams can challenge.'}
               </AppText>
             </View>
             <Pressable onPress={onClose} hitSlop={10} style={styles.close} accessibilityLabel="Close">
@@ -197,7 +203,7 @@ export function HostMatchSheet({ visible, submitting, home, onClose, onSubmit }:
               ))}
             </View>
 
-            <Button title="Publish match request" icon={Send} onPress={handleSubmit} loading={submitting} style={styles.submit} />
+            <Button title={editing ? 'Save changes' : 'Publish match request'} icon={editing ? Save : Send} onPress={handleSubmit} loading={submitting} style={styles.submit} />
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
