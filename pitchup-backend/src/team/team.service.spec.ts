@@ -20,6 +20,20 @@ describe('TeamService', () => {
     expect(service).toBeDefined();
   });
 
+  it('gives a captain only one team, even on a double tap', async () => {
+    const create = jest.fn();
+    const db: any = {
+      user: { findUnique: jest.fn().mockResolvedValue({ id: 'ali', name: 'Ali' }) },
+      team: { findFirst: jest.fn().mockResolvedValue({ id: 't1' }), create },
+      $queryRaw: jest.fn(),
+      $transaction: (run: any) => run(db),
+    };
+    await expect(
+      new TeamService(db).create({ name: 'Second' }, 'ali'),
+    ).rejects.toThrow('You already have a team');
+    expect(create).not.toHaveBeenCalled();
+  });
+
   describe('teams I play in', () => {
     it('looks for teams with me in the squad that someone else captains', async () => {
       const findMany = jest.fn().mockResolvedValue([

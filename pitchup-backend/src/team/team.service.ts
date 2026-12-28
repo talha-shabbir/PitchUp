@@ -47,17 +47,23 @@ export class TeamService {
     if (!captain) throw new NotFoundException('User not found');
 
     // the captain is automatically the first member of the squad
-    const team = await this.prisma.team.create({
-      data: {
-        ...createTeamDto,
-        captainId: captainId,
-        members: {
-          create: { userId: captain.id, name: captain.name, role: captain.role },
+    return this.prisma.$transaction(async (tx) => {
+      // locks the captain, so two quick taps can't make two teams
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${captainId} FOR UPDATE`;
+      // the app shows one own team, so a second one would be lost
+      if (await tx.team.findFirst({ where: { captainId }, select: { id: true } })) {
+        throw new ConflictException('You already have a team');
+      }
+      return tx.team.create({
+        data: {
+          ...createTeamDto,
+          captainId: captainId,
+          members: {
+            create: { userId: captain.id, name: captain.name, role: captain.role },
+          },
         },
-      },
+      });
     });
-
-    return team;
   }
 
   async updateTeam(
