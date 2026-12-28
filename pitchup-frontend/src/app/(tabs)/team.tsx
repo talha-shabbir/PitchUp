@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Mail, Save, UserPlus, Users } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, Segmented, SkeletonCards, useConfirm, useToast } from '../../components/ui';
-import { PlaceFields } from '../../components/location/PlaceFields';
-import { checkPlace, tidyPlace, type Place, type PlaceErrors } from '../../lib/location';
+import { Mail, UserPlus, Users } from 'lucide-react-native';
+import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, Segmented, SkeletonCards, useConfirm, useToast } from '../../components/ui';
 import { TeamOverview } from '../../components/team/TeamOverview';
-import { addTeamMember, removeTeamMember, updateTeam, type Team, type TeamMember } from '../../api/team';
+import { addTeamMember, removeTeamMember, type Team, type TeamMember } from '../../api/team';
 import { useMyTeam, useTeamsPlayingIn, useTeamStats } from '../../data/hooks';
-import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
-import { SKILL_LEVELS, skillLabels } from '../../constants/skills';
 import { PLAYER_ROLES, roleLabels, type PlayerRole } from '../../constants/roles';
-import { colors, spacing } from '../../theme';
+import { spacing } from '../../theme';
 
 export default function TeamTab() {
   const own = useMyTeam();
@@ -74,9 +70,9 @@ export default function TeamTab() {
       </View>
     ) : null;
 
-  // keyed by team id so each team starts with its own form values and stats
+  // keyed by team id so each team starts with its own stats
   return selected.id === own.data?.id ? (
-    <TeamEditor key={selected.id} team={selected} switcher={switcher} refreshing={refreshing} onRefresh={refresh} onSaved={reload} />
+    <CaptainTeam key={selected.id} team={selected} switcher={switcher} refreshing={refreshing} onRefresh={refresh} onSaved={reload} />
   ) : (
     <PlayerTeam
       key={selected.id}
@@ -121,7 +117,8 @@ function PlayerTeam({
   );
 }
 
-function TeamEditor({
+// What the captain sees: the team, plus adding and removing players.
+function CaptainTeam({
   team: t,
   switcher,
   refreshing,
@@ -136,19 +133,6 @@ function TeamEditor({
 }) {
   const toast = useToast();
   const confirm = useConfirm();
-  const [name, setName] = useState<string>(t.name ?? '');
-  const [home, setHome] = useState<Place>({
-    ground: t.homeGround ?? '',
-    area: t.homeArea ?? '',
-    city: t.city ?? '',
-    mapsLink: t.homeMapsLink ?? '',
-  });
-  const [homeErrors, setHomeErrors] = useState<PlaceErrors | null>(null);
-  const [format, setFormat] = useState<string>(t.preferredFormat ?? '');
-  const [skill, setSkill] = useState<string>(t.skillLevel ?? '');
-  const [saving, setSaving] = useState(false);
-  const [nameError, setNameError] = useState<string | null>(null);
-
   const [addMode, setAddMode] = useState<'email' | 'name'>('email');
   const [newPlayer, setNewPlayer] = useState('');
   const [newRole, setNewRole] = useState<PlayerRole | ''>('');
@@ -158,35 +142,6 @@ function TeamEditor({
   const refreshAll = () => {
     onRefresh();
     void stats.reload();
-  };
-
-  const save = async () => {
-    if (!name.trim()) {
-      setNameError('Team name is required');
-      return;
-    }
-    const place = tidyPlace(home);
-    const problems = checkPlace(place, false);
-    setHomeErrors(problems);
-    if (problems) return;
-    setSaving(true);
-    try {
-      await updateTeam(t.id, {
-        name: name.trim(),
-        homeGround: place.ground || undefined,
-        homeArea: place.area || null,
-        homeMapsLink: place.mapsLink || null,
-        city: place.city || undefined,
-        preferredFormat: format || undefined,
-        skillLevel: skill || undefined,
-      });
-      toast.success('Team details saved');
-      onSaved();
-    } catch (err: any) {
-      toast.error('Could not save', err.message);
-    } finally {
-      setSaving(false);
-    }
   };
 
   const addPlayer = async () => {
@@ -232,7 +187,7 @@ function TeamEditor({
   return (
     <Screen inTabs refreshing={refreshing} onRefresh={refreshAll}>
       {switcher}
-      <TeamOverview team={t} stats={stats.data} onRemovePlayer={removePlayer} />
+      <TeamOverview team={t} stats={stats.data} onEdit={() => router.push('/edit-team')} onRemovePlayer={removePlayer} />
 
       <Card style={styles.addCard}>
         <AppText variant="subheading">Add a player</AppText>
@@ -265,39 +220,6 @@ function TeamEditor({
         </View>
         <Button title="Add to squad" icon={UserPlus} onPress={addPlayer} loading={adding} />
       </Card>
-
-      {/* Details */}
-      <SectionHeader title="Team details" />
-      <Card>
-        <Input
-          label="Team name"
-          required
-          value={name}
-          onChangeText={(v) => {
-            setName(v);
-            if (nameError) setNameError(null);
-          }}
-          error={nameError}
-        />
-        <PlaceFields groundLabel="Home ground" value={home} onChange={setHome} errors={homeErrors} />
-        <AppText variant="label" color={colors.text} style={styles.label}>
-          Preferred format
-        </AppText>
-        <View style={styles.chips}>
-          {PREFERRED_FORMATS.map((f) => (
-            <Chip key={f} label={formatLabels[f]} selected={format === f} onPress={() => setFormat(f)} />
-          ))}
-        </View>
-        <AppText variant="label" color={colors.text} style={styles.label}>
-          Skill level
-        </AppText>
-        <View style={styles.chips}>
-          {SKILL_LEVELS.map((s) => (
-            <Chip key={s} label={skillLabels[s]} selected={skill === s} onPress={() => setSkill(s)} />
-          ))}
-        </View>
-        <Button title="Save changes" icon={Save} onPress={save} loading={saving} />
-      </Card>
     </Screen>
   );
 }
@@ -307,6 +229,5 @@ const styles = StyleSheet.create({
   createOwn: { marginTop: spacing.md },
   addCard: { marginTop: spacing.sm - 4 },
   segment: { marginVertical: spacing.sm - 4 },
-  label: { marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
 });

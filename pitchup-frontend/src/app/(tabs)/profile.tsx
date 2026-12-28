@@ -1,19 +1,17 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { History, LogOut, Phone, Save } from 'lucide-react-native';
-import { AppText, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
-import { getMyProfile, updateMyProfile } from '../../api/user';
+import { History, LogOut, Pencil } from 'lucide-react-native';
+import { AppText, Badge, Button, Card, EmptyState, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
+import { getMyProfile } from '../../api/user';
 import { getMatchHistory, type MatchHistoryItem } from '../../api/match';
 import { getMyStats, type PlayerStats } from '../../api/stats';
-import { CityField } from '../../components/city/CityField';
 import { CareerStats } from '../../components/stats';
 import { ProfilePhoto } from '../../components/profile/ProfilePhoto';
 import { clearToken } from '../../storage/token';
 import { STATUS_LABEL, STATUS_TONE } from '../../constants/matchStatus';
-import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
-import { SKILL_LEVELS, skillLabels } from '../../constants/skills';
-import { PLAYER_ROLES, roleLabels } from '../../constants/roles';
+import { skillLabels } from '../../constants/skills';
+import { roleLabels } from '../../constants/roles';
 import { formatDate, formatName } from '../../lib/format';
 import { colors, spacing } from '../../theme';
 
@@ -25,14 +23,6 @@ export default function Profile() {
   const [stats, setStats] = useState<PlayerStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  const [role, setRole] = useState('');
-  const [skill, setSkill] = useState('');
-  const [format, setFormat] = useState('');
-  const [city, setCity] = useState('');
-  const [phone, setPhone] = useState('');
-  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -44,11 +34,6 @@ export default function Profile() {
       setProfile(p);
       setHistory(h);
       setStats(st);
-      setRole(p?.role ?? '');
-      setSkill(p?.skillLevel ?? '');
-      setFormat(p?.preferredFormat ?? '');
-      setCity(p?.city ?? '');
-      setPhone(p?.phone ?? '');
     } catch (err: any) {
       toast.error('Could not load profile', err.message);
     } finally {
@@ -62,28 +47,6 @@ export default function Profile() {
       void load();
     }, [load]),
   );
-
-  const save = async () => {
-    setSaving(true);
-    setPhoneError(null);
-    try {
-      const updated = await updateMyProfile({
-        role: role || undefined,
-        skillLevel: skill || undefined,
-        preferredFormat: format || undefined,
-        city: city || undefined,
-        phone: phone.trim() || undefined,
-      });
-      setProfile((p: any) => ({ ...p, ...updated }));
-      setCity(updated.city ?? '');
-      toast.success('Profile saved');
-    } catch (err: any) {
-      if (String(err.message).toLowerCase().includes('phone')) setPhoneError(err.message);
-      else toast.error('Could not save', err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const logout = async () => {
     const yes = await confirm({
@@ -123,13 +86,14 @@ export default function Profile() {
           onChange={(photo) => setProfile((p: any) => ({ ...p, photo }))}
         />
         <View style={styles.identityText}>
-          <AppText variant="display" numberOfLines={1}>
+          <AppText variant="title" numberOfLines={2}>
             {profile?.name}
           </AppText>
           <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
             {summary || profile?.email}
           </AppText>
         </View>
+        <Button title="Edit" icon={Pencil} size="sm" variant="outline" fullWidth={false} onPress={() => router.push('/edit-profile')} />
       </View>
 
       <View style={styles.stats}>
@@ -168,49 +132,6 @@ export default function Profile() {
         </Card>
       )}
 
-      <SectionHeader title="Player details" />
-      <Card>
-        <AppText variant="label" color={colors.text} style={styles.label}>
-          Playing role
-        </AppText>
-        <View style={styles.chips}>
-          {PLAYER_ROLES.map((r) => (
-            <Chip key={r} label={roleLabels[r]} selected={role === r} onPress={() => setRole(r)} />
-          ))}
-        </View>
-        <AppText variant="label" color={colors.text} style={styles.label}>
-          Skill level
-        </AppText>
-        <View style={styles.chips}>
-          {SKILL_LEVELS.map((s) => (
-            <Chip key={s} label={skillLabels[s]} selected={skill === s} onPress={() => setSkill(s)} />
-          ))}
-        </View>
-        <AppText variant="label" color={colors.text} style={styles.label}>
-          Preferred format
-        </AppText>
-        <View style={styles.chips}>
-          {PREFERRED_FORMATS.map((f) => (
-            <Chip key={f} label={formatLabels[f]} selected={format === f} onPress={() => setFormat(f)} />
-          ))}
-        </View>
-        <CityField value={city} onChange={setCity} />
-        <Input
-          label="Phone number"
-          icon={Phone}
-          value={phone}
-          onChangeText={(v) => {
-            setPhone(v);
-            if (phoneError) setPhoneError(null);
-          }}
-          placeholder="+92 300 1234567"
-          keyboardType="phone-pad"
-          error={phoneError}
-          hint="Shared with the opposing captain once a match is arranged."
-        />
-        <Button title="Save changes" icon={Save} onPress={save} loading={saving} />
-      </Card>
-
       <View style={styles.account}>
         <AppText variant="caption" color={colors.textMuted} align="center">
           Signed in as {profile?.email}
@@ -224,7 +145,7 @@ export default function Profile() {
 function MiniStat({ value, label }: { value: number | string; label: string }) {
   return (
     <View style={styles.stat}>
-      <AppText variant="heading" numberOfLines={1}>
+      <AppText variant="heading" numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </AppText>
       <AppText variant="caption" color={colors.textMuted}>
@@ -246,12 +167,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingVertical: 14,
   },
-  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.sm, paddingVertical: 12 },
   border: { borderTopWidth: 1, borderTopColor: colors.divider },
   pressed: { backgroundColor: colors.surface },
   flex: { flex: 1 },
-  label: { marginBottom: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
   account: { marginTop: spacing.md, gap: spacing.sm - 4 },
 });

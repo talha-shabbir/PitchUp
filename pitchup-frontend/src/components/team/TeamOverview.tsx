@@ -1,8 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { BarChart3, Crown, Trash2 } from 'lucide-react-native';
-import { AppText, Avatar, Badge, Card, EmptyState, SectionHeader } from '../ui';
+import { BarChart3, Crown, Pencil, Trash2 } from 'lucide-react-native';
+import { AppText, Avatar, Badge, Button, Card, EmptyState, SectionHeader } from '../ui';
 import { LeadersCard, TeamMatchList, TeamRecordCard } from '../stats';
 import type { Team, TeamMember } from '../../api/team';
 import type { TeamStats } from '../../api/stats';
@@ -15,13 +15,15 @@ interface Props {
   team: Team;
   /** null while loading or if stats failed; the squad still shows */
   stats: TeamStats | null;
+  /** the captain's edit button */
+  onEdit?: () => void;
   /** only the captain's screen passes this; without it there are no remove buttons */
   onRemovePlayer?: (member: TeamMember) => void;
 }
 
 // Everything about a team that captains and players both see:
 // name, record, top performers and the squad.
-export function TeamOverview({ team: t, stats, onRemovePlayer }: Props) {
+export function TeamOverview({ team: t, stats, onEdit, onRemovePlayer }: Props) {
   const members = t.members;
 
   return (
@@ -38,6 +40,7 @@ export function TeamOverview({ team: t, stats, onRemovePlayer }: Props) {
               .join(' · ')}
           </AppText>
         </View>
+        {onEdit ? <Button title="Edit" icon={Pencil} size="sm" variant="outline" fullWidth={false} onPress={onEdit} /> : null}
       </View>
 
       {/* Record and leaders (module 6.6) */}

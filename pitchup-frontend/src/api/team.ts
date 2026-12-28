@@ -13,13 +13,13 @@ export function updateTeam(
   teamId: string,
   data: {
     name?: string;
-    homeGround?: string;
     // null removes them
+    homeGround?: string | null;
     homeArea?: string | null;
     homeMapsLink?: string | null;
-    city?: string;
-    skillLevel?: string;
-    preferredFormat?: string;
+    city?: string | null;
+    skillLevel?: string | null;
+    preferredFormat?: string | null;
   },
 ) {
   return apiClient(`/team/${teamId}`, {

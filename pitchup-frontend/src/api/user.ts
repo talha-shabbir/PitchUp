@@ -6,11 +6,13 @@ export function getMyProfile() {
 }
 
 export function updateMyProfile(data: {
-  role?: string;
-  skillLevel?: string;
-  preferredFormat?: string;
-  city?: string;
-  phone?: string;
+  name?: string;
+  // null empties these
+  role?: string | null;
+  skillLevel?: string | null;
+  preferredFormat?: string | null;
+  city?: string | null;
+  phone?: string | null;
 }) {
   return apiClient('/user', {
     method: 'PATCH',
