@@ -98,6 +98,9 @@ export interface ScoringState {
   /** the team I captain in this match, if any */
   myCaptainTeamId: string | null;
   ground: string;
+  city: string | null;
+  area: string | null;
+  mapsLink: string | null;
   matchDateTime: string;
   format: string | null;
   oversPerInnings: number | null;

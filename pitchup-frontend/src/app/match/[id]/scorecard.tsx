@@ -82,7 +82,7 @@ export default function ScorecardScreen() {
           <ResultBanner
             summary={summary}
             winnerTeamId={state.winnerTeamId}
-            subtitle={[state.ground, formatDate(state.matchDateTime), state.format ? formatName(state.format) : null, state.oversPerInnings ? `${state.oversPerInnings} overs` : null]
+            subtitle={[state.ground, state.city, formatDate(state.matchDateTime), state.format ? formatName(state.format) : null, state.oversPerInnings ? `${state.oversPerInnings} overs` : null]
               .filter(Boolean)
               .join(' · ')}
           />

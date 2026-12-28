@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CalendarDays, ClipboardList, Flag, MapPin, Play, Radio, Undo2, UserMinus, Users } from 'lucide-react-native';
+import { CalendarDays, ClipboardList, Flag, Play, Radio, Undo2, UserMinus, Users } from 'lucide-react-native';
 import { ActionSheet, AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useConfirm, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
@@ -23,6 +23,7 @@ import {
   type ScoringState,
 } from '../../../api/scoring';
 import { formatDateTime } from '../../../lib/format';
+import { PlaceDetail } from '../../../components/location/PlaceDetail';
 import { colors, spacing } from '../../../theme';
 
 const POLL_MS = 5000;
@@ -196,7 +197,15 @@ export default function LiveMatch() {
     <Screen>
       <ScreenHeader back title={`${state.home.name} vs ${state.away.name}`} />
       <View style={styles.details}>
-        <Detail icon={MapPin} text={state.ground} />
+        <PlaceDetail
+          place={{
+            ground: state.ground,
+            city: state.city ?? '',
+            area: state.area ?? '',
+            mapsLink: state.mapsLink ?? '',
+          }}
+          showMaps={state.status !== 'COMPLETED' && state.status !== 'CANCELLED'}
+        />
         <Detail icon={CalendarDays} text={formatDateTime(state.matchDateTime)} />
       </View>
 
