@@ -10,7 +10,7 @@ export interface BallRecord {
   sequence: number;
   overNumber: number;
   batsmanId: string;
-  nonStrikerId: string;
+  nonStrikerId: string | null; // null = the last man was batting alone
   bowlerId: string;
   runs: number; // runs off the bat
   extraType: ExtraType;
@@ -68,14 +68,18 @@ export const bowlerGetsWicket = (type: WicketType | null) =>
 /**
  * Who is on strike after a delivery. Odd runs swap ends, a dismissed batsman
  * leaves an empty slot (the scorer picks the new batsman) and the batsmen swap
- * ends at the end of an over.
+ * ends at the end of an over. The last man batting alone always keeps the strike.
  */
 export function nextCrease(
-  crease: { strikerId: string; nonStrikerId: string },
+  crease: { strikerId: string; nonStrikerId: string | null },
   runsTaken: number,
   dismissedId: string | null,
   overEnded: boolean,
 ) {
+  if (!crease.nonStrikerId) {
+    const isOut = dismissedId === crease.strikerId;
+    return { strikerId: isOut ? null : crease.strikerId, nonStrikerId: null };
+  }
   let striker: string | null = crease.strikerId;
   let nonStriker: string | null = crease.nonStrikerId;
   if (runsTaken % 2 === 1) [striker, nonStriker] = [nonStriker, striker];
@@ -140,13 +144,15 @@ function dismissalText(ball: BallRecord, name: (id: string | null) => string) {
 /**
  * Batting card for one innings. `atCrease` adds batsmen who are in but have
  * not faced a ball yet, so they still appear on the card. `retired` are off
- * the field hurt: not out, but shown as retired.
+ * the field hurt: not out, but shown as retired. `retiredOut` chose to leave,
+ * which counts as out.
  */
 export function battingCard(
   balls: BallRecord[],
   name: (id: string | null) => string,
   atCrease: (string | null)[] = [],
   retired: string[] = [],
+  retiredOut: string[] = [],
 ): BattingRow[] {
   const rows = new Map<string, BattingRow>();
   const ensure = (id: string) => {
@@ -168,7 +174,7 @@ export function battingCard(
 
   for (const ball of [...balls].sort((a, b) => a.sequence - b.sequence)) {
     const striker = ensure(ball.batsmanId);
-    ensure(ball.nonStrikerId);
+    if (ball.nonStrikerId) ensure(ball.nonStrikerId);
     if (ball.extraType !== 'WIDE') striker.balls += 1;
     if (ball.extraType === 'NONE' || ball.extraType === 'NO_BALL') {
       striker.runs += ball.runs;
@@ -183,6 +189,11 @@ export function battingCard(
   }
   for (const id of atCrease) if (id) ensure(id);
   for (const id of retired) ensure(id).dismissal = 'retired hurt';
+  for (const id of retiredOut) {
+    const row = ensure(id);
+    row.isOut = true;
+    row.dismissal = 'retired out';
+  }
 
   return [...rows.values()]
     .map((r) => ({
@@ -274,14 +285,23 @@ export interface InningsTotals {
   wickets: number;
 }
 
+/**
+ * How many wickets end an innings. Normally the last batsman has no partner
+ * left, so it is one fewer than the players; with "last man stands" he bats on.
+ */
+export const wicketsToFall = (sideSize: number, lastManStands = false) =>
+  lastManStands ? sideSize : sideSize - 1;
+
 /** Result once both innings are complete. */
 export function matchResult(
   first: InningsTotals,
   second: InningsTotals,
   secondSideSize: number,
+  lastManStands = false,
 ) {
   if (second.runs > first.runs) {
-    const margin = secondSideSize - 1 - second.wickets;
+    const margin =
+      wicketsToFall(secondSideSize, lastManStands) - second.wickets;
     return {
       winnerTeamId: second.battingTeamId,
       margin,
@@ -306,18 +326,25 @@ export function inningsOver(params: {
   oversPerInnings: number;
   battingSideSize: number;
   target: number | null;
+  lastManStands?: boolean;
 }) {
   if (params.target !== null && params.runs >= params.target) return 'target';
-  if (params.wickets >= params.battingSideSize - 1) return 'all_out';
+  if (
+    params.wickets >=
+    wicketsToFall(params.battingSideSize, params.lastManStands)
+  )
+    return 'all_out';
   if (params.legalBalls >= params.oversPerInnings * BALLS_PER_OVER)
     return 'overs';
   return null;
 }
 
-// ---------- retired hurt ----------
+// ---------- batsmen who retire ----------
 
 export interface RetirementRecord {
   memberId: string;
+  /** retired out: a wicket, and they can't bat again */
+  isOut: boolean;
   /** the last ball bowled before they left; 0 = none yet */
   afterSequence: number;
 }
@@ -329,12 +356,27 @@ interface InningsProgress {
   nonStrikerId: string | null;
 }
 
+/** Batsmen who chose to leave and are out. */
+export const retiredOut = (
+  retirements: Pick<RetirementRecord, 'memberId' | 'isOut'>[],
+) => retirements.filter((r) => r.isOut).map((r) => r.memberId);
+
+/** Everyone who can't bat again in this innings. */
+export const outBatsmen = (inn: {
+  balls: { dismissedId: string | null }[];
+  retirements: Pick<RetirementRecord, 'memberId' | 'isOut'>[];
+}) => [
+  ...inn.balls.flatMap((b) => b.dismissedId ?? []),
+  ...retiredOut(inn.retirements),
+];
+
 /**
  * Batsmen who are off the field hurt right now. Someone who came back is at the
  * crease, or was there for a ball bowled after they retired.
  */
 export function retiredBatsmen(inn: InningsProgress): string[] {
   const latest = new Map<string, number>();
+  const out = new Set(retiredOut(inn.retirements));
   for (const r of inn.retirements) {
     latest.set(
       r.memberId,
@@ -344,6 +386,7 @@ export function retiredBatsmen(inn: InningsProgress): string[] {
   return [...latest]
     .filter(
       ([id, after]) =>
+        !out.has(id) &&
         id !== inn.strikerId &&
         id !== inn.nonStrikerId &&
         !inn.balls.some(
@@ -354,26 +397,78 @@ export function retiredBatsmen(inn: InningsProgress): string[] {
     .map(([id]) => id);
 }
 
-/**
- * The scorer may close an innings by hand only when a batsman is needed and
- * everyone left to bat has retired hurt.
- */
-export function canEndInnings(params: {
+interface BattingSide {
   strikerId: string | null;
   nonStrikerId: string | null;
   side: string[];
   out: string[];
   retired: string[];
-}) {
-  const { strikerId, nonStrikerId, side, out, retired } = params;
-  if ((strikerId && nonStrikerId) || retired.length === 0) return false;
-  return side.every(
+  lastManStands?: boolean;
+}
+
+/** Nobody fit is waiting to bat: all others are in, out or retired hurt. */
+const nobodyWaiting = ({
+  strikerId,
+  nonStrikerId,
+  side,
+  out,
+  retired,
+}: BattingSide) =>
+  side.every(
     (id) =>
       id === strikerId ||
       id === nonStrikerId ||
       out.includes(id) ||
       retired.includes(id),
   );
+
+/**
+ * The one batsman who may bat on alone under "last man stands", or null. Someone
+ * who retired hurt may still come back, so then it is the scorer's choice.
+ */
+export function loneBatsman(params: BattingSide): string | null {
+  const { strikerId, nonStrikerId, lastManStands } = params;
+  if (!lastManStands || (strikerId && nonStrikerId)) return null;
+  return nobodyWaiting(params) ? (strikerId ?? nonStrikerId) : null;
+}
+
+/**
+ * The scorer may close an innings by hand only when a batsman is needed and
+ * everyone left to bat has retired hurt.
+ */
+export function canEndInnings(params: BattingSide) {
+  const { strikerId, nonStrikerId, retired } = params;
+  if ((strikerId && nonStrikerId) || retired.length === 0) return false;
+  if (loneBatsman(params)) return false; // he can bat on
+  return nobodyWaiting(params);
+}
+
+/** Score and overs at each wicket, including batsmen who retired out. */
+export function fallOfWickets(
+  balls: BallRecord[],
+  retirements: RetirementRecord[],
+  name: (id: string | null) => string,
+) {
+  const falls = [
+    ...balls
+      .filter((b) => b.isWicket)
+      .map((b) => ({ at: b.sequence, id: b.dismissedId })),
+    ...retirements
+      .filter((r) => r.isOut)
+      .map((r) => ({ at: r.afterSequence, id: r.memberId })),
+  ].sort((a, b) => a.at - b.at); // the ball's own wicket stays first
+  return falls.map(({ at, id }, i) => {
+    const upTo = balls.filter((b) => b.sequence <= at);
+    return {
+      wicket: i + 1,
+      runs: upTo.reduce((s, b) => s + b.runs + b.extras, 0),
+      overs: oversText(
+        upTo.filter((b) => b.extraType !== 'WIDE' && b.extraType !== 'NO_BALL')
+          .length,
+      ),
+      batsman: name(id),
+    };
+  });
 }
 
 export type LastAction = 'BALL' | 'RETIREMENT' | 'END_INNINGS';

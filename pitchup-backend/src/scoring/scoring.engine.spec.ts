@@ -3,10 +3,13 @@ import {
   battingCard,
   bowlingCard,
   canEndInnings,
+  fallOfWickets,
   inningsOver,
   lastAction,
+  loneBatsman,
   matchResult,
   nextCrease,
+  outBatsmen,
   oversText,
   resolveDelivery,
   retiredBatsmen,
@@ -283,7 +286,7 @@ describe('retired hurt', () => {
   });
   const state = (p: object = {}) => ({
     balls: [at(1, 'A', 'B')],
-    retirements: [{ memberId: 'A', afterSequence: 1 }],
+    retirements: [{ memberId: 'A', isOut: false, afterSequence: 1 }],
     strikerId: null as string | null,
     nonStrikerId: 'B' as string | null,
     ...p,
@@ -302,8 +305,8 @@ describe('retired hurt', () => {
   it('can retire a second time', () => {
     const balls = [at(1, 'A', 'B'), at(2, 'A', 'B')];
     const retirements = [
-      { memberId: 'A', afterSequence: 1 },
-      { memberId: 'A', afterSequence: 2 },
+      { memberId: 'A', isOut: false, afterSequence: 1 },
+      { memberId: 'A', isOut: false, afterSequence: 2 },
     ];
     expect(retiredBatsmen(state({ balls, retirements }))).toEqual(['A']);
   });
@@ -344,5 +347,89 @@ describe('lastAction', () => {
     expect(lastAction(inn(4, [3]))).toBe('BALL');
     expect(lastAction(inn(0, [0]))).toBe('RETIREMENT');
     expect(lastAction(inn(0, []))).toBeNull();
+  });
+});
+
+describe('last man stands', () => {
+  const side = {
+    strikerId: null as string | null,
+    nonStrikerId: 'C' as string | null,
+    side: ['A', 'B', 'C'],
+    out: ['A', 'B'],
+    retired: [] as string[],
+    lastManStands: true,
+  };
+
+  it('lets the last batsman bat on, whichever end he is at', () => {
+    expect(loneBatsman(side)).toBe('C');
+    expect(loneBatsman({ ...side, lastManStands: false })).toBeNull();
+  });
+
+  it('waits while someone fit can still come in', () => {
+    expect(loneBatsman({ ...side, out: ['A'] })).toBeNull();
+  });
+
+  it('does not wait for a batsman who retired hurt', () => {
+    const hurt = { ...side, out: ['A'], retired: ['B'] };
+    expect(loneBatsman(hurt)).toBe('C');
+    expect(canEndInnings(hurt)).toBe(false);
+    // once he is out as well, the scorer may close the innings
+    expect(
+      canEndInnings({ ...hurt, nonStrikerId: null, out: ['A', 'C'] }),
+    ).toBe(true);
+  });
+
+  it('keeps him on strike after odd runs and at the end of an over', () => {
+    const alone = { strikerId: 'C', nonStrikerId: null };
+    expect(nextCrease(alone, 1, null, true)).toEqual(alone);
+    expect(nextCrease(alone, 0, 'C', false)).toEqual({
+      strikerId: null,
+      nonStrikerId: null,
+    });
+  });
+
+  it('needs one more wicket, which also changes the winning margin', () => {
+    const innings = {
+      legalBalls: 5,
+      wickets: 2,
+      runs: 10,
+      oversPerInnings: 5,
+      battingSideSize: 3,
+      target: null,
+    };
+    expect(inningsOver(innings)).toBe('all_out');
+    expect(inningsOver({ ...innings, lastManStands: true })).toBeNull();
+    expect(inningsOver({ ...innings, wickets: 3, lastManStands: true })).toBe(
+      'all_out',
+    );
+    const first = { battingTeamId: 'x', runs: 9, wickets: 3 };
+    const second = { battingTeamId: 'y', runs: 10, wickets: 2 };
+    expect(matchResult(first, second, 3, true).margin).toBe(1);
+  });
+});
+
+describe('retired out', () => {
+  const out = { memberId: 'A', isOut: true, afterSequence: 1 };
+
+  it('is out and can not come back, unlike retired hurt', () => {
+    const innings = {
+      balls: [],
+      retirements: [out],
+      strikerId: null,
+      nonStrikerId: 'B',
+    };
+    expect(retiredBatsmen(innings)).toEqual([]);
+    expect(outBatsmen(innings)).toEqual(['A']);
+  });
+
+  it('shows on the batting card and in the fall of wickets', () => {
+    const balls = [
+      ball(0, { sequence: 1, batsmanId: 'A', nonStrikerId: 'B', runs: 4 }),
+    ];
+    const card = battingCard(balls, (id) => id ?? '', ['B'], [], ['A']);
+    expect(card[0]).toMatchObject({ isOut: true, dismissal: 'retired out' });
+    expect(fallOfWickets(balls, [out], (id) => id ?? '')).toEqual([
+      { wicket: 1, runs: 4, overs: '0.1', batsman: 'A' },
+    ]);
   });
 });

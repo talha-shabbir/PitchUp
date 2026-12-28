@@ -22,14 +22,19 @@ import {
   battingCard,
   bowlingCard,
   canEndInnings,
+  fallOfWickets,
   inningsOver,
   lastAction,
+  loneBatsman,
   matchResult,
   nextCrease,
+  outBatsmen,
   oversText,
   resolveDelivery,
   retiredBatsmen,
+  retiredOut,
   wicketError,
+  wicketsToFall,
   type BallRecord,
 } from './scoring.engine';
 import { lineupError, lockedPlayers } from './lineup';
@@ -156,6 +161,7 @@ export class ScoringService {
           status: 'IN_PROGRESS',
           scorerId: userId,
           oversPerInnings: dto.oversPerInnings,
+          lastManStands: dto.lastManStands ?? false,
           tossWinnerTeamId: tossWinner.id,
           tossDecision: dto.tossDecision,
           startedAt: new Date(),
@@ -219,9 +225,10 @@ export class ScoringService {
       );
     }
     // a smaller side could already be all out without the innings having ended
-    if (innings.battingTeamId === team.id && next.size < innings.wickets + 2) {
+    const fewest = innings.wickets + (match.lastManStands ? 1 : 2);
+    if (innings.battingTeamId === team.id && next.size < fewest) {
       throw new BadRequestException(
-        `${team.name} have lost ${innings.wickets} wickets, so they need at least ${innings.wickets + 2} players`,
+        `${team.name} have lost ${innings.wickets} wickets, so they need at least ${fewest} players`,
       );
     }
 
@@ -260,11 +267,7 @@ export class ScoringService {
     const noBallsYet = innings.balls.length === 0;
     const data: Prisma.InningsUpdateInput = {};
 
-    const out = new Set(
-      innings.balls
-        .filter((b) => b.isWicket && b.dismissedId)
-        .map((b) => b.dismissedId),
-    );
+    const out = new Set(outBatsmen(innings));
     const pickBatsman = (
       slot: 'strikerId' | 'nonStrikerId',
       id: string | undefined,
@@ -327,7 +330,11 @@ export class ScoringService {
     const innings = this.assertScoring(match, userId);
     const { batting, bowling } = this.sides(match, innings);
 
-    if (!innings.strikerId || !innings.nonStrikerId) {
+    // the last man may face alone; everyone else needs a partner
+    const lone = loneBatsman(this.battingSide(match, innings));
+    const strikerId = lone ?? innings.strikerId;
+    const nonStrikerId = lone ? null : innings.nonStrikerId;
+    if (!strikerId || (!nonStrikerId && !lone)) {
       throw new BadRequestException(
         'Select the next batsman before recording a ball',
       );
@@ -346,14 +353,11 @@ export class ScoringService {
         throw new BadRequestException('Choose how the batsman was out');
       const error = wicketError(dto.extraType, dto.wicketType);
       if (error) throw new BadRequestException(error);
-      dismissedId = dto.dismissedId ?? innings.strikerId;
-      if (dto.wicketType !== 'RUN_OUT' && dismissedId !== innings.strikerId) {
+      dismissedId = dto.dismissedId ?? strikerId;
+      if (dto.wicketType !== 'RUN_OUT' && dismissedId !== strikerId) {
         throw new BadRequestException('Only the striker can be out this way');
       }
-      if (
-        dismissedId !== innings.strikerId &&
-        dismissedId !== innings.nonStrikerId
-      ) {
+      if (dismissedId !== strikerId && dismissedId !== nonStrikerId) {
         throw new BadRequestException(
           'The dismissed batsman must be at the crease',
         );
@@ -379,7 +383,7 @@ export class ScoringService {
     const wickets = innings.wickets + (isWicket ? 1 : 0);
     const overEnded = legal && legalBalls % BALLS_PER_OVER === 0;
     const crease = nextCrease(
-      { strikerId: innings.strikerId, nonStrikerId: innings.nonStrikerId },
+      { strikerId, nonStrikerId },
       dto.runs,
       dismissedId,
       overEnded,
@@ -390,8 +394,8 @@ export class ScoringService {
       sequence: innings.balls.length + 1,
       overNumber: Math.floor(innings.legalBalls / BALLS_PER_OVER),
       ballInOver: (innings.legalBalls % BALLS_PER_OVER) + 1,
-      batsmanId: innings.strikerId,
-      nonStrikerId: innings.nonStrikerId,
+      batsmanId: strikerId,
+      nonStrikerId,
       bowlerId: innings.bowlerId,
       runs: batRuns,
       extraType: dto.extraType,
@@ -426,6 +430,7 @@ export class ScoringService {
           oversPerInnings: match.oversPerInnings ?? 20,
           battingSideSize: this.playingXi(match, batting).length,
           target: innings.target,
+          lastManStands: match.lastManStands,
         });
         if (finished) {
           const balls = await tx.ball.findMany({
@@ -458,12 +463,17 @@ export class ScoringService {
     return this.getState(matchId, userId);
   }
 
-  // ---------- retired hurt ----------
+  // ---------- retiring ----------
 
-  /** A batsman leaves the field injured: not a wicket, and they may return. */
+  /**
+   * A batsman leaves the crease without being dismissed. Retired hurt is not a
+   * wicket and they may return; retired out is a wicket no bowler gets.
+   */
   async retire(matchId: string, userId: string, dto: RetireDto) {
     const match = await this.load(matchId);
     const innings = this.assertScoring(match, userId);
+    const isOut = dto.isOut ?? false;
+    const wickets = innings.wickets + (isOut ? 1 : 0);
     const slot =
       dto.batsmanId === innings.strikerId
         ? ('strikerId' as const)
@@ -474,26 +484,47 @@ export class ScoringService {
       throw new BadRequestException('Only a batsman at the crease can retire');
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    const resultText = await this.prisma.$transaction(async (tx) => {
       // matching on the slot stops a double tap from retiring them twice
       const { count } = await tx.innings.updateMany({
         where: { id: innings.id, [slot]: dto.batsmanId },
-        data: { [slot]: null },
+        data: { [slot]: null, wickets },
       });
       if (count === 0) {
         throw new ConflictException('That batsman has already left the crease');
       }
-      await tx.retirement.create({
+      const retirement = await tx.retirement.create({
         data: {
           inningsId: innings.id,
           memberId: dto.batsmanId,
+          isOut,
           afterSequence: innings.balls.length,
           strikerId: innings.strikerId,
           nonStrikerId: innings.nonStrikerId,
           bowlerId: innings.bowlerId,
         },
       });
+      const { batting } = this.sides(match, innings);
+      const allOut =
+        isOut &&
+        wickets >=
+          wicketsToFall(
+            this.playingXi(match, batting).length,
+            match.lastManStands,
+          );
+      if (!allOut) return null;
+      return this.completeInnings(
+        tx,
+        match,
+        {
+          ...innings,
+          wickets,
+          retirements: [...innings.retirements, retirement],
+        },
+        innings.balls,
+      );
     });
+    if (resultText) await this.notifyFinished(match, resultText);
     return this.getState(matchId, userId);
   }
 
@@ -570,12 +601,20 @@ export class ScoringService {
 
       // someone retired after the last ball: put everyone back where they were
       if (action === 'RETIREMENT') {
-        const { id, strikerId, nonStrikerId, bowlerId } =
+        const { id, isOut, strikerId, nonStrikerId, bowlerId } =
           innings.retirements.at(-1)!;
         await tx.retirement.delete({ where: { id } });
         await tx.innings.update({
           where: { id: innings.id },
-          data: { strikerId, nonStrikerId, bowlerId },
+          data: {
+            strikerId,
+            nonStrikerId,
+            bowlerId,
+            // retiring out may have cost a wicket and even ended the innings
+            wickets: innings.wickets - (isOut ? 1 : 0),
+            status: 'IN_PROGRESS',
+            completedAt: null,
+          },
         });
         return;
       }
@@ -594,7 +633,9 @@ export class ScoringService {
           completedAt: null,
           runs: remaining.reduce((s, b) => s + b.runs + b.extras, 0),
           extras: remaining.reduce((s, b) => s + b.extras, 0),
-          wickets: remaining.filter((b) => b.isWicket).length,
+          wickets:
+            remaining.filter((b) => b.isWicket).length +
+            retiredOut(innings.retirements).length,
           legalBalls: remaining.filter(legal).length,
           strikerId: last.batsmanId,
           nonStrikerId: last.nonStrikerId,
@@ -633,6 +674,7 @@ export class ScoringService {
       name,
       [crease.strikerId, crease.nonStrikerId],
       retiredBatsmen({ ...crease, balls, retirements: innings.retirements }),
+      retiredOut(innings.retirements),
     );
     const bowl = bowlingCard(balls);
     await tx.battingFigure.createMany({
@@ -701,6 +743,7 @@ export class ScoringService {
         wickets: innings.wickets,
       },
       battingXi.length,
+      match.lastManStands,
     );
     const { host, away } = this.teams(match);
     const winnerName = result.winnerTeamId === host.id ? host.name : away.name;
@@ -841,16 +884,22 @@ export class ScoringService {
   private canEnd(match: LoadedMatch, innings: LoadedInnings) {
     return (
       innings.status === 'IN_PROGRESS' &&
-      canEndInnings({
-        strikerId: innings.strikerId,
-        nonStrikerId: innings.nonStrikerId,
-        side: this.playingXi(match, this.sides(match, innings).batting).map(
-          (p) => p.id,
-        ),
-        out: innings.balls.flatMap((b) => b.dismissedId ?? []),
-        retired: retiredBatsmen(innings),
-      })
+      canEndInnings(this.battingSide(match, innings))
     );
+  }
+
+  /** Who is in, out, hurt and still to bat; what the engine's rules need. */
+  private battingSide(match: LoadedMatch, innings: LoadedInnings) {
+    return {
+      strikerId: innings.strikerId,
+      nonStrikerId: innings.nonStrikerId,
+      side: this.playingXi(match, this.sides(match, innings).batting).map(
+        (p) => p.id,
+      ),
+      out: outBatsmen(innings),
+      retired: retiredBatsmen(innings),
+      lastManStands: match.lastManStands,
+    };
   }
 
   private assertScoring(match: LoadedMatch, userId: string) {
@@ -904,6 +953,7 @@ export class ScoringService {
         name,
         [inn.strikerId, inn.nonStrikerId],
         retired,
+        retiredOut(inn.retirements),
       ).map((r) => ({ ...r, name: name(r.memberId) }));
       const bowl = bowlingCard(balls).map((r) => ({
         ...r,
@@ -920,22 +970,6 @@ export class ScoringService {
         inn.balls
           .filter((b) => b.extraType === t)
           .reduce((s, b) => s + b.extras, 0);
-      const fallOfWickets = inn.balls
-        .filter((b) => b.isWicket)
-        .map((b, i) => {
-          const upTo = inn.balls.filter((x) => x.sequence <= b.sequence);
-          return {
-            wicket: i + 1,
-            runs: upTo.reduce((s, x) => s + x.runs + x.extras, 0),
-            overs: oversText(
-              upTo.filter((x) =>
-                ['NONE', 'BYE', 'LEG_BYE'].includes(x.extraType),
-              ).length,
-            ),
-            batsman: name(b.dismissedId),
-          };
-        });
-
       return {
         id: inn.id,
         number: inn.number,
@@ -968,11 +1002,14 @@ export class ScoringService {
         bowlerId: inn.bowlerId,
         previousOverBowlerId:
           inn.legalBalls % BALLS_PER_OVER === 0 && last ? last.bowlerId : null,
-        outBatsmen: inn.balls
-          .filter((b) => b.isWicket && b.dismissedId)
-          .map((b) => b.dismissedId!),
+        outBatsmen: outBatsmen(inn),
         retiredBatsmen: retired,
         canEndInnings: this.canEnd(match, inn),
+        // last man stands: he may face the next ball without a partner
+        loneBatsmanId:
+          inn.status === 'IN_PROGRESS'
+            ? loneBatsman(this.battingSide(match, inn))
+            : null,
         thisOver: thisOver.map((b) => ({
           label: ballLabel(b),
           isWicket: b.isWicket,
@@ -981,7 +1018,7 @@ export class ScoringService {
         })),
         batting: bat,
         bowling: bowl,
-        fallOfWickets,
+        fallOfWickets: fallOfWickets(balls, inn.retirements, name),
       };
     });
 
@@ -1041,6 +1078,7 @@ export class ScoringService {
       toss: match.tossWinnerTeamId
         ? { winnerTeamId: match.tossWinnerTeamId, decision: match.tossDecision }
         : null,
+      lastManStands: match.lastManStands,
       cancellation:
         match.status === 'CANCELLED'
           ? {

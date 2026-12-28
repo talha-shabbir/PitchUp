@@ -1,8 +1,10 @@
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
+  IsOptional,
   IsString,
   Max,
   Min,
@@ -19,6 +21,11 @@ export class StartMatchDto {
   @Min(1)
   @Max(50)
   oversPerInnings!: number;
+
+  // local rule: the last batsman may bat on alone
+  @IsOptional()
+  @IsBoolean()
+  lastManStands?: boolean;
 
   // the playing XI of each team (TeamMember ids); sizes are checked in lineup.ts
   @IsArray()

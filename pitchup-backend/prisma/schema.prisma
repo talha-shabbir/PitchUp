@@ -191,6 +191,8 @@ model Match {
   completedAt      DateTime?
   winnerTeamId     String?
   resultText       String?
+  // local rule: the last batsman may bat on alone
+  lastManStands    Boolean       @default(false)
   // set when a captain cancels; both stay null when an admin does
   cancelReason      String?
   cancelledByTeamId String?
@@ -309,7 +311,7 @@ model Ball {
   overNumber   Int
   ballInOver   Int
   batsmanId    String
-  nonStrikerId String
+  nonStrikerId String? // null = the last man was batting alone
   bowlerId     String
   runs         Int
   extraType    ExtraType   @default(NONE)
@@ -323,13 +325,15 @@ model Ball {
   @@unique([inningsId, sequence])
 }
 
-// A batsman who left the field hurt. Not a wicket, and they may bat again.
+// A batsman who left the crease without being dismissed by a ball. Retired hurt
+// is not a wicket and they may bat again; retired out (isOut) is a wicket.
 // Keeps who was in at that moment so that undo can put them back.
 model Retirement {
   id            String   @id @default(uuid())
   inningsId     String
   innings       Innings  @relation(fields: [inningsId], references: [id], onDelete: Cascade)
   memberId      String
+  isOut         Boolean  @default(false)
   afterSequence Int // the last ball bowled before they left; 0 = none yet
   strikerId     String?
   nonStrikerId  String?

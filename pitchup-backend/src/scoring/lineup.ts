@@ -28,7 +28,7 @@ interface InningsUse {
   bowlerId: string | null;
   balls: {
     batsmanId: string;
-    nonStrikerId: string;
+    nonStrikerId: string | null;
     bowlerId: string;
     dismissedId: string | null;
     fielderId: string | null;
