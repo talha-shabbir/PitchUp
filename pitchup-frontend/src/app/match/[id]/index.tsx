@@ -27,6 +27,8 @@ import { isActiveStatus } from '../../../constants/matchStatus';
 import { cancelText, formatDateTime } from '../../../lib/format';
 import { haptics } from '../../../lib/haptics';
 import { needsPlayersOpen } from '../../../lib/needPlayers';
+import { ContactButtons } from '../../../components/contact/ContactButtons';
+import { matchMessage } from '../../../lib/contact';
 import { PlaceDetail } from '../../../components/location/PlaceDetail';
 import { colors, radius, spacing } from '../../../theme';
 
@@ -119,6 +121,13 @@ export default function LiveMatch() {
   const batting = current ? (current.battingTeamId === state.home.id ? state.home : state.away) : null;
   const bowling = current ? (current.bowlingTeamId === state.home.id ? state.home : state.away) : null;
   const player = (pid: string | null) => [...state.home.players, ...state.away.players].find((p) => p.id === pid);
+  const [mySide, otherSide] = state.myCaptainTeamId === state.home.id ? [state.home, state.away] : [state.away, state.home];
+  const place = {
+    ground: state.ground,
+    city: state.city ?? '',
+    area: state.area ?? '',
+    mapsLink: state.mapsLink ?? '',
+  };
   const scoring = state.isScorer && live && current && batting && bowling;
 
   const undo = async () => {
@@ -213,16 +222,25 @@ export default function LiveMatch() {
       <ScreenHeader back title={`${state.home.name} vs ${state.away.name}`} />
       <View style={styles.details}>
         <PlaceDetail
-          place={{
-            ground: state.ground,
-            city: state.city ?? '',
-            area: state.area ?? '',
-            mapsLink: state.mapsLink ?? '',
-          }}
+          place={place}
           showMaps={state.status !== 'COMPLETED' && state.status !== 'CANCELLED'}
         />
         <Detail icon={CalendarDays} text={formatDateTime(state.matchDateTime)} />
       </View>
+
+      {/* during play the captains are both at the ground, and the scorer needs the space */}
+      {state.opponentCaptain && !live ? (
+        <Card style={styles.block}>
+          <ContactButtons
+            contact={state.opponentCaptain}
+            message={matchMessage(
+              { captain: mySide.captainName, team: mySide.name },
+              { captain: otherSide.captainName, team: otherSide.name },
+              { dateTime: formatDateTime(state.matchDateTime), place },
+            )}
+          />
+        </Card>
+      ) : null}
 
       {shown || state.resultText ? <ScoreHeader state={state} innings={shown} /> : null}
 

@@ -1,6 +1,7 @@
 import { apiClient } from './client';
 import type { MatchStatus } from './match';
 import type { MatchResult } from './result';
+import type { Contact } from '../lib/contact';
 
 export type ExtraType = 'NONE' | 'WIDE' | 'NO_BALL' | 'BYE' | 'LEG_BYE';
 export type WicketType = 'BOWLED' | 'CAUGHT' | 'LBW' | 'RUN_OUT' | 'STUMPED' | 'HIT_WICKET';
@@ -25,6 +26,7 @@ export interface ScoreTeam {
   id: string;
   name: string;
   captainId: string;
+  captainName: string;
   /** the playing XI; the whole squad until the match starts */
   players: PlayingPlayer[];
   /** in the squad but not playing; they can still field */
@@ -99,6 +101,8 @@ export interface ScoringState {
   result: MatchResult | null;
   /** the team I captain in this match, if any */
   myCaptainTeamId: string | null;
+  /** for the captains, until the match is over */
+  opponentCaptain: Contact | null;
   ground: string;
   city: string | null;
   area: string | null;

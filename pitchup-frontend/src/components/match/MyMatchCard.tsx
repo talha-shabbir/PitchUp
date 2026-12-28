@@ -1,10 +1,12 @@
 import React from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Ban, CalendarDays, ClipboardList, Hourglass, Mail, Phone, Play, Radio, Trophy, X } from 'lucide-react-native';
+import { Ban, CalendarDays, ClipboardList, Hourglass, Play, Radio, Trophy, X } from 'lucide-react-native';
 import { AppText, Avatar, Badge, Button, Card } from '../ui';
+import { ContactButtons } from '../contact/ContactButtons';
 import { PlaceDetail } from '../location/PlaceDetail';
 import { colors, radius, spacing } from '../../theme';
+import { matchMessage } from '../../lib/contact';
 import { formatName } from '../../lib/format';
 import { STATUS_LABEL, STATUS_TONE, getStatusActions } from '../../constants/matchStatus';
 import type { MyMatchItem } from '../../data/mappers';
@@ -18,9 +20,11 @@ interface Props {
 
 export function MyMatchCard({ match, onConfirm, onCancel }: Props) {
   const isChallenger = match.challengingTeamId === match.myTeamId;
-  const opponent = isChallenger
-    ? { captain: match.homeCaptainName, email: match.homeCaptainEmail, phone: match.homeCaptainPhone }
-    : { captain: match.challengingCaptainName, email: match.challengingCaptainEmail, phone: match.challengingCaptainPhone };
+  const home = { name: match.homeCaptainName, phone: match.homeCaptainPhone, email: match.homeCaptainEmail };
+  const challenger = { name: match.challengingCaptainName, phone: match.challengingCaptainPhone, email: match.challengingCaptainEmail };
+  const homeSide = { captain: home.name, team: match.homeTeamName };
+  const challengerSide = { captain: challenger.name, team: match.challengingTeamName };
+  const message = isChallenger ? matchMessage(challengerSide, homeSide, match) : matchMessage(homeSide, challengerSide, match);
   // players can follow the match, but only captains confirm, cancel or call
   const actions = match.isCaptain && !match.needsResult ? getStatusActions(match.status, isChallenger) : [];
   // an unscored match is finished from its page: add a result, or answer one
@@ -104,20 +108,7 @@ export function MyMatchCard({ match, onConfirm, onCancel }: Props) {
 
       {match.isCaptain && match.status !== 'CANCELLED' && match.status !== 'COMPLETED' ? (
         <View style={styles.contact}>
-          <AppText variant="overline" color={colors.textSubtle}>
-            Opponent captain
-          </AppText>
-          <AppText variant="subheading" style={styles.captain}>
-            {opponent.captain}
-          </AppText>
-          <View style={styles.contactRow}>
-            {opponent.phone ? (
-              <ContactButton icon={Phone} label="Call" onPress={() => Linking.openURL(`tel:${opponent.phone}`)} />
-            ) : null}
-            {opponent.email ? (
-              <ContactButton icon={Mail} label="Email" onPress={() => Linking.openURL(`mailto:${opponent.email}`)} />
-            ) : null}
-          </View>
+          <ContactButtons contact={isChallenger ? home : challenger} message={message} />
         </View>
       ) : null}
 
@@ -169,17 +160,6 @@ function TeamSide({ name, caption, alignEnd }: { name: string; caption: string; 
   );
 }
 
-function ContactButton({ icon: Icon, label, onPress }: { icon: typeof Phone; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.contactBtn, pressed && styles.contactBtnPressed]}>
-      <Icon size={15} color={colors.primary} />
-      <AppText variant="label" color={colors.primary}>
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { marginBottom: spacing.sm - 4 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -211,18 +191,6 @@ const styles = StyleSheet.create({
   open: { marginTop: spacing.sm },
   noteText: { flex: 1 },
   contact: { marginTop: spacing.sm - 4, paddingTop: spacing.sm - 4, borderTopWidth: 1, borderTopColor: colors.divider },
-  captain: { marginTop: 2 },
-  contactRow: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xs },
-  contactBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primaryLight,
-  },
-  contactBtnPressed: { opacity: 0.8 },
   actions: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.sm },
   action: { flex: 1 },
 });
