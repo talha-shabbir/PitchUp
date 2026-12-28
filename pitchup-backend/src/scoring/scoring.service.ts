@@ -155,9 +155,10 @@ export class ScoringService {
       throw new BadRequestException('Choose two different opening batsmen');
     }
 
-    await this.prisma.$transaction([
-      this.prisma.match.update({
-        where: { id: matchId },
+    await this.prisma.$transaction(async (tx) => {
+      // only a match that is still waiting, so a double tap can't start it twice
+      const { count } = await tx.match.updateMany({
+        where: { id: matchId, status: 'CONFIRMED' },
         data: {
           status: 'IN_PROGRESS',
           scorerId: userId,
@@ -167,13 +168,14 @@ export class ScoringService {
           tossDecision: dto.tossDecision,
           startedAt: new Date(),
         },
-      }),
-      this.prisma.matchPlayer.createMany({
+      });
+      if (count === 0) throw this.changed();
+      await tx.matchPlayer.createMany({
         data: chosen.flatMap(({ team, playerIds }) =>
           this.playerRows(matchId, team, playerIds),
         ),
-      }),
-      this.prisma.innings.create({
+      });
+      await tx.innings.create({
         data: {
           matchId,
           number: 1,
@@ -183,8 +185,8 @@ export class ScoringService {
           nonStrikerId: dto.nonStrikerId,
           bowlerId: dto.bowlerId,
         },
-      }),
-    ]);
+      });
+    });
 
     // the captain who pressed start already knows; tell everyone else
     await this.notifications.notify(
@@ -410,6 +412,7 @@ export class ScoringService {
     let resultText: string | null = null;
     try {
       await this.prisma.$transaction(async (tx) => {
+        await this.lockUnchanged(tx, match);
         await tx.ball.create({ data: ball });
         await tx.innings.update({
           where: { id: innings.id },
@@ -486,6 +489,7 @@ export class ScoringService {
     }
 
     const resultText = await this.prisma.$transaction(async (tx) => {
+      await this.lockUnchanged(tx, match);
       // matching on the slot stops a double tap from retiring them twice
       const { count } = await tx.innings.updateMany({
         where: { id: innings.id, [slot]: dto.batsmanId },
@@ -538,9 +542,10 @@ export class ScoringService {
         'An innings can only be ended when every batsman left has retired hurt',
       );
     }
-    const resultText = await this.prisma.$transaction((tx) =>
-      this.completeInnings(tx, match, innings, innings.balls, true),
-    );
+    const resultText = await this.prisma.$transaction(async (tx) => {
+      await this.lockUnchanged(tx, match);
+      return this.completeInnings(tx, match, innings, innings.balls, true);
+    });
     if (resultText) await this.notifyFinished(match, resultText);
     return this.getState(matchId, userId);
   }
@@ -565,6 +570,7 @@ export class ScoringService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      await this.lockUnchanged(tx, match);
       let innings = match.innings.at(-1);
       if (!innings) throw new BadRequestException('There is nothing to undo');
 
@@ -649,6 +655,45 @@ export class ScoringService {
   }
 
   // ---------- internals ----------
+
+  /**
+   * Makes scoring actions wait for each other, and stops one that was worked
+   * out from an old score (a double tap, or undo and a new ball together).
+   */
+  private async lockUnchanged(tx: Tx, match: LoadedMatch) {
+    await tx.$queryRaw`SELECT id FROM "Match" WHERE id = ${match.id} FOR UPDATE`;
+    const now = await tx.match.findUniqueOrThrow({
+      where: { id: match.id },
+      select: {
+        status: true,
+        innings: {
+          orderBy: { number: 'asc' },
+          select: {
+            status: true,
+            _count: { select: { balls: true, retirements: true } },
+          },
+        },
+      },
+    });
+    const same =
+      now.status === match.status &&
+      now.innings.length === match.innings.length &&
+      now.innings.every((inn, i) => {
+        const before = match.innings[i];
+        return (
+          inn.status === before.status &&
+          inn._count.balls === before.balls.length &&
+          inn._count.retirements === before.retirements.length
+        );
+      });
+    if (!same) throw this.changed();
+  }
+
+  private changed() {
+    return new ConflictException(
+      'The score has just changed. Check the scorecard and try again.',
+    );
+  }
 
   private async completeInnings(
     tx: Tx,
