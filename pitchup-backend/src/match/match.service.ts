@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
+import { mySide } from './my-side';
 import { MatchStatus } from '../../generated/prisma/enums';
 
 
@@ -14,6 +15,21 @@ const ALLOWED_TRANSITIONS: Record<MatchStatus, MatchStatus[]> = {
     CANCELLED: [],
 };
 
+// teams the user captains or plays in
+const inTeam = (userId: string) => ({
+  OR: [{ captainId: userId }, { members: { some: { userId } } }],
+});
+
+// the innings the user batted or bowled in: proof that they played
+const myInnings = (userId: string) => ({
+  where: {
+    OR: [
+      { battingFigures: { some: { userId } } },
+      { bowlingFigures: { some: { userId } } },
+    ],
+  },
+  select: { id: true },
+});
 
 @Injectable()
 export class MatchService {
@@ -22,35 +38,54 @@ export class MatchService {
       private notifications: NotificationService,
     ) { }
 
-    async findMine(userId: string) {
-        return this.prisma.match.findMany({
-            where: {
-                OR: [
-                    // I'm the captain of the team that posted the match request
-                    { matchRequest: { team: { captainId: userId } } },
-                    // I'm the captain of the team that challenged and got accepted
-                    { challenge: { challengingTeam: { captainId: userId } } },
-                ],
-            },
-            include: {
-                matchRequest: {
-                    include: {
-                        team: {
-                            include: { captain: { select: { name: true, email: true, phone: true } } },
-                        },
-                    },
-                },
-                challenge: {
-                    include: {
-                        challengingTeam: {
-                            include: { captain: { select: { name: true, email: true, phone: true } } },
-                        },
-                    },
-                },
-            },
-            orderBy: { matchDateTime: 'asc' },
-        });
-    }
+  // Every match of a team the user captains or plays in. Players get a
+  // view-only version: myRole tells the app to hide the captain's buttons, and
+  // the captains' contact details are left out of the response.
+  async findMine(userId: string) {
+    const team = {
+      include: {
+        captain: { select: { name: true, email: true, phone: true } },
+        members: { where: { userId }, select: { createdAt: true } },
+      },
+    };
+    const matches = await this.prisma.match.findMany({
+      where: {
+        OR: [
+          { matchRequest: { team: inTeam(userId) } },
+          { challenge: { challengingTeam: inTeam(userId) } },
+        ],
+      },
+      include: {
+        matchRequest: { include: { team } },
+        challenge: { include: { challengingTeam: team } },
+        innings: myInnings(userId),
+      },
+      orderBy: { matchDateTime: 'asc' },
+    });
+
+    return matches.flatMap(({ innings, ...match }) => {
+      const host = match.matchRequest.team;
+      const away = match.challenge.challengingTeam;
+      const myTeam = mySide({ ...match, innings }, [host, away], userId);
+      if (!myTeam) return []; // finished before they joined
+      const isCaptain = myTeam.captainId === userId;
+
+      const present = ({ members: _members, ...t }: typeof host) => ({
+        ...t,
+        captain: isCaptain
+          ? t.captain
+          : { name: t.captain.name, email: null, phone: null },
+      });
+
+      return {
+        ...match,
+        myTeamId: myTeam.id,
+        myRole: isCaptain ? ('CAPTAIN' as const) : ('PLAYER' as const),
+        matchRequest: { ...match.matchRequest, team: present(host) },
+        challenge: { ...match.challenge, challengingTeam: present(away) },
+      };
+    });
+  }
 
       async updateStatus(id: string, userId: string, newStatus: MatchStatus) {
     const match = await this.prisma.match.findUnique({
@@ -125,17 +160,13 @@ export class MatchService {
     return updated;
   }
 
-  // Every match the user is part of: as captain, or as a squad member of either team.
+  // The user's matches for the profile page, newest first. Same rule as findMine().
   async findHistory(userId: string) {
-    const inTeam = {
-      OR: [{ captainId: userId }, { members: { some: { userId } } }],
-    };
-
     const matches = await this.prisma.match.findMany({
       where: {
         OR: [
-          { matchRequest: { team: inTeam } },
-          { challenge: { challengingTeam: inTeam } },
+          { matchRequest: { team: inTeam(userId) } },
+          { challenge: { challengingTeam: inTeam(userId) } },
         ],
       },
       include: {
@@ -146,7 +177,7 @@ export class MatchService {
                 id: true,
                 name: true,
                 captainId: true,
-                members: { where: { userId }, select: { id: true } },
+                members: { where: { userId }, select: { createdAt: true } },
               },
             },
           },
@@ -158,21 +189,22 @@ export class MatchService {
                 id: true,
                 name: true,
                 captainId: true,
-                members: { where: { userId }, select: { id: true } },
+                members: { where: { userId }, select: { createdAt: true } },
               },
             },
           },
         },
+        innings: myInnings(userId),
       },
       orderBy: { matchDateTime: 'desc' },
     });
 
-    return matches.map((m) => {
+    return matches.flatMap((m) => {
       const host = m.matchRequest.team;
       const challenger = m.challenge.challengingTeam;
-      const playedForHost = host.captainId === userId || host.members.length > 0;
-      const myTeam = playedForHost ? host : challenger;
-      const opponent = playedForHost ? challenger : host;
+      const myTeam = mySide(m, [host, challenger], userId);
+      if (!myTeam) return []; // finished before they joined
+      const opponent = myTeam === host ? challenger : host;
       return {
         id: m.id,
         matchDateTime: m.matchDateTime,
