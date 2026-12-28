@@ -89,3 +89,47 @@ describe('MatchService.findMine', () => {
     expect(match.challenge.challengingTeam).not.toHaveProperty('members');
   });
 });
+
+describe('MatchService.updateStatus for squads', () => {
+  const update = jest.fn().mockResolvedValue({ id: 'm1' });
+  const notify = jest.fn<void, [{ userId: string; type: string }[]]>();
+  const side = (captainId: string, ...userIds: (string | null)[]) => ({
+    name: captainId,
+    captainId,
+    status: 'ACTIVE',
+    members: userIds.map((userId) => ({ userId })),
+  });
+  const service = new MatchService(
+    {
+      match: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue(
+            matchRow(
+              side('ali', 'ali', 'bilal', null),
+              side('omar', 'omar', 'zain'),
+            ),
+          ),
+        update,
+      },
+    } as never,
+    { notify } as never,
+  );
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('tells both squads, but not the captain who cancelled', async () => {
+    await service.updateStatus('m1', 'ali', 'CANCELLED');
+    const sent = notify.mock.calls[0][0];
+    expect(sent.map((n) => n.userId)).toEqual(['bilal', 'omar', 'zain']);
+    expect(sent.every((n) => n.type === 'MATCH_CANCELLED')).toBe(true);
+  });
+
+  it('does not let a squad player cancel the match', async () => {
+    await expect(
+      service.updateStatus('m1', 'bilal', 'CANCELLED'),
+    ).rejects.toThrow('You are not part of this match');
+    expect(update).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+});

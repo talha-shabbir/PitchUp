@@ -192,8 +192,8 @@ describe('MatchService.updateStatus', () => {
 
   const matchRow = (hostStatus: string, challengerStatus: string, status = 'CONFIRMED') => ({
     id: 'm1', status,
-    matchRequest: { team: { captainId: 'host-captain', status: hostStatus } },
-    challenge: { challengingTeam: { captainId: 'chal-captain', status: challengerStatus } },
+    matchRequest: { team: { captainId: 'host-captain', status: hostStatus, members: [] } },
+    challenge: { challengingTeam: { captainId: 'chal-captain', status: challengerStatus, members: [] } },
   });
 
   it('blocks a captain whose own team is SUSPENDED', async () => {

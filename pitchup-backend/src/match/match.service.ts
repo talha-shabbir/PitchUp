@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
+import { squadUserIds } from '../notification/squad-user-ids';
 import { mySide } from './my-side';
 import { MatchStatus } from '../../generated/prisma/enums';
 
@@ -30,6 +31,14 @@ const myInnings = (userId: string) => ({
   },
   select: { id: true },
 });
+
+// what updateStatus needs to know about each team
+const statusTeamSelect = {
+  captainId: true,
+  status: true,
+  name: true,
+  members: { select: { userId: true } },
+} as const;
 
 @Injectable()
 export class MatchService {
@@ -91,8 +100,8 @@ export class MatchService {
     const match = await this.prisma.match.findUnique({
       where: { id },
       include: {
-        matchRequest: { include: { team: { select: { captainId: true, status: true, name: true } } } },
-        challenge: { include: { challengingTeam: { select: { captainId: true, status: true, name: true } } } },
+        matchRequest: { include: { team: { select: statusTeamSelect } } },
+        challenge: { include: { challengingTeam: { select: statusTeamSelect } } },
       },
     });
 
@@ -142,19 +151,23 @@ export class MatchService {
       data: { status: newStatus },
     });
 
-    // tell the OTHER captain (the one who didn't press the button)
+    // tell everyone in both squads, except the captain who pressed the button
     if (newStatus === 'CONFIRMED' || newStatus === 'CANCELLED') {
       const host = match.matchRequest.team;
       const away = match.challenge.challengingTeam;
-      const [actor, other] = isHostCaptain ? [host, away] : [away, host];
+      const actor = isHostCaptain ? host : away;
       const confirmed = newStatus === 'CONFIRMED';
-      await this.notifications.notify({
-        userId: other.captainId,
-        type: confirmed ? 'MATCH_CONFIRMED' : 'MATCH_CANCELLED',
-        title: confirmed ? 'Match confirmed' : 'Match cancelled',
-        body: `${actor.name} ${confirmed ? 'confirmed' : 'cancelled'} the match at ${match.ground}.`,
-        matchId: match.id,
-      });
+      await this.notifications.notify(
+        squadUserIds([host, away], userId).map((id) => ({
+          userId: id,
+          type: confirmed
+            ? ('MATCH_CONFIRMED' as const)
+            : ('MATCH_CANCELLED' as const),
+          title: confirmed ? 'Match confirmed' : 'Match cancelled',
+          body: `${actor.name} ${confirmed ? 'confirmed' : 'cancelled'} the match at ${match.ground}.`,
+          matchId: match.id,
+        })),
+      );
     }
 
     return updated;

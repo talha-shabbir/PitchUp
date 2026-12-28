@@ -8,6 +8,7 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
+import { squadUserIds } from '../notification/squad-user-ids';
 import { memberRole } from '../team/member-role';
 import { StartMatchDto } from './dto/start-match.dto';
 import { SetPlayersDto } from './dto/set-players.dto';
@@ -147,15 +148,16 @@ export class ScoringService {
       }),
     ]);
 
-    // the captain who pressed start already knows; tell the other one
-    const other = host.captainId === userId ? away : host;
-    await this.notifications.notify({
-      userId: other.captainId,
-      type: 'MATCH_STARTED',
-      title: 'Match started',
-      body: `${host.name} vs ${away.name} is live. Follow the score.`,
-      matchId,
-    });
+    // the captain who pressed start already knows; tell everyone else
+    await this.notifications.notify(
+      squadUserIds([host, away], userId).map((id) => ({
+        userId: id,
+        type: 'MATCH_STARTED' as const,
+        title: 'Match started',
+        body: `${host.name} vs ${away.name} is live. Follow the score.`,
+        matchId,
+      })),
+    );
 
     return this.getState(matchId, userId);
   }
@@ -364,8 +366,8 @@ export class ScoringService {
     if (resultText) {
       const { host, away } = this.teams(match);
       await this.notifications.notify(
-        [host, away].map((team) => ({
-          userId: team.captainId,
+        squadUserIds([host, away]).map((id) => ({
+          userId: id,
           type: 'MATCH_COMPLETED' as const,
           title: 'Match finished',
           body: `${host.name} vs ${away.name}: ${resultText}. Tap to see the scorecard.`,
