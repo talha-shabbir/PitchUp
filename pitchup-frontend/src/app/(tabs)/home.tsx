@@ -10,7 +10,7 @@ import { RecommendedSection } from '../../components/match/RecommendedSection';
 import { NotificationBell } from '../../components/notifications/NotificationBell';
 import { createMatchRequest, getMatchRequests } from '../../api/matchRequest';
 import { sendChallenge } from '../../api/challenge';
-import { useIncomingChallenges, useMyMatches, useMyTeam, useRecommendations } from '../../data/hooks';
+import { useIncomingChallenges, useMyMatches, useMyTeam, useRecommendations, useTeamsPlayingIn } from '../../data/hooks';
 import { toMatchRequestItem, type MatchRequestItem } from '../../data/mappers';
 import { isActiveStatus } from '../../constants/matchStatus';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
@@ -20,6 +20,7 @@ export default function Home() {
   const toast = useToast();
   const confirm = useConfirm();
   const team = useMyTeam();
+  const playingIn = useTeamsPlayingIn();
   const matches = useMyMatches();
   const challenges = useIncomingChallenges();
   const recommendations = useRecommendations();
@@ -57,6 +58,7 @@ export default function Home() {
     setRefreshing(true);
     void loadRequests();
     team.reload();
+    playingIn.reload();
     matches.reload();
     challenges.reload();
     recommendations.reload();
@@ -73,12 +75,31 @@ export default function Home() {
   }, [requests, query, format]);
 
   const myTeam = team.data;
+  // the team they play in, for someone who captains none
+  const playerTeam = myTeam ? null : (playingIn.data[0] ?? null);
+  const otherTeams = playingIn.data.length - 1;
+  // until both have loaded we can't say "build your team" to anyone
+  const teamsKnown = !team.loading && !playingIn.loading && !team.error && !playingIn.error;
+  const hero = myTeam
+    ? { title: 'Ready for your next match?', text: 'Post an open match request or challenge a team below.' }
+    : playerTeam
+      ? {
+          title: `You play for ${playerTeam.name}${otherTeams > 0 ? ` and ${otherTeams} more` : ''}`,
+          text: 'Your captain arranges the matches. See your squad and record here.',
+        }
+      : teamsKnown
+        ? { title: 'Build your team', text: 'Create a team to host matches and challenge other sides.' }
+        : { title: 'Welcome to PitchUp', text: 'Find opponents and play local cricket.' };
   const played = matches.data.filter((m) => m.status === 'COMPLETED').length;
   const upcoming = matches.data.filter((m) => isActiveStatus(m.status)).length;
 
   const openMatches = (filter: 'upcoming' | 'played') => router.push({ pathname: '/matches', params: { filter } });
 
   const handleChallenge = async (item: MatchRequestItem) => {
+    if (!myTeam && playerTeam) {
+      toast.error('Only captains can challenge', `Ask ${playerTeam.name}'s captain to send this challenge.`);
+      return;
+    }
     if (!myTeam) {
       toast.error('Create a team first', 'You need a team before you can challenge others.');
       return;
@@ -139,7 +160,7 @@ export default function Home() {
                 PitchUp
               </AppText>
               <AppText variant="title" numberOfLines={1}>
-                {myTeam ? myTeam.name : 'Welcome'}
+                {myTeam?.name ?? playerTeam?.name ?? 'Welcome'}
               </AppText>
             </View>
           </View>
@@ -152,28 +173,33 @@ export default function Home() {
             <Trophy size={20} color="#FFFFFF" />
           </View>
           <AppText variant="title" color="#FFFFFF">
-            {myTeam ? 'Ready for your next match?' : 'Build your team'}
+            {hero.title}
           </AppText>
           <AppText variant="body" color="rgba(255,255,255,0.82)" style={styles.heroText}>
-            {myTeam
-              ? 'Post an open match request or challenge a team below.'
-              : 'Create a team to host matches and challenge other sides.'}
+            {hero.text}
           </AppText>
-          {team.loading ? null : myTeam ? (
+          {myTeam ? (
             <Pressable style={styles.heroBtn} onPress={() => setHostOpen(true)} accessibilityRole="button">
               <Plus size={18} color={colors.primary} />
               <AppText variant="button" color={colors.primary}>
                 Host a match
               </AppText>
             </Pressable>
-          ) : (
+          ) : playerTeam ? (
+            <Pressable style={styles.heroBtn} onPress={() => router.push('/team')} accessibilityRole="button">
+              <Users size={18} color={colors.primary} />
+              <AppText variant="button" color={colors.primary}>
+                View team
+              </AppText>
+            </Pressable>
+          ) : teamsKnown ? (
             <Pressable style={styles.heroBtn} onPress={() => router.push('/create-team')} accessibilityRole="button">
               <Users size={18} color={colors.primary} />
               <AppText variant="button" color={colors.primary}>
                 Create team
               </AppText>
             </Pressable>
-          )}
+          ) : null}
         </View>
 
         {/* Stats */}
