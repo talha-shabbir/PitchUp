@@ -209,6 +209,7 @@ function CaptainTeam({
           placeholder={addMode === 'email' ? 'player@email.com' : 'Player name'}
           value={newPlayer}
           onChangeText={setNewPlayer}
+          maxLength={addMode === 'email' ? undefined : 60}
           autoCapitalize={addMode === 'email' ? 'none' : 'words'}
           keyboardType={addMode === 'email' ? 'email-address' : 'default'}
           hint={addMode === 'email' ? 'Their stats will be tracked on their own profile.' : 'For players without a PitchUp account.'}

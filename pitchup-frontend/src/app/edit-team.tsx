@@ -91,6 +91,7 @@ function TeamForm({ team: t }: { team: Team }) {
         required
         icon={Shield}
         value={name}
+        maxLength={40}
         onChangeText={(v) => {
           setName(v);
           setNameError(null);

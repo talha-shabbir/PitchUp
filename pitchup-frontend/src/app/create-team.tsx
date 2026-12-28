@@ -59,6 +59,7 @@ export default function CreateTeam() {
           icon={Shield}
           placeholder="e.g. Islamabad Wolves"
           value={name}
+          maxLength={40}
           onChangeText={(v) => {
             setName(v);
             if (nameError) setNameError(null);

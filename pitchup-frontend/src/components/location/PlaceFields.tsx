@@ -27,6 +27,7 @@ export function PlaceFields({ value, onChange, errors, groundLabel, groundHint, 
         placeholder="e.g. Dream Arena"
         value={value.ground}
         onChangeText={(ground) => onChange({ ...value, ground })}
+        maxLength={150}
         hint={groundHint}
         error={errors?.ground}
       />
