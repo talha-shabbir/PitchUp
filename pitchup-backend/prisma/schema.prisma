@@ -83,6 +83,7 @@ model User {
   // are rejected, so a reset logs out every other device.
   passwordChangedAt DateTime?
   notifications     Notification[]
+  playerOffers      PlayerOffer[]
 }
 
 // What an emailed code is for. A sign-up code can't be used to reset a
@@ -124,6 +125,7 @@ model Team {
   matchRequests   MatchRequest[]
   challengeSent Challenge[]
   members       TeamMember[]
+  playerPosts   PlayerPost[]
 }
 
 model TeamMember {
@@ -196,6 +198,7 @@ model Match {
   // set when a captain cancels; both stay null when an admin does
   cancelReason      String?
   cancelledByTeamId String?
+  playerPosts      PlayerPost[]
   innings          Innings[]
   players          MatchPlayer[]
   result           MatchResult?
@@ -389,6 +392,9 @@ enum NotificationType {
   MATCH_COMPLETED
   RESULT_ENTERED
   RESULT_REJECTED
+  PLAYER_OFFER
+  PLAYER_ACCEPTED
+  PLAYER_DECLINED
 }
 
 model Notification {
@@ -404,4 +410,43 @@ model Notification {
   createdAt DateTime         @default(now())
 
   @@index([userId, createdAt])
+}
+
+// A captain is short of players for a match. Other players offer to play; an
+// accepted player joins the squad. One post per team and match.
+model PlayerPost {
+  id            String        @id @default(uuid())
+  teamId        String
+  team          Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  matchId       String
+  match         Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  // how many are wanted in total, including those already accepted
+  playersNeeded Int
+  role          Role? // null = any
+  note          String?
+  status        Status        @default(OPEN)
+  createdAt     DateTime      @default(now())
+  offers        PlayerOffer[]
+
+  @@unique([teamId, matchId])
+  @@index([matchId])
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model PlayerOffer {
+  id        String      @id @default(uuid())
+  postId    String
+  post      PlayerPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    OfferStatus @default(PENDING)
+  createdAt DateTime    @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId])
 }
