@@ -197,7 +197,7 @@ export class StatsService {
         resultText: true,
         innings: {
           where: { battingTeamId: teamId },
-          select: { runs: true, wickets: true, legalBalls: true },
+          select: { number: true, runs: true, wickets: true, legalBalls: true },
         },
         result: true,
       },
@@ -219,6 +219,11 @@ export class StatsService {
               m.challenge.challengingTeam.id,
             ).filter((t) => t.teamId === teamId)
           : m.innings,
+        wonChase:
+          m.winnerTeamId === teamId &&
+          (m.result?.acceptedAt
+            ? m.result.marginType === 'WICKETS'
+            : m.innings.some((i) => i.number === 2)),
       })),
     );
 

@@ -183,6 +183,8 @@ export interface TeamMatchInput {
   resultText: string | null;
   /** this team's completed innings totals */
   totals: { runs: number; wickets: number; legalBalls: number }[];
+  /** won batting second: they stopped because they won, not for lack of runs */
+  wonChase?: boolean;
 }
 
 export interface TeamRecord {
@@ -236,7 +238,7 @@ export function teamRecord(
         overs: oversText(t.legalBalls),
       };
       if (!highest || t.runs > highest.runs) highest = total;
-      if (!lowest || t.runs < lowest.runs) lowest = total;
+      if (!m.wonChase && (!lowest || t.runs < lowest.runs)) lowest = total;
     }
   }
 

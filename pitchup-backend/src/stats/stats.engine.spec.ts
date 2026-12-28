@@ -179,6 +179,14 @@ describe('teamRecord', () => {
     expect(r.lowestTotal?.runs).toBe(90);
   });
 
+  it('does not call a won chase the lowest total', () => {
+    const chase = { ...match('a', 1, 't1', 30), wonChase: true };
+    expect(teamRecord('t1', [chase]).lowestTotal).toBeNull();
+    const r = teamRecord('t1', [chase, match('b', 2, 't2', 90)]);
+    expect(r.lowestTotal?.runs).toBe(90);
+    expect(r.highestTotal?.runs).toBe(90);
+  });
+
   it('lists every match the team has played, newest first', () => {
     const ms = [1, 2, 3, 4, 5, 6, 7].map((d) =>
       match(`m${d}`, d, d % 2 ? 't1' : 'x', 100),
