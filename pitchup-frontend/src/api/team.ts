@@ -4,6 +4,11 @@ export function getMyTeam() {
   return apiClient('/team/mine');
 }
 
+// Teams the user plays in but does not captain (view only).
+export function getTeamsPlayingIn(): Promise<Team[]> {
+  return apiClient('/team/playing-in');
+}
+
 export function updateTeam(
   teamId: string,
   data: {

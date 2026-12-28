@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { getMyTeam } from '../api/team';
+import { getMyTeam, getTeamsPlayingIn, type Team } from '../api/team';
 import { getTeamStats, type TeamStats } from '../api/stats';
 import { getMyMatches } from '../api/match';
 import { getIncomingChallenges } from '../api/challenge';
@@ -55,6 +55,7 @@ function useFocusedLoader<T>(fetcher: () => Promise<T>, initial: T) {
 }
 
 const fetchTeam = () => getMyTeam();
+const fetchTeamsPlayingIn = () => getTeamsPlayingIn();
 const fetchMatches = async () => (await getMyMatches()).map(toMyMatchItem);
 const fetchChallenges = async () => ((await getIncomingChallenges()) as any[]).map(toChallengeItem);
 const fetchRecommendations = async () =>
@@ -67,6 +68,11 @@ const fetchRecommendations = async () =>
 // The team the user captains. Hosting and challenging depend on this one.
 export function useMyTeam() {
   return useFocusedLoader<any>(fetchTeam, null);
+}
+
+// Teams the user plays in for another captain. View only.
+export function useTeamsPlayingIn() {
+  return useFocusedLoader<Team[]>(fetchTeamsPlayingIn, []);
 }
 
 export function useTeamStats(teamId: string) {

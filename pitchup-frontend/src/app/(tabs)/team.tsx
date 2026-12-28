@@ -1,20 +1,22 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Building2, Mail, MapPin, Save, UserPlus, Users } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, useConfirm, useToast } from '../../components/ui';
 import { TeamOverview } from '../../components/team/TeamOverview';
 import { addTeamMember, removeTeamMember, updateTeam, type Team, type TeamMember } from '../../api/team';
-import { useMyTeam, useTeamStats } from '../../data/hooks';
+import { useMyTeam, useTeamsPlayingIn, useTeamStats } from '../../data/hooks';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
 import { SKILL_LEVELS, skillLabels } from '../../constants/skills';
 import { PLAYER_ROLES, roleLabels, type PlayerRole } from '../../constants/roles';
 import { colors, radius, spacing } from '../../theme';
 
 export default function TeamTab() {
-  const team = useMyTeam();
+  const own = useMyTeam();
+  const playingIn = useTeamsPlayingIn();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  if (team.loading) {
+  if (own.loading || playingIn.loading) {
     return (
       <Screen inTabs>
         <ActivityIndicator color={colors.primary} style={styles.loader} />
@@ -22,14 +24,38 @@ export default function TeamTab() {
     );
   }
 
-  if (!team.data) {
+  const reload = async () => {
+    await Promise.all([own.reload(), playingIn.reload()]);
+  };
+  const refresh = () => {
+    void own.refresh();
+    void playingIn.refresh();
+  };
+  const refreshing = own.refreshing || playingIn.refreshing;
+
+  // the team they captain comes first
+  const teams: Team[] = own.data ? [own.data, ...playingIn.data] : playingIn.data;
+  const selected = teams.find((t) => t.id === selectedId) ?? teams[0];
+  const error = (own.data ? null : own.error) ?? (teams.length ? null : playingIn.error);
+
+  // a failed request must not look like "you have no team"
+  if (error) {
     return (
-      <Screen inTabs>
+      <Screen inTabs refreshing={refreshing} onRefresh={refresh}>
+        <ScreenHeader title="Team" subtitle="Your squad and team profile." />
+        <EmptyState icon={Users} title="Couldn't load your team" message={error} actionLabel="Try again" onAction={reload} />
+      </Screen>
+    );
+  }
+
+  if (!selected) {
+    return (
+      <Screen inTabs refreshing={refreshing} onRefresh={refresh}>
         <ScreenHeader title="Team" subtitle="Your squad and team profile." />
         <EmptyState
           icon={Users}
           title="You don't have a team yet"
-          message="Create a team to host matches, challenge opponents and build your squad."
+          message="Create a team to host matches and challenge opponents, or ask your captain to add you with your email."
           actionLabel="Create team"
           onAction={() => router.push('/create-team')}
         />
@@ -37,17 +63,71 @@ export default function TeamTab() {
     );
   }
 
-  // keyed by team id so the form starts from the loaded team's values
-  return <TeamEditor key={team.data.id} team={team.data} refreshing={team.refreshing} onRefresh={team.refresh} onSaved={team.reload} />;
+  const switcher =
+    teams.length > 1 ? (
+      <View style={styles.switcher}>
+        {teams.map((t) => (
+          <Chip key={t.id} label={t.name} selected={t.id === selected.id} onPress={() => setSelectedId(t.id)} />
+        ))}
+      </View>
+    ) : null;
+
+  // keyed by team id so each team starts with its own form values and stats
+  return selected.id === own.data?.id ? (
+    <TeamEditor key={selected.id} team={selected} switcher={switcher} refreshing={refreshing} onRefresh={refresh} onSaved={reload} />
+  ) : (
+    <PlayerTeam
+      key={selected.id}
+      team={selected}
+      switcher={switcher}
+      canCreateTeam={!own.data}
+      refreshing={refreshing}
+      onRefresh={refresh}
+    />
+  );
+}
+
+// What a player sees: the same team, with nothing to edit.
+function PlayerTeam({
+  team,
+  switcher,
+  canCreateTeam,
+  refreshing,
+  onRefresh,
+}: {
+  team: Team;
+  switcher: React.ReactNode;
+  canCreateTeam: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const stats = useTeamStats(team.id);
+
+  const refreshAll = () => {
+    onRefresh();
+    void stats.reload();
+  };
+
+  return (
+    <Screen inTabs refreshing={refreshing} onRefresh={refreshAll}>
+      {switcher}
+      <TeamOverview team={team} stats={stats.data} />
+      {canCreateTeam ? (
+        <Button title="Create your own team" icon={Users} variant="outline" onPress={() => router.push('/create-team')} style={styles.createOwn} />
+      ) : null}
+    </Screen>
+  );
 }
 
 function TeamEditor({
   team: t,
+  switcher,
   refreshing,
   onRefresh,
   onSaved,
 }: {
   team: Team;
+  switcher: React.ReactNode;
   refreshing: boolean;
   onRefresh: () => void;
   onSaved: () => Promise<void>;
@@ -138,6 +218,7 @@ function TeamEditor({
 
   return (
     <Screen inTabs refreshing={refreshing} onRefresh={refreshAll}>
+      {switcher}
       <TeamOverview team={t} stats={stats.data} onRemovePlayer={removePlayer} />
 
       <Card style={styles.addCard}>
@@ -214,6 +295,8 @@ function TeamEditor({
 
 const styles = StyleSheet.create({
   loader: { marginTop: spacing.xl },
+  switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
+  createOwn: { marginTop: spacing.md },
   addCard: { marginTop: spacing.sm - 4 },
   segment: {
     flexDirection: 'row',
