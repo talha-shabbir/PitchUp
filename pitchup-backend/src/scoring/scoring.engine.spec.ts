@@ -2,11 +2,14 @@ import {
   ballLabel,
   battingCard,
   bowlingCard,
+  canEndInnings,
   inningsOver,
+  lastAction,
   matchResult,
   nextCrease,
   oversText,
   resolveDelivery,
+  retiredBatsmen,
   wicketError,
   type BallRecord,
 } from './scoring.engine';
@@ -269,5 +272,77 @@ describe('helpers', () => {
         11,
       ).by,
     ).toBe('tie');
+  });
+});
+
+describe('retired hurt', () => {
+  const at = (sequence: number, batsmanId: string, nonStrikerId: string) => ({
+    sequence,
+    batsmanId,
+    nonStrikerId,
+  });
+  const state = (p: object = {}) => ({
+    balls: [at(1, 'A', 'B')],
+    retirements: [{ memberId: 'A', afterSequence: 1 }],
+    strikerId: null as string | null,
+    nonStrikerId: 'B' as string | null,
+    ...p,
+  });
+
+  it('is off the field until they come back', () => {
+    expect(retiredBatsmen(state())).toEqual(['A']);
+    expect(retiredBatsmen(state({ strikerId: 'A' }))).toEqual([]);
+  });
+
+  it('stays back after a return, even once they are no longer at the crease', () => {
+    const balls = [at(1, 'A', 'B'), at(2, 'C', 'B'), at(3, 'B', 'A')];
+    expect(retiredBatsmen(state({ balls }))).toEqual([]);
+  });
+
+  it('can retire a second time', () => {
+    const balls = [at(1, 'A', 'B'), at(2, 'A', 'B')];
+    const retirements = [
+      { memberId: 'A', afterSequence: 1 },
+      { memberId: 'A', afterSequence: 2 },
+    ];
+    expect(retiredBatsmen(state({ balls, retirements }))).toEqual(['A']);
+  });
+
+  it('is on the card as not out', () => {
+    const card = battingCard([ball(0, { runs: 4 })], name, ['C', 'B'], ['A']);
+    const ali = card.find((r) => r.memberId === 'A')!;
+    expect(ali).toMatchObject({
+      runs: 4,
+      isOut: false,
+      dismissal: 'retired hurt',
+    });
+  });
+
+  it('lets the scorer end the innings only when just hurt batsmen are left', () => {
+    const end = {
+      strikerId: null,
+      nonStrikerId: 'B',
+      side: ['A', 'B', 'C'],
+      out: ['C'],
+      retired: ['A'],
+    };
+    expect(canEndInnings(end)).toBe(true);
+    expect(canEndInnings({ ...end, side: ['A', 'B', 'C', 'D'] })).toBe(false);
+    expect(canEndInnings({ ...end, strikerId: 'A', retired: [] })).toBe(false);
+  });
+});
+
+describe('lastAction', () => {
+  const inn = (balls: number, retiredAfter: number[], endedEarly = false) => ({
+    balls: Array(balls).fill(null),
+    retirements: retiredAfter.map((afterSequence) => ({ afterSequence })),
+    endedEarly,
+  });
+  it('takes things back newest first', () => {
+    expect(lastAction(inn(3, [3], true))).toBe('END_INNINGS');
+    expect(lastAction(inn(3, [3]))).toBe('RETIREMENT');
+    expect(lastAction(inn(4, [3]))).toBe('BALL');
+    expect(lastAction(inn(0, [0]))).toBe('RETIREMENT');
+    expect(lastAction(inn(0, []))).toBeNull();
   });
 });

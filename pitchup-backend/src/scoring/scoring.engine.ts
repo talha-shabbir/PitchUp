@@ -139,12 +139,14 @@ function dismissalText(ball: BallRecord, name: (id: string | null) => string) {
 
 /**
  * Batting card for one innings. `atCrease` adds batsmen who are in but have
- * not faced a ball yet, so they still appear on the card.
+ * not faced a ball yet, so they still appear on the card. `retired` are off
+ * the field hurt: not out, but shown as retired.
  */
 export function battingCard(
   balls: BallRecord[],
   name: (id: string | null) => string,
   atCrease: (string | null)[] = [],
+  retired: string[] = [],
 ): BattingRow[] {
   const rows = new Map<string, BattingRow>();
   const ensure = (id: string) => {
@@ -180,6 +182,7 @@ export function battingCard(
     }
   }
   for (const id of atCrease) if (id) ensure(id);
+  for (const id of retired) ensure(id).dismissal = 'retired hurt';
 
   return [...rows.values()]
     .map((r) => ({
@@ -309,4 +312,81 @@ export function inningsOver(params: {
   if (params.legalBalls >= params.oversPerInnings * BALLS_PER_OVER)
     return 'overs';
   return null;
+}
+
+// ---------- retired hurt ----------
+
+export interface RetirementRecord {
+  memberId: string;
+  /** the last ball bowled before they left; 0 = none yet */
+  afterSequence: number;
+}
+
+interface InningsProgress {
+  balls: Pick<BallRecord, 'sequence' | 'batsmanId' | 'nonStrikerId'>[];
+  retirements: RetirementRecord[];
+  strikerId: string | null;
+  nonStrikerId: string | null;
+}
+
+/**
+ * Batsmen who are off the field hurt right now. Someone who came back is at the
+ * crease, or was there for a ball bowled after they retired.
+ */
+export function retiredBatsmen(inn: InningsProgress): string[] {
+  const latest = new Map<string, number>();
+  for (const r of inn.retirements) {
+    latest.set(
+      r.memberId,
+      Math.max(r.afterSequence, latest.get(r.memberId) ?? 0),
+    );
+  }
+  return [...latest]
+    .filter(
+      ([id, after]) =>
+        id !== inn.strikerId &&
+        id !== inn.nonStrikerId &&
+        !inn.balls.some(
+          (b) =>
+            b.sequence > after && (b.batsmanId === id || b.nonStrikerId === id),
+        ),
+    )
+    .map(([id]) => id);
+}
+
+/**
+ * The scorer may close an innings by hand only when a batsman is needed and
+ * everyone left to bat has retired hurt.
+ */
+export function canEndInnings(params: {
+  strikerId: string | null;
+  nonStrikerId: string | null;
+  side: string[];
+  out: string[];
+  retired: string[];
+}) {
+  const { strikerId, nonStrikerId, side, out, retired } = params;
+  if ((strikerId && nonStrikerId) || retired.length === 0) return false;
+  return side.every(
+    (id) =>
+      id === strikerId ||
+      id === nonStrikerId ||
+      out.includes(id) ||
+      retired.includes(id),
+  );
+}
+
+export type LastAction = 'BALL' | 'RETIREMENT' | 'END_INNINGS';
+
+/** What undo would take back in this innings, or null if nothing happened yet. */
+export function lastAction(inn: {
+  endedEarly: boolean;
+  balls: unknown[];
+  retirements: { afterSequence: number }[];
+}): LastAction | null {
+  if (inn.endedEarly) return 'END_INNINGS';
+  if (inn.retirements.some((r) => r.afterSequence >= inn.balls.length)) {
+    return 'RETIREMENT';
+  }
+  return inn.balls.length > 0 ? 'BALL' : null;
 }
