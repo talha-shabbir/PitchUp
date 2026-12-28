@@ -62,7 +62,8 @@ export interface TeamStats {
     winPercent: number | null;
     highestTotal: { runs: number; wickets: number; overs: string } | null;
     lowestTotal: { runs: number; wickets: number; overs: string } | null;
-    recentResults: { matchId: string; date: string; opponent: string; result: ResultLetter }[];
+    /** every match the team has played, newest first */
+    results: { matchId: string; date: string; opponent: string; result: ResultLetter; resultText: string | null }[];
   };
   topRunScorers: { memberId: string; name: string; userId: string | null; photo: string | null; runs: number; balls: number; innings: number }[];
   topWicketTakers: { memberId: string; name: string; userId: string | null; photo: string | null; wickets: number; runs: number; balls: number }[];

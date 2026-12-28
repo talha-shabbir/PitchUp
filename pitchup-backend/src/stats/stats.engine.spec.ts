@@ -157,6 +157,7 @@ describe('teamRecord', () => {
     date: new Date(2026, 11, day),
     opponent: `Opp ${id}`,
     winnerTeamId: winner,
+    resultText: `Result ${id}`,
     totals: [{ runs, wickets: 5, legalBalls: 120 }],
   });
 
@@ -178,19 +179,22 @@ describe('teamRecord', () => {
     expect(r.lowestTotal?.runs).toBe(90);
   });
 
-  it('lists recent results newest first, limited to 5', () => {
+  it('lists every match the team has played, newest first', () => {
     const ms = [1, 2, 3, 4, 5, 6, 7].map((d) =>
       match(`m${d}`, d, d % 2 ? 't1' : 'x', 100),
     );
     const r = teamRecord('t1', ms);
-    expect(r.recentResults.map((x) => x.matchId)).toEqual([
+    expect(r.results.map((x) => x.matchId)).toEqual([
       'm7',
       'm6',
       'm5',
       'm4',
       'm3',
+      'm2',
+      'm1',
     ]);
-    expect(r.recentResults.map((x) => x.result).join('')).toBe('WLWLW');
+    expect(r.results.map((x) => x.result).join('')).toBe('WLWLWLW');
+    expect(r.results[0].resultText).toBe('Result m7');
   });
 
   it('has no win % before the first match', () => {

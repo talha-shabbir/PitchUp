@@ -14,8 +14,11 @@ const RESULT_COLORS: Record<ResultLetter, { bg: string; fg: string }> = {
 const totalText = (t: { runs: number; wickets: number; overs: string } | null) =>
   t ? `${t.runs}/${t.wickets} (${t.overs})` : '—';
 
+const RECENT_COUNT = 5;
+
 /** Played / won / lost, recent results (newest on the left) and best/worst totals. */
 export function TeamRecordCard({ record }: { record: TeamStats['record'] }) {
+  const recent = record.results.slice(0, RECENT_COUNT);
   return (
     <Card>
       <StatGrid
@@ -26,13 +29,13 @@ export function TeamRecordCard({ record }: { record: TeamStats['record'] }) {
           { label: 'Win %', value: record.winPercent === null ? '—' : `${statText(record.winPercent, 0)}%` },
         ]}
       />
-      {record.recentResults.length ? (
+      {recent.length ? (
         <View style={styles.form}>
           <AppText variant="caption" color={colors.textMuted}>
-            Last {record.recentResults.length}
+            Last {recent.length}
           </AppText>
           <View style={styles.dots}>
-            {record.recentResults.map((r) => (
+            {recent.map((r) => (
               <View key={r.matchId} style={[styles.dot, { backgroundColor: RESULT_COLORS[r.result].bg }]}>
                 <AppText variant="label" color={RESULT_COLORS[r.result].fg}>
                   {r.result}

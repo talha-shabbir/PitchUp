@@ -172,6 +172,8 @@ export interface TeamMatchInput {
   opponent: string;
   /** null = tie / no result */
   winnerTeamId: string | null;
+  /** e.g. "Lions won by 12 runs" */
+  resultText: string | null;
   /** this team's completed innings totals */
   totals: { runs: number; wickets: number; legalBalls: number }[];
 }
@@ -185,12 +187,13 @@ export interface TeamRecord {
   winPercent: number | null;
   highestTotal: { runs: number; wickets: number; overs: string } | null;
   lowestTotal: { runs: number; wickets: number; overs: string } | null;
-  /** newest first */
-  recentResults: {
+  /** every match the team has played, newest first */
+  results: {
     matchId: string;
     date: Date;
     opponent: string;
     result: ResultLetter;
+    resultText: string | null;
   }[];
 }
 
@@ -205,7 +208,6 @@ export function resultFor(
 export function teamRecord(
   teamId: string,
   matches: TeamMatchInput[],
-  recentCount = 5,
 ): TeamRecord {
   let won = 0;
   let lost = 0;
@@ -231,14 +233,14 @@ export function teamRecord(
     }
   }
 
-  const recentResults = [...matches]
+  const results = [...matches]
     .sort((a, b) => b.date.getTime() - a.date.getTime())
-    .slice(0, recentCount)
     .map((m) => ({
       matchId: m.matchId,
       date: m.date,
       opponent: m.opponent,
       result: resultFor(teamId, m.winnerTeamId),
+      resultText: m.resultText,
     }));
 
   return {
@@ -249,6 +251,6 @@ export function teamRecord(
     winPercent: round2(matches.length ? (won / matches.length) * 100 : null),
     highestTotal: highest,
     lowestTotal: lowest,
-    recentResults,
+    results,
   };
 }

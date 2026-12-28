@@ -157,6 +157,7 @@ export class StatsService {
       select: {
         ...MATCH_SIDES,
         winnerTeamId: true,
+        resultText: true,
         innings: {
           where: { battingTeamId: teamId },
           select: { runs: true, wickets: true, legalBalls: true },
@@ -171,6 +172,7 @@ export class StatsService {
         date: m.matchDateTime,
         opponent: otherTeam(m, teamId).name,
         winnerTeamId: m.winnerTeamId,
+        resultText: m.resultText,
         totals: m.innings,
       })),
     );
