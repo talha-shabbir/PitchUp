@@ -31,10 +31,18 @@ export class UserService {
   }
 
   async updateProfile(updateProfile: UpdateProfileDto, userId: string) {
-    const updatedUser = await this.prisma.user.update({
-      where: { id: userId },
-      data: updateProfile,
-    });
+    const { name } = updateProfile;
+    const [updatedUser] = await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: updateProfile,
+      }),
+      // squads keep their own copy of the name; finished matches keep the old one
+      this.prisma.teamMember.updateMany({
+        where: { userId },
+        data: name ? { name } : {},
+      }),
+    ]);
 
     const { password, ...safeUser } = updatedUser;
     return safeUser;
