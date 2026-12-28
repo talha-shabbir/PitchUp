@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Mail, Save, UserPlus, Users } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, Segmented, useConfirm, useToast } from '../../components/ui';
+import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, Segmented, SkeletonCards, useConfirm, useToast } from '../../components/ui';
 import { PlaceFields } from '../../components/location/PlaceFields';
 import { checkPlace, tidyPlace, type Place, type PlaceErrors } from '../../lib/location';
 import { TeamOverview } from '../../components/team/TeamOverview';
@@ -21,7 +21,7 @@ export default function TeamTab() {
   if (own.loading || playingIn.loading) {
     return (
       <Screen inTabs>
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       </Screen>
     );
   }
@@ -303,7 +303,6 @@ function TeamEditor({
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.xl },
   switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
   createOwn: { marginTop: spacing.md },
   addCard: { marginTop: spacing.sm - 4 },

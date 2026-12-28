@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { CalendarCheck, Plus, Search, Swords, Trophy, Users, X } from 'lucide-react-native';
-import { AppText, Chip, EmptyState, Input, Screen, SectionHeader, useConfirm, useToast } from '../../components/ui';
+import { AppText, Chip, EmptyState, Input, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
 import { MatchRequestCard } from '../../components/match/MatchRequestCard';
 import { DateFilterChip } from '../../components/match/DateFilterChip';
 import { HostMatchSheet, type HostMatchData } from '../../components/match/HostMatchSheet';
@@ -246,7 +246,7 @@ export default function Home() {
         </ScrollView>
 
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={styles.loader} />
+          <SkeletonCards />
         ) : error ? (
           <EmptyState icon={X} title="Couldn't load matches" message={error} actionLabel="Try again" onAction={loadRequests} />
         ) : visible.length === 0 ? (
@@ -357,5 +357,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   filterRow: { flexGrow: 0 },
   filters: { gap: 8, paddingBottom: spacing.sm, alignItems: 'center' },
-  loader: { marginTop: spacing.lg },
 });

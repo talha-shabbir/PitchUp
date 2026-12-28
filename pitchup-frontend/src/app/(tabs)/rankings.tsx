@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { ChevronDown, MapPin, Trophy, X } from 'lucide-react-native';
-import { AppText, EmptyState, OptionSheet, Screen, ScreenHeader, Segmented } from '../../components/ui';
+import { AppText, EmptyState, OptionSheet, Screen, ScreenHeader, Segmented, SkeletonCards } from '../../components/ui';
 import { LeaderCard } from '../../components/leaderboard/LeaderCard';
 import { PositionBar } from '../../components/leaderboard/PositionBar';
 import { RankList } from '../../components/leaderboard/RankList';
@@ -122,7 +122,7 @@ export default function Rankings() {
             )}
           </View>
         ) : loading ? (
-          <ActivityIndicator color={colors.primary} style={styles.loader} />
+          <SkeletonCards />
         ) : (
           <EmptyState icon={X} title="Couldn't load the rankings" message={error ?? undefined} actionLabel="Try again" onAction={() => change(() => void load())} />
         )}
@@ -169,5 +169,4 @@ const styles = StyleSheet.create({
   city: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 34 },
   lists: { marginBottom: spacing.sm },
   faded: { opacity: 0.5 },
-  loader: { marginTop: spacing.lg },
 });

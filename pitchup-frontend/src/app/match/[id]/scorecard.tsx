@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ClipboardList, Radio, Share2 } from 'lucide-react-native';
-import { AppText, Button, EmptyState, Screen, ScreenHeader, SectionHeader, useToast } from '../../../components/ui';
+import { AppText, Button, EmptyState, Screen, ScreenHeader, SectionHeader, SkeletonCards, useToast } from '../../../components/ui';
 import { PlayerOfTheMatch, ResultBanner, TopPerformers } from '../../../components/scorecard';
 import { Scorecard } from '../../../components/scoring/Scorecard';
 import { getScoring, type ScoringState } from '../../../api/scoring';
@@ -65,7 +65,7 @@ export default function ScorecardScreen() {
       <ScreenHeader title={state?.result ? 'Result' : 'Scorecard'} back right={shareButton} />
 
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       ) : !state ? (
         <EmptyState icon={ClipboardList} title="Scorecard unavailable" message={error ?? 'This match could not be loaded.'} />
       ) : !summary ? (
@@ -115,7 +115,6 @@ export default function ScorecardScreen() {
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.xl },
   headerShare: { padding: 6 },
   block: { marginTop: spacing.sm },
   shareButton: { marginTop: spacing.md },

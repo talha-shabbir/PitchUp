@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { CalendarDays, ClipboardList, Flag, Play, Radio, Undo2, UserMinus, Users } from 'lucide-react-native';
-import { ActionSheet, AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useConfirm, useToast } from '../../../components/ui';
+import { ActionSheet, AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SkeletonCards, useConfirm, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
 import { ScoringPad } from '../../../components/scoring/ScoringPad';
@@ -100,7 +100,7 @@ export default function LiveMatch() {
   if (!state) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       </Screen>
     );
   }
@@ -307,7 +307,6 @@ export default function LiveMatch() {
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.xl },
   details: { gap: 6, marginTop: -spacing.sm, marginBottom: spacing.sm },
   block: { marginTop: spacing.sm, gap: spacing.xs },
   blockText: { marginBottom: spacing.xs },

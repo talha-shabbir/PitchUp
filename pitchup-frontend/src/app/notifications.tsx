@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import {
   Ban,
@@ -13,7 +13,7 @@ import {
   Trophy,
   type LucideIcon,
 } from 'lucide-react-native';
-import { AppText, EmptyState, Screen, ScreenHeader, useToast } from '../components/ui';
+import { AppText, EmptyState, Screen, ScreenHeader, SkeletonCards, useToast } from '../components/ui';
 import {
   getNotifications,
   markAllNotificationsRead,
@@ -120,7 +120,7 @@ export default function NotificationsScreen() {
       />
 
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       ) : error ? (
         <EmptyState icon={CircleX} title="Couldn't load notifications" message={error} actionLabel="Try again" onAction={load} />
       ) : items.length === 0 ? (
@@ -167,7 +167,6 @@ function Row({ item, onPress }: { item: AppNotification; onPress: () => void }) 
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.lg },
   readAll: { paddingTop: 10 },
   row: {
     flexDirection: 'row',

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Users } from 'lucide-react-native';
-import { AppText, Button, Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../../components/ui';
+import { AppText, Button, Chip, EmptyState, Screen, ScreenHeader, SkeletonCards, useToast } from '../../../components/ui';
 import { LineupPicker } from '../../../components/scoring/LineupPicker';
 import { getScoring, updateLineup, type ScoringState } from '../../../api/scoring';
 import { validLineup } from '../../../lib/lineup';
@@ -43,7 +43,7 @@ export default function FixLineup() {
   if (!state) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       </Screen>
     );
   }
@@ -86,7 +86,6 @@ export default function FixLineup() {
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.xl },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
   submit: { marginTop: spacing.sm },
 });

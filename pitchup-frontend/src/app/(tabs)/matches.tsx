@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarDays } from 'lucide-react-native';
-import { Chip, EmptyState, Screen, ScreenHeader, Segmented, useConfirm, useToast } from '../../components/ui';
+import { Chip, EmptyState, Screen, ScreenHeader, Segmented, SkeletonCards, useConfirm, useToast } from '../../components/ui';
 import { ChallengeList } from '../../components/match/ChallengeList';
 import { MyMatchCard } from '../../components/match/MyMatchCard';
 import { updateMatchStatus, type MatchStatus } from '../../api/match';
 import { useIncomingChallenges, useMyMatches, useMyTeam } from '../../data/hooks';
 import type { MyMatchItem } from '../../data/mappers';
 import { STATUS_LABEL, isActiveStatus } from '../../constants/matchStatus';
-import { colors, spacing } from '../../theme';
+import { spacing } from '../../theme';
 
 type Filter = 'upcoming' | 'result' | 'played' | 'cancelled';
 
@@ -123,7 +123,7 @@ export default function Matches() {
           </View>
 
           {matches.loading ? (
-            <ActivityIndicator color={colors.primary} style={styles.loader} />
+            <SkeletonCards />
           ) : matches.error ? (
             <EmptyState icon={CalendarDays} title="Couldn't load matches" message={matches.error} actionLabel="Try again" onAction={matches.reload} />
           ) : list.length === 0 ? (
@@ -146,5 +146,4 @@ export default function Matches() {
 const styles = StyleSheet.create({
   sections: { marginBottom: spacing.sm },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
-  loader: { marginTop: spacing.lg },
 });

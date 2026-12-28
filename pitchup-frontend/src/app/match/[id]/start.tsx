@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Minus, Play, Plus } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../../components/ui';
+import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SkeletonCards, useToast } from '../../../components/ui';
 import { LineupPicker } from '../../../components/scoring/LineupPicker';
 import { PlayerPicker } from '../../../components/scoring/PlayerPicker';
 import { getScoring, startMatch, type ScoringState } from '../../../api/scoring';
@@ -86,7 +86,7 @@ export default function StartMatch() {
   if (!state) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       </Screen>
     );
   }
@@ -190,7 +190,6 @@ export default function StartMatch() {
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.xl },
   section: { marginBottom: spacing.sm },
   sectionTitle: { marginVertical: spacing.xs },
   label: { marginBottom: 8 },

@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { History, LogOut, Phone, Save } from 'lucide-react-native';
-import { AppText, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, useConfirm, useToast } from '../../components/ui';
+import { AppText, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, SkeletonCards, useConfirm, useToast } from '../../components/ui';
 import { getMyProfile, updateMyProfile } from '../../api/user';
 import { getMatchHistory, type MatchHistoryItem } from '../../api/match';
 import { getMyStats, type PlayerStats } from '../../api/stats';
@@ -100,7 +100,7 @@ export default function Profile() {
   if (loading) {
     return (
       <Screen inTabs>
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       </Screen>
     );
   }
@@ -235,7 +235,6 @@ function MiniStat({ value, label }: { value: number | string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.xl },
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   identityText: { flex: 1, gap: 4 },
   stats: {

@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { UserX } from 'lucide-react-native';
-import { AppText, EmptyState, Screen, ScreenHeader } from '../../components/ui';
+import { AppText, EmptyState, Screen, ScreenHeader, SkeletonCards } from '../../components/ui';
 import { PlayerPhoto } from '../../components/profile/PlayerPhoto';
 import { CareerStats } from '../../components/stats';
 import { getPlayerStats, type PlayerStats } from '../../api/stats';
@@ -48,7 +48,7 @@ export default function PlayerScreen() {
     >
       <ScreenHeader title="Player" back />
       {loading ? (
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       ) : !stats || !p ? (
         <EmptyState icon={UserX} title="Player not found" message={error ?? 'This player could not be loaded.'} />
       ) : (
@@ -74,7 +74,6 @@ export default function PlayerScreen() {
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.xl },
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   identityText: { flex: 1, gap: 4 },
 });

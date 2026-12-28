@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Trophy } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, useToast } from '../../../components/ui';
+import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SkeletonCards, useToast } from '../../../components/ui';
 import { getScoring, type ScoringState } from '../../../api/scoring';
 import { enterResult, type TeamScore } from '../../../api/result';
 import { colors, spacing } from '../../../theme';
@@ -54,7 +54,7 @@ export default function AddResult() {
   if (!state) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
+        <SkeletonCards />
       </Screen>
     );
   }
@@ -156,7 +156,6 @@ function ScoreRow({ team, value, onChange }: { team: string; value: Score; onCha
 }
 
 const styles = StyleSheet.create({
-  loader: { marginTop: spacing.xl },
   section: { marginBottom: spacing.sm, gap: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 4 },
   score: { gap: 6, marginTop: 4 },
