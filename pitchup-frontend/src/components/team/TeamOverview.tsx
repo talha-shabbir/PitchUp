@@ -25,6 +25,7 @@ interface Props {
 // name, record, top performers and the squad.
 export function TeamOverview({ team: t, stats, onEdit, onRemovePlayer }: Props) {
   const members = t.members;
+  const squadSize = `${members.length} ${members.length === 1 ? 'player' : 'players'}`;
 
   return (
     <>
@@ -35,7 +36,7 @@ export function TeamOverview({ team: t, stats, onEdit, onRemovePlayer }: Props) 
             {t.name}
           </AppText>
           <AppText variant="caption" color={colors.textMuted}>
-            {[t.city, t.preferredFormat ? formatLabels[t.preferredFormat as keyof typeof formatLabels] : null, `${members.length} players`]
+            {[t.city, t.preferredFormat ? formatLabels[t.preferredFormat as keyof typeof formatLabels] : null, squadSize]
               .filter(Boolean)
               .join(' · ')}
           </AppText>
@@ -82,7 +83,7 @@ export function TeamOverview({ team: t, stats, onEdit, onRemovePlayer }: Props) 
       ) : null}
 
       {/* Squad */}
-      <SectionHeader title="Squad" meta={`${members.length} ${members.length === 1 ? 'player' : 'players'}`} />
+      <SectionHeader title="Squad" meta={squadSize} />
       <Card padded={false}>
         {members.map((m, i) => {
           const isCaptain = m.userId === t.captainId;

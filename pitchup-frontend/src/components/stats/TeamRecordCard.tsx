@@ -20,7 +20,7 @@ const RECENT_COUNT = 5;
 export function TeamRecordCard({ record }: { record: TeamStats['record'] }) {
   const recent = record.results.slice(0, RECENT_COUNT);
   return (
-    <Card>
+    <Card style={styles.card}>
       <StatGrid
         items={[
           { label: 'Played', value: record.played },
@@ -65,6 +65,7 @@ function Total({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  card: { marginBottom: spacing.sm - 4 },
   form: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
