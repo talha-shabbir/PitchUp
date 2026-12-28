@@ -186,6 +186,34 @@ model Match {
   resultText       String?
   innings          Innings[]
   players          MatchPlayer[]
+  result           MatchResult?
+}
+
+// A result typed in by a captain for a match nobody scored. The other captain
+// confirms it, or it is accepted after 3 days; until then the match itself
+// stays CONFIRMED. A wrong result is deleted, so it can be entered again.
+model MatchResult {
+  id              String        @id @default(uuid())
+  matchId         String        @unique
+  match           Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  enteredByTeamId String
+  winnerTeamId    String? // null = tie
+  // optional details
+  margin          Int?
+  marginType      ResultMargin?
+  hostRuns        Int?
+  hostWickets     Int?
+  hostBalls       Int?
+  awayRuns        Int?
+  awayWickets     Int?
+  awayBalls       Int?
+  createdAt       DateTime      @default(now())
+  acceptedAt      DateTime? // null = waiting for the other captain
+}
+
+enum ResultMargin {
+  RUNS
+  WICKETS
 }
 
 // The playing XI, saved when scoring starts. The name is copied so the
@@ -345,6 +373,8 @@ enum NotificationType {
   MATCH_CANCELLED
   MATCH_STARTED
   MATCH_COMPLETED
+  RESULT_ENTERED
+  RESULT_REJECTED
 }
 
 model Notification {
