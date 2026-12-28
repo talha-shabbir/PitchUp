@@ -3,7 +3,8 @@ import { apiClient } from './client';
 /** A number the server worked out from the saved balls. */
 export interface Fact {
   id: string;
-  area: 'batting' | 'bowling';
+  /** results are only for teams */
+  area: 'batting' | 'bowling' | 'results';
   label: string;
   value: string;
   /** what it is based on, e.g. "42 balls" */
@@ -41,6 +42,8 @@ export interface Analysis {
   aiAvailable: boolean;
   reportsLeftToday: number;
   report: Report | null;
+  /** only for teams: false = a player, who can read but not make reports */
+  canCreate?: boolean;
 }
 
 // The AI needs longer than our usual limit to write a report.
@@ -52,4 +55,12 @@ export function getMyAnalysis(): Promise<Analysis> {
 
 export function createMyReport(): Promise<Analysis> {
   return apiClient('/analysis/me', { method: 'POST' }, REPORT_TIMEOUT_MS);
+}
+
+export function getTeamAnalysis(teamId: string): Promise<Analysis> {
+  return apiClient(`/analysis/team/${teamId}`);
+}
+
+export function createTeamReport(teamId: string): Promise<Analysis> {
+  return apiClient(`/analysis/team/${teamId}`, { method: 'POST' }, REPORT_TIMEOUT_MS);
 }
