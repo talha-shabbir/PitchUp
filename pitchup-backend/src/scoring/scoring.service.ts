@@ -1032,6 +1032,9 @@ export class ScoringService {
             ? away.id
             : null,
       ground: match.ground,
+      city: match.matchRequest.city ?? host.city,
+      area: match.matchRequest.area,
+      mapsLink: match.matchRequest.mapsLink,
       matchDateTime: match.matchDateTime,
       format: match.format,
       oversPerInnings: match.oversPerInnings,
