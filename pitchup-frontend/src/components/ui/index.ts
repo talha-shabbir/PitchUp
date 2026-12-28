@@ -11,4 +11,5 @@ export { Input } from './Input';
 export { Screen } from './Screen';
 export { ScreenHeader } from './ScreenHeader';
 export { SectionHeader } from './SectionHeader';
+export { Segmented } from './Segmented';
 export { ToastProvider, useToast } from './Toast';

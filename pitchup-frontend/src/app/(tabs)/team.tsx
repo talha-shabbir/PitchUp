@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Mail, MapPin, Save, UserPlus, Users } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, useConfirm, useToast } from '../../components/ui';
+import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, Segmented, useConfirm, useToast } from '../../components/ui';
 import { CityField } from '../../components/city/CityField';
 import { TeamOverview } from '../../components/team/TeamOverview';
 import { addTeamMember, removeTeamMember, updateTeam, type Team, type TeamMember } from '../../api/team';
@@ -10,7 +10,7 @@ import { useMyTeam, useTeamsPlayingIn, useTeamStats } from '../../data/hooks';
 import { PREFERRED_FORMATS, formatLabels } from '../../constants/formats';
 import { SKILL_LEVELS, skillLabels } from '../../constants/skills';
 import { PLAYER_ROLES, roleLabels, type PlayerRole } from '../../constants/roles';
-import { colors, radius, spacing } from '../../theme';
+import { colors, spacing } from '../../theme';
 
 export default function TeamTab() {
   const own = useMyTeam();
@@ -225,20 +225,17 @@ function TeamEditor({
       <Card style={styles.addCard}>
         <AppText variant="subheading">Add a player</AppText>
         <View style={styles.segment}>
-          {(['email', 'name'] as const).map((mode) => (
-            <Pressable
-              key={mode}
-              onPress={() => {
-                setAddMode(mode);
-                setNewPlayer('');
-              }}
-              style={[styles.segmentItem, addMode === mode && styles.segmentActive]}
-            >
-              <AppText variant="label" color={addMode === mode ? colors.textDark : colors.textMuted}>
-                {mode === 'email' ? 'Registered player' : 'Guest player'}
-              </AppText>
-            </Pressable>
-          ))}
+          <Segmented
+            options={[
+              { key: 'email', label: 'Registered player' },
+              { key: 'name', label: 'Guest player' },
+            ]}
+            value={addMode}
+            onChange={(mode) => {
+              setAddMode(mode);
+              setNewPlayer('');
+            }}
+          />
         </View>
         <Input
           icon={addMode === 'email' ? Mail : UserPlus}
@@ -299,15 +296,7 @@ const styles = StyleSheet.create({
   switcher: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
   createOwn: { marginTop: spacing.md },
   addCard: { marginTop: spacing.sm - 4 },
-  segment: {
-    flexDirection: 'row',
-    backgroundColor: colors.tabTrackBg,
-    borderRadius: radius.md,
-    padding: 4,
-    marginVertical: spacing.sm - 4,
-  },
-  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.sm },
-  segmentActive: { backgroundColor: colors.background },
+  segment: { marginVertical: spacing.sm - 4 },
   label: { marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
 });
