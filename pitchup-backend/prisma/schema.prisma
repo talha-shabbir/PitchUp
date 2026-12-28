@@ -191,6 +191,9 @@ model Match {
   completedAt      DateTime?
   winnerTeamId     String?
   resultText       String?
+  // set when a captain cancels; both stay null when an admin does
+  cancelReason      String?
+  cancelledByTeamId String?
   innings          Innings[]
   players          MatchPlayer[]
   result           MatchResult?

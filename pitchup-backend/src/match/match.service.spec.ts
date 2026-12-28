@@ -94,8 +94,12 @@ describe('MatchService.findMine', () => {
 
 describe('MatchService.updateStatus for squads', () => {
   const update = jest.fn().mockResolvedValue({ id: 'm1' });
-  const notify = jest.fn<void, [{ userId: string; type: string }[]]>();
+  const notify = jest.fn<
+    void,
+    [{ userId: string; type: string; body: string }[]]
+  >();
   const side = (captainId: string, ...userIds: (string | null)[]) => ({
+    id: captainId,
     name: captainId,
     captainId,
     status: 'ACTIVE',
@@ -125,6 +129,19 @@ describe('MatchService.updateStatus for squads', () => {
     const sent = notify.mock.calls[0][0];
     expect(sent.map((n) => n.userId)).toEqual(['bilal', 'omar', 'zain']);
     expect(sent.every((n) => n.type === 'MATCH_CANCELLED')).toBe(true);
+  });
+
+  it('saves who cancelled and why, and tells the others', async () => {
+    await service.updateStatus('m1', 'ali', 'CANCELLED', 'Rain');
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'm1' },
+      data: {
+        status: 'CANCELLED',
+        cancelReason: 'Rain',
+        cancelledByTeamId: 'ali',
+      },
+    });
+    expect(notify.mock.calls[0][0][0].body).toMatch(/Reason: Rain$/);
   });
 
   it('does not let a squad player cancel the match', async () => {

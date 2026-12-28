@@ -42,6 +42,7 @@ const myPlace = (userId: string) => ({
 
 // what updateStatus needs to know about each team
 const statusTeamSelect = {
+  id: true,
   captainId: true,
   status: true,
   name: true,
@@ -113,7 +114,12 @@ export class MatchService {
     });
   }
 
-      async updateStatus(id: string, userId: string, newStatus: MatchStatus) {
+      async updateStatus(
+    id: string,
+    userId: string,
+    newStatus: MatchStatus,
+    reason?: string,
+  ) {
     const match = await this.prisma.match.findUnique({
       where: { id },
       include: {
@@ -171,16 +177,25 @@ export class MatchService {
       );
     }
 
+    const cancelled = newStatus === 'CANCELLED';
+    const actor = isHostCaptain
+      ? match.matchRequest.team
+      : match.challenge.challengingTeam;
     const updated = await this.prisma.match.update({
       where: { id },
-      data: { status: newStatus },
+      data: {
+        status: newStatus,
+        ...(cancelled && {
+          cancelReason: reason ?? null,
+          cancelledByTeamId: actor.id,
+        }),
+      },
     });
 
     // tell everyone in both squads, except the captain who pressed the button
     if (newStatus === 'CONFIRMED' || newStatus === 'CANCELLED') {
       const host = match.matchRequest.team;
       const away = match.challenge.challengingTeam;
-      const actor = isHostCaptain ? host : away;
       const confirmed = newStatus === 'CONFIRMED';
       await this.notifications.notify(
         squadUserIds([host, away], userId).map((id) => ({
@@ -189,7 +204,9 @@ export class MatchService {
             ? ('MATCH_CONFIRMED' as const)
             : ('MATCH_CANCELLED' as const),
           title: confirmed ? 'Match confirmed' : 'Match cancelled',
-          body: `${actor.name} ${confirmed ? 'confirmed' : 'cancelled'} the match at ${match.ground}.`,
+          body: `${actor.name} ${confirmed ? 'confirmed' : 'cancelled'} the match at ${match.ground}.${
+            cancelled && reason ? ` Reason: ${reason}` : ''
+          }`,
           matchId: match.id,
         })),
       );

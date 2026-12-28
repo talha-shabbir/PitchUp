@@ -29,7 +29,7 @@ export class MatchController {
         @Body() dto: UpdateMatchStatusDto,
         @Request() req,
     ) {
-        return this.matchService.updateStatus(id, req.user.userId, dto.status);
+        return this.matchService.updateStatus(id, req.user.userId, dto.status, dto.reason);
     }
 
     // Results for a match nobody scored: one captain enters, the other answers.

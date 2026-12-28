@@ -1041,6 +1041,16 @@ export class ScoringService {
       toss: match.tossWinnerTeamId
         ? { winnerTeamId: match.tossWinnerTeamId, decision: match.tossDecision }
         : null,
+      cancellation:
+        match.status === 'CANCELLED'
+          ? {
+              // null when an admin cancelled it
+              team:
+                [host, away].find((t) => t.id === match.cancelledByTeamId)
+                  ?.name ?? null,
+              reason: match.cancelReason,
+            }
+          : null,
       resultText: match.resultText,
       winnerTeamId: match.winnerTeamId,
       home: team(host),
