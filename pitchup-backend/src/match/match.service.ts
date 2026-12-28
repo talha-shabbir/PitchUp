@@ -3,12 +3,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
 import { squadUserIds } from '../notification/squad-user-ids';
 import { mySide } from './my-side';
+import { isOverdue, presentResult } from './match-result';
 import { MatchStatus } from '../../generated/prisma/enums';
 
 
 const ALLOWED_TRANSITIONS: Record<MatchStatus, MatchStatus[]> = {
     PENDING: ['CONFIRMED', 'CANCELLED'],
-    // a match goes IN_PROGRESS -> COMPLETED through live scoring (/scoring)
+    // a match becomes COMPLETED through live scoring (/scoring), or when a
+    // result entered by one captain is accepted (match-result.service.ts)
     CONFIRMED: ['CANCELLED'],
     // a match in progress can still be abandoned
     IN_PROGRESS: ['CANCELLED'],
@@ -75,6 +77,7 @@ export class MatchService {
         challenge: { include: { challengingTeam: team } },
         innings: myInnings(userId),
         ...myPlace(userId),
+        result: true,
       },
       orderBy: { matchDateTime: 'asc' },
     });
@@ -99,6 +102,9 @@ export class MatchService {
 
       return {
         ...match,
+        // its time has passed, but nobody has scored it or agreed a result
+        needsResult: isOverdue(match),
+        result: presentResult(match, host, away),
         myTeamId: myTeam.id,
         myRole: isCaptain ? ('CAPTAIN' as const) : ('PLAYER' as const),
         matchRequest: { ...match.matchRequest, team: present(host) },
@@ -113,6 +119,7 @@ export class MatchService {
       include: {
         matchRequest: { include: { team: { select: statusTeamSelect } } },
         challenge: { include: { challengingTeam: { select: statusTeamSelect } } },
+        result: { select: { acceptedAt: true } },
       },
     });
 
@@ -154,6 +161,13 @@ export class MatchService {
     if (match.status === 'PENDING' && newStatus === 'CONFIRMED' && !isChallengerCaptain) {
       throw new ForbiddenException(
         'Waiting for the challenging captain to confirm this match',
+      );
+    }
+
+    // otherwise a losing captain could cancel instead of answering
+    if (match.status === 'CONFIRMED' && match.result) {
+      throw new BadRequestException(
+        'A result has been added. Confirm it or mark it as wrong first.',
       );
     }
 

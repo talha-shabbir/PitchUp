@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
 import { squadUserIds } from '../notification/squad-user-ids';
 import { memberRole } from '../team/member-role';
+import { enteredTotals, isOverdue, presentResult } from '../match/match-result';
 import { StartMatchDto } from './dto/start-match.dto';
 import { SetPlayersDto } from './dto/set-players.dto';
 import { RecordBallDto } from './dto/record-ball.dto';
@@ -63,6 +64,7 @@ const matchInclude = {
     },
   },
   players: { orderBy: { createdAt: 'asc' as const } },
+  result: true,
 };
 
 type LoadedMatch = Prisma.MatchGetPayload<{ include: typeof matchInclude }>;
@@ -99,6 +101,11 @@ export class ScoringService {
         match.status === 'PENDING'
           ? 'The match must be confirmed by both captains before it can start'
           : `This match is already ${match.status.toLowerCase().replace('_', ' ')}`,
+      );
+    }
+    if (match.result) {
+      throw new BadRequestException(
+        'A result has already been added for this match',
       );
     }
     if (host.status === 'SUSPENDED' || away.status === 'SUSPENDED') {
@@ -1000,9 +1007,30 @@ export class ScoringService {
           })
         : null;
 
+    // no ball-by-ball innings when the captains typed the result in, but the
+    // team scores they entered can still be shown
+    if (summary && match.result?.acceptedAt) {
+      summary.innings = enteredTotals(match.result, host.id, away.id).map(
+        (t) => ({
+          teamId: t.teamId,
+          team: t.teamId === host.id ? host.name : away.name,
+          score: `${t.runs}/${t.wickets}`,
+          overs: oversText(t.legalBalls),
+        }),
+      );
+    }
+
     return {
       id: match.id,
       status: match.status,
+      needsResult: isOverdue(match),
+      result: presentResult(match, host, away),
+      myCaptainTeamId:
+        host.captainId === userId
+          ? host.id
+          : away.captainId === userId
+            ? away.id
+            : null,
       ground: match.ground,
       matchDateTime: match.matchDateTime,
       format: match.format,
@@ -1019,6 +1047,7 @@ export class ScoringService {
       canStart:
         isCaptain &&
         match.status === 'CONFIRMED' &&
+        !match.result &&
         Date.now() >= opensAt.getTime(),
       scoringOpensAt: opensAt,
       innings,
