@@ -88,7 +88,6 @@ export default function LiveMatch() {
       if (next.status === 'COMPLETED' && state?.status !== 'COMPLETED') {
         haptics.success();
         toast.success('Match complete', next.resultText ?? undefined);
-        setView('scorecard');
       }
       return true;
     } catch (e: any) {
@@ -270,23 +269,26 @@ export default function LiveMatch() {
         </Card>
       ) : null}
 
-      {state.innings.length ? (
+      {live && state.innings.length ? (
         <View style={styles.tabs}>
-          <Chip label={live ? 'Live' : 'Summary'} selected={view === 'live'} onPress={() => setView('live')} />
+          <Chip label="Live" selected={view === 'live'} onPress={() => setView('live')} />
           <Chip label="Scorecard" selected={view === 'scorecard'} onPress={() => setView('scorecard')} />
-          {live ? (
-            <View style={styles.liveDot}>
-              <View style={styles.dot} />
-              <AppText variant="captionMedium" color={colors.error}>
-                Live
-              </AppText>
-            </View>
-          ) : null}
+          <View style={styles.liveDot}>
+            <View style={styles.dot} />
+            <AppText variant="captionMedium" color={colors.error}>
+              Live
+            </AppText>
+          </View>
         </View>
       ) : null}
 
-      {view === 'scorecard' ? (
-        <Scorecard state={state} />
+      {!live || view === 'scorecard' ? (
+        // finished or abandoned: whatever was scored (nothing for a typed-in result)
+        state.innings.length ? (
+          <View style={!live && styles.note}>
+            <Scorecard state={state} />
+          </View>
+        ) : null
       ) : scoring ? (
         <>
           {scorerPanel}
@@ -309,8 +311,6 @@ export default function LiveMatch() {
             Updates automatically every few seconds.
           </AppText>
         </>
-      ) : state.status === 'COMPLETED' && !state.result ? (
-        <Scorecard state={state} />
       ) : null}
 
       {state.status === 'COMPLETED' ? (
