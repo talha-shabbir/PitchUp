@@ -15,7 +15,10 @@ export interface ScoreTeam {
   id: string;
   name: string;
   captainId: string;
+  /** the playing XI; the whole squad until the match starts */
   players: Player[];
+  /** in the squad but not playing; they can still field */
+  substitutes: Player[];
 }
 
 export interface BattingRow {
@@ -128,6 +131,8 @@ export function startMatch(
     tossWinnerTeamId: string;
     tossDecision: 'BAT' | 'BOWL';
     oversPerInnings: number;
+    homePlayerIds: string[];
+    awayPlayerIds: string[];
     strikerId: string;
     nonStrikerId: string;
     bowlerId: string;

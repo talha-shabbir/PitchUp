@@ -3,8 +3,10 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Minus, Play, Plus } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useToast } from '../../../components/ui';
+import { LineupPicker } from '../../../components/scoring/LineupPicker';
 import { PlayerPicker } from '../../../components/scoring/PlayerPicker';
 import { getScoring, startMatch, type ScoringState } from '../../../api/scoring';
+import { MAX_PLAYERS, MIN_PLAYERS, defaultLineup, validLineup } from '../../../lib/lineup';
 import { colors, radius, spacing } from '../../../theme';
 
 const DEFAULT_OVERS: Record<string, number> = { T20: 20, ODI: 50, TAPE_BALL: 10 };
@@ -17,6 +19,8 @@ export default function StartMatch() {
   const [tossWinner, setTossWinner] = useState<string | null>(null);
   const [decision, setDecision] = useState<'BAT' | 'BOWL' | null>(null);
   const [overs, setOvers] = useState(20);
+  const [homeXi, setHomeXi] = useState<string[]>([]);
+  const [awayXi, setAwayXi] = useState<string[]>([]);
   const [striker, setStriker] = useState<string | null>(null);
   const [nonStriker, setNonStriker] = useState<string | null>(null);
   const [bowler, setBowler] = useState<string | null>(null);
@@ -26,10 +30,22 @@ export default function StartMatch() {
     getScoring(id)
       .then((s) => {
         setState(s);
+        setHomeXi(defaultLineup(s.home.players));
+        setAwayXi(defaultLineup(s.away.players));
         setOvers(DEFAULT_OVERS[s.format ?? ''] ?? 20);
       })
       .catch((e) => setError(e.message));
   }, [id]);
+
+  // unticking someone who was already chosen to open clears that choice
+  const changeXi = (save: (ids: string[]) => void) => (ids: string[]) => {
+    const others = save === setHomeXi ? awayXi : homeXi;
+    const playing = (pid: string | null) => (pid && [...ids, ...others].includes(pid) ? pid : null);
+    save(ids);
+    setStriker(playing);
+    setNonStriker(playing);
+    setBowler(playing);
+  };
 
   const sides = useMemo(() => {
     if (!state || !tossWinner || !decision) return null;
@@ -49,7 +65,7 @@ export default function StartMatch() {
     if (!tossWinner || !decision || !striker || !nonStriker || !bowler) return;
     setStarting(true);
     try {
-      await startMatch(id, { tossWinnerTeamId: tossWinner, tossDecision: decision, oversPerInnings: overs, strikerId: striker, nonStrikerId: nonStriker, bowlerId: bowler });
+      await startMatch(id, { tossWinnerTeamId: tossWinner, tossDecision: decision, oversPerInnings: overs, homePlayerIds: homeXi, awayPlayerIds: awayXi, strikerId: striker, nonStrikerId: nonStriker, bowlerId: bowler });
       toast.success('Match started', 'Good luck to both teams!');
       router.replace({ pathname: '/match/[id]', params: { id } });
     } catch (e: any) {
@@ -88,7 +104,12 @@ export default function StartMatch() {
     );
   }
 
-  const ready = !!(tossWinner && decision && striker && nonStriker && bowler);
+  const picked = validLineup(homeXi) && validLineup(awayXi);
+  const xi = (team: ScoringState['home']) => {
+    const ids = team === state.home ? homeXi : awayXi;
+    return team.players.filter((p) => ids.includes(p.id));
+  };
+  const ready = picked && !!(tossWinner && decision && striker && nonStriker && bowler);
 
   return (
     <Screen>
@@ -134,17 +155,34 @@ export default function StartMatch() {
       {sides ? (
         <>
           <AppText variant="heading" style={styles.sectionTitle}>
+            Who is playing?
+          </AppText>
+          <LineupPicker title={state.home.name} squad={state.home.players} selected={homeXi} onChange={changeXi(setHomeXi)} />
+          <LineupPicker title={state.away.name} squad={state.away.players} selected={awayXi} onChange={changeXi(setAwayXi)} />
+          <AppText variant="caption" color={colors.textMuted} style={styles.xiNote}>
+            {!picked
+              ? `Tick ${MIN_PLAYERS} to ${MAX_PLAYERS} players for each team.`
+              : homeXi.length !== awayXi.length
+                ? `The teams are uneven: ${state.home.name} have ${homeXi.length}, ${state.away.name} have ${awayXi.length}. You can still play.`
+                : `${homeXi.length} players each.`}
+          </AppText>
+        </>
+      ) : null}
+
+      {sides && picked ? (
+        <>
+          <AppText variant="heading" style={styles.sectionTitle}>
             {sides.batting.name} bat first
           </AppText>
-          <PlayerPicker title="Striker" subtitle="Faces the first ball" players={sides.batting.players} selectedId={striker} disabledIds={[nonStriker]} onPick={setStriker} />
-          <PlayerPicker title="Non-striker" players={sides.batting.players} selectedId={nonStriker} disabledIds={[striker]} onPick={setNonStriker} />
-          <PlayerPicker title={`Opening bowler (${sides.bowling.name})`} players={sides.bowling.players} selectedId={bowler} onPick={setBowler} />
+          <PlayerPicker title="Striker" subtitle="Faces the first ball" players={xi(sides.batting)} selectedId={striker} disabledIds={[nonStriker]} onPick={setStriker} />
+          <PlayerPicker title="Non-striker" players={xi(sides.batting)} selectedId={nonStriker} disabledIds={[striker]} onPick={setNonStriker} />
+          <PlayerPicker title={`Opening bowler (${sides.bowling.name})`} players={xi(sides.bowling)} selectedId={bowler} onPick={setBowler} />
         </>
-      ) : (
+      ) : !sides ? (
         <AppText variant="caption" color={colors.textMuted} align="center" style={styles.hint}>
-          Choose the toss result to pick the openers.
+          Choose the toss result to pick the teams and openers.
         </AppText>
-      )}
+      ) : null}
 
       <Button title="Start match" icon={Play} onPress={start} disabled={!ready} loading={starting} style={styles.submit} />
     </Screen>
@@ -169,6 +207,7 @@ const styles = StyleSheet.create({
   },
   overs: { minWidth: 36, textAlign: 'center' },
   presets: { flexDirection: 'row', gap: 6, marginLeft: 'auto' },
+  xiNote: { marginBottom: spacing.sm },
   hint: { marginVertical: spacing.md },
   submit: { marginTop: spacing.xs },
 });
