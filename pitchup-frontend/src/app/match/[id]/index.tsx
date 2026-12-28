@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CalendarDays, ClipboardList, MapPin, Play, Radio, Undo2, Users } from 'lucide-react-native';
-import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useConfirm, useToast } from '../../../components/ui';
+import { CalendarDays, ClipboardList, Flag, MapPin, Play, Radio, Undo2, UserMinus, Users } from 'lucide-react-native';
+import { ActionSheet, AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, useConfirm, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
 import { ScoringPad } from '../../../components/scoring/ScoringPad';
@@ -11,17 +11,26 @@ import { Scorecard } from '../../../components/scoring/Scorecard';
 import { WicketSheet, type WicketData } from '../../../components/scoring/WicketSheet';
 import { Detail } from '../../../components/match/MatchRequestCard';
 import {
+  endInnings,
   getScoring,
   recordBall,
+  retireBatter,
   setPlayers,
-  undoBall,
+  undoLast,
   type ExtraType,
+  type LastAction,
   type ScoringState,
 } from '../../../api/scoring';
 import { formatDateTime } from '../../../lib/format';
 import { colors, spacing } from '../../../theme';
 
 const POLL_MS = 5000;
+
+const UNDO: Record<LastAction, { title: string; message: string }> = {
+  BALL: { title: 'Undo last ball?', message: 'The last delivery will be removed from the scorecard.' },
+  RETIREMENT: { title: 'Undo retired hurt?', message: 'The batter goes back to the crease. No ball is removed.' },
+  END_INNINGS: { title: 'Reopen the innings?', message: 'The innings carries on from where you ended it. No ball is removed.' },
+};
 
 export default function LiveMatch() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,6 +41,7 @@ export default function LiveMatch() {
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<'live' | 'scorecard'>('live');
   const [wicketExtra, setWicketExtra] = useState<ExtraType | null>(null);
+  const [retiring, setRetiring] = useState(false);
   const busyRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -101,13 +111,18 @@ export default function LiveMatch() {
   const scoring = state.isScorer && live && current && batting && bowling;
 
   const undo = async () => {
+    const yes = await confirm({ ...UNDO[state.lastAction ?? 'BALL'], confirmLabel: 'Undo', danger: true });
+    if (yes) await act(() => undoLast(id));
+  };
+
+  const finishInnings = async () => {
     const yes = await confirm({
-      title: 'Undo last ball?',
-      message: 'The last delivery will be removed from the scorecard.',
-      confirmLabel: 'Undo',
+      title: 'End this innings?',
+      message: 'Only batters who retired hurt are left. End it if none of them can bat again.',
+      confirmLabel: 'End innings',
       danger: true,
     });
-    if (yes) await act(() => undoBall(id));
+    if (yes) await act(() => endInnings(id));
   };
 
   const onWicket = async (data: WicketData) => {
@@ -135,15 +150,19 @@ export default function LiveMatch() {
           : null;
     if (!current.strikerId || !current.nonStrikerId) {
       const slot = !current.strikerId ? 'strikerId' : 'nonStrikerId';
-      const opening = current.legalBalls === 0 && current.outBatsmen.length === 0;
+      const opening = current.legalBalls === 0 && current.outBatsmen.length === 0 && current.retiredBatsmen.length === 0;
       scorerPanel = (
-        <PlayerPicker
-          title={opening ? (slot === 'strikerId' ? 'Opening striker' : 'Opening non-striker') : slot === 'strikerId' ? 'New batter (on strike)' : 'New batter (non-striker)'}
-          subtitle={`${batting.name} batting`}
-          players={batting.players}
-          disabledReason={unavailable}
-          onPick={(pid) => void act(() => setPlayers(id, { [slot]: pid }))}
-        />
+        <>
+          <PlayerPicker
+            title={opening ? (slot === 'strikerId' ? 'Opening striker' : 'Opening non-striker') : slot === 'strikerId' ? 'New batter (on strike)' : 'New batter (non-striker)'}
+            subtitle={`${batting.name} batting`}
+            players={batting.players}
+            disabledReason={unavailable}
+            note={(pid) => (current.retiredBatsmen.includes(pid) ? 'Retired hurt, can return' : null)}
+            onPick={(pid) => void act(() => setPlayers(id, { [slot]: pid }))}
+          />
+          {current.canEndInnings ? <Button title="End innings" icon={Flag} variant="danger" onPress={finishInnings} disabled={busy} style={styles.note} /> : null}
+        </>
       );
     } else if (!current.bowlerId) {
       scorerPanel = (
@@ -164,6 +183,7 @@ export default function LiveMatch() {
             busy={busy}
             onRuns={(runs, extraType) => void act(() => recordBall(id, { runs, extraType }))}
             onWicket={(extraType) => setWicketExtra(extraType)}
+            onRetire={() => setRetiring(true)}
             onUndo={undo}
           />
         </>
@@ -215,6 +235,10 @@ export default function LiveMatch() {
       ) : scoring ? (
         <>
           {scorerPanel}
+          {/* the pad has its own undo; the pickers need one too, e.g. after a wrong retirement */}
+          {state.lastAction && !(current.strikerId && current.nonStrikerId && current.bowlerId) ? (
+            <Button title="Undo" icon={Undo2} variant="ghost" onPress={undo} disabled={busy} style={styles.note} />
+          ) : null}
           <Button
             title="Change playing XI"
             icon={Users}
@@ -244,7 +268,7 @@ export default function LiveMatch() {
       ) : null}
 
       {state.isScorer && state.status === 'COMPLETED' ? (
-        <Button title="Undo last ball" icon={Undo2} variant="ghost" onPress={undo} style={styles.note} />
+        <Button title={state.lastAction === 'END_INNINGS' ? 'Reopen the innings' : 'Undo last ball'} icon={Undo2} variant="ghost" onPress={undo} style={styles.note} />
       ) : null}
 
       <WicketSheet
@@ -257,6 +281,14 @@ export default function LiveMatch() {
         busy={busy}
         onClose={() => setWicketExtra(null)}
         onConfirm={onWicket}
+      />
+      <ActionSheet
+        visible={retiring}
+        title="Who is retiring hurt?"
+        actions={[current?.strikerId, current?.nonStrikerId].flatMap((pid) =>
+          pid ? { label: player(pid)?.name ?? 'Batter', icon: UserMinus, onPress: () => void act(() => retireBatter(id, pid)) } : [],
+        )}
+        onClose={() => setRetiring(false)}
       />
     </Screen>
   );

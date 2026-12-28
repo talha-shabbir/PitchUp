@@ -13,10 +13,12 @@ interface Props {
   selectedId?: string | null;
   disabledIds?: (string | null)[];
   disabledReason?: (id: string) => string | null;
+  /** shown instead of the role, for players who can still be picked */
+  note?: (id: string) => string | null;
   onPick: (id: string) => void;
 }
 
-export function PlayerPicker({ title, subtitle, players, selectedId, disabledIds = [], disabledReason, onPick }: Props) {
+export function PlayerPicker({ title, subtitle, players, selectedId, disabledIds = [], disabledReason, note, onPick }: Props) {
   return (
     <Card padded={false} style={styles.card}>
       <View style={styles.head}>
@@ -43,7 +45,7 @@ export function PlayerPicker({ title, subtitle, players, selectedId, disabledIds
                 {p.name}
               </AppText>
               <AppText variant="caption" color={colors.textMuted}>
-                {reason ?? (p.role ? roleLabels[p.role as PlayerRole] : 'Player')}
+                {reason ?? note?.(p.id) ?? (p.role ? roleLabels[p.role as PlayerRole] : 'Player')}
               </AppText>
             </View>
             {selected ? <Check size={18} color={colors.primary} /> : null}

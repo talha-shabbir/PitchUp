@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Undo2 } from 'lucide-react-native';
+import { Bandage, Undo2 } from 'lucide-react-native';
 import { AppText, Card } from '../ui';
 import { colors, radius, spacing } from '../../theme';
 import type { ExtraType } from '../../api/scoring';
@@ -16,10 +16,11 @@ interface Props {
   busy: boolean;
   onRuns: (runs: number, extraType: ExtraType) => void;
   onWicket: (extraType: ExtraType) => void;
+  onRetire: () => void;
   onUndo: () => void;
 }
 
-export function ScoringPad({ busy, onRuns, onWicket, onUndo }: Props) {
+export function ScoringPad({ busy, onRuns, onWicket, onRetire, onUndo }: Props) {
   const [extra, setExtra] = useState<ExtraType>('NONE');
 
   const hint =
@@ -94,6 +95,10 @@ export function ScoringPad({ busy, onRuns, onWicket, onUndo }: Props) {
           <AppText variant="button">Undo</AppText>
         </Pressable>
       </View>
+      <Pressable disabled={busy} onPress={onRetire} accessibilityRole="button" style={({ pressed }) => [styles.retire, pressed && styles.pressed]}>
+        <Bandage size={18} color={colors.textDark} />
+        <AppText variant="button">Retired hurt</AppText>
+      </Pressable>
     </Card>
   );
 }
@@ -130,6 +135,17 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: radius.md,
     backgroundColor: colors.error,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retire: {
+    height: 46,
+    marginTop: 10,
+    flexDirection: 'row',
+    gap: 6,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

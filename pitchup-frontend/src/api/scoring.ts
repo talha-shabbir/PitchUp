@@ -17,6 +17,9 @@ export interface PlayingPlayer extends Player {
   locked: boolean;
 }
 
+/** What the undo button takes back. */
+export type LastAction = 'BALL' | 'RETIREMENT' | 'END_INNINGS';
+
 export interface ScoreTeam {
   id: string;
   name: string;
@@ -74,6 +77,10 @@ export interface InningsState {
   bowlerId: string | null;
   previousOverBowlerId: string | null;
   outBatsmen: string[];
+  /** off the field hurt right now; they may bat again */
+  retiredBatsmen: string[];
+  /** true when only hurt batters are left, so the scorer may close the innings */
+  canEndInnings: boolean;
   thisOver: { label: string; isWicket: boolean; extraType: ExtraType; runs: number }[];
   batting: BattingRow[];
   bowling: BowlingRow[];
@@ -98,6 +105,7 @@ export interface ScoringState {
   scoringOpensAt: string;
   innings: InningsState[];
   currentInnings: number | null;
+  lastAction: LastAction | null;
   /** post-match summary (6.8); null until the match is COMPLETED */
   summary: MatchSummary | null;
   /** plain-text scorecard for the Share button; null until COMPLETED */
@@ -173,6 +181,14 @@ export function updateLineup(matchId: string, teamId: string, playerIds: string[
   return apiClient(`/scoring/${matchId}/lineup`, { method: 'PATCH', body: JSON.stringify({ teamId, playerIds }) });
 }
 
-export function undoBall(matchId: string): Promise<ScoringState> {
+export function retireBatter(matchId: string, batsmanId: string): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}/retire`, { method: 'POST', body: JSON.stringify({ batsmanId }) });
+}
+
+export function endInnings(matchId: string): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}/end-innings`, { method: 'POST' });
+}
+
+export function undoLast(matchId: string): Promise<ScoringState> {
   return apiClient(`/scoring/${matchId}/undo`, { method: 'POST' });
 }
