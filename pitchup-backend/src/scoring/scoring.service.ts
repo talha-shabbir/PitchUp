@@ -38,7 +38,7 @@ import {
   type BallRecord,
 } from './scoring.engine';
 import { lineupError, lockedPlayers } from './lineup';
-import { buildMatchSummary, shareText } from './summary.engine';
+import { buildMatchSummary } from './summary.engine';
 
 // Scoring opens this long before the scheduled start (warm-up, toss).
 export const START_WINDOW_MINUTES = 30;
@@ -1121,9 +1121,6 @@ export class ScoringService {
       currentInnings:
         innings.find((i) => i.status === 'IN_PROGRESS')?.number ?? null,
       summary,
-      shareText: summary
-        ? shareText(summary, match.ground, match.matchDateTime)
-        : null,
     };
   }
 }

@@ -176,31 +176,3 @@ export function buildMatchSummary(input: SummaryInput) {
 }
 
 export type MatchSummary = ReturnType<typeof buildMatchSummary>;
-
-/** Plain-text scorecard for sharing (WhatsApp etc.). */
-export function shareText(summary: MatchSummary, ground: string, date: Date) {
-  const day = date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-  const lines = [
-    `🏏 PitchUp scorecard — ${ground}, ${day}`,
-    ...summary.innings.map((i) => `${i.team}: ${i.score} (${i.overs} ov)`),
-    summary.result ?? '',
-  ];
-  if (summary.playerOfTheMatch) {
-    const p = summary.playerOfTheMatch;
-    lines.push(`Player of the match: ${p.name} (${p.team}) — ${p.reason}`);
-  }
-  const list = (ls: { name: string; text: string }[]) =>
-    ls.map((l) => `${l.name} ${l.text}`).join(', ');
-  for (const side of summary.topPerformers) {
-    const parts = [
-      side.batters.length ? `bat: ${list(side.batters)}` : null,
-      side.bowlers.length ? `bowl: ${list(side.bowlers)}` : null,
-    ].filter(Boolean);
-    if (parts.length) lines.push(`${side.team} — ${parts.join(' | ')}`);
-  }
-  return lines.filter(Boolean).join('\n');
-}

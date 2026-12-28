@@ -1,7 +1,6 @@
 import {
   buildMatchSummary,
   performancePoints,
-  shareText,
   type SummaryBatter,
   type SummaryBowler,
   type SummaryInput,
@@ -170,20 +169,5 @@ describe('buildMatchSummary', () => {
       '1/12 (1.0)',
       '1/18 (1.0)',
     ]); // same wickets: fewer runs first
-  });
-
-  it('builds a readable share text', () => {
-    const text = shareText(
-      buildMatchSummary(input()),
-      'Model Town Ground',
-      new Date(2026, 11, 14),
-    );
-    expect(text).toContain('Model Town Ground, 14 Dec 2026');
-    expect(text).toContain('Lions: 30/2 (2.0 ov)');
-    expect(text).toContain('Lions won by 8 runs');
-    expect(text).toContain('Player of the match: L1 (Lions) — 20* (10) & 1/13');
-    expect(text).toContain(
-      'Lions — bat: L1 20* (10), L2 6 (4) | bowl: L2 2/9 (1.0), L1 1/13 (1.0)',
-    );
   });
 });
