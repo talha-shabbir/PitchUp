@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Building2, History, LogOut, Phone, Save } from 'lucide-react-native';
+import { History, LogOut, Phone, Save } from 'lucide-react-native';
 import { AppText, Badge, Button, Card, Chip, EmptyState, Input, Screen, SectionHeader, useConfirm, useToast } from '../../components/ui';
 import { getMyProfile, updateMyProfile } from '../../api/user';
 import { getMatchHistory, type MatchHistoryItem } from '../../api/match';
 import { getMyStats, type PlayerStats } from '../../api/stats';
+import { CityField } from '../../components/city/CityField';
 import { CareerStats } from '../../components/stats';
 import { ProfilePhoto } from '../../components/profile/ProfilePhoto';
 import { clearToken } from '../../storage/token';
@@ -70,10 +71,11 @@ export default function Profile() {
         role: role || undefined,
         skillLevel: skill || undefined,
         preferredFormat: format || undefined,
-        city: city.trim() || undefined,
+        city: city || undefined,
         phone: phone.trim() || undefined,
       });
       setProfile((p: any) => ({ ...p, ...updated }));
+      setCity(updated.city ?? '');
       toast.success('Profile saved');
     } catch (err: any) {
       if (String(err.message).toLowerCase().includes('phone')) setPhoneError(err.message);
@@ -192,7 +194,7 @@ export default function Profile() {
             <Chip key={f} label={formatLabels[f]} selected={format === f} onPress={() => setFormat(f)} />
           ))}
         </View>
-        <Input label="City" icon={Building2} value={city} onChangeText={setCity} placeholder="e.g. Lahore" />
+        <CityField value={city} onChange={setCity} />
         <Input
           label="Phone number"
           icon={Phone}

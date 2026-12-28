@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Building2, CalendarDays, MapPin, Send, X } from 'lucide-react-native';
+import { CalendarDays, MapPin, Send, X } from 'lucide-react-native';
 import { AppText, Button, Chip, Input } from '../ui';
+import { CityField } from '../city/CityField';
 import { colors, radius, spacing } from '../../theme';
 import { PREFERRED_FORMATS, formatLabels, type PreferredFormat } from '../../constants/formats';
 import { SKILL_LEVELS, skillLabels, type SkillLevel } from '../../constants/skills';
@@ -79,7 +80,7 @@ export function HostMatchSheet({ visible, submitting, onClose, onSubmit }: Props
     }
     const ok = await onSubmit({
       ground: ground.trim(),
-      city: city.trim(),
+      city,
       matchDateTime: dateTime.toISOString(),
       format,
       opponentLevel: opponentLevel ?? undefined,
@@ -129,7 +130,7 @@ export function HostMatchSheet({ visible, submitting, onClose, onSubmit }: Props
               }}
               error={groundError}
             />
-            <Input label="City" icon={Building2} placeholder="e.g. Lahore" value={city} onChangeText={setCity} />
+            <CityField value={city} onChange={setCity} clearable />
 
             <AppText variant="label" color={colors.text} style={styles.label}>
               Date & time

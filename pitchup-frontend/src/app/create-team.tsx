@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Building2, MapPin, Shield } from 'lucide-react-native';
+import { MapPin, Shield } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, Input, Screen, ScreenHeader, useToast } from '../components/ui';
+import { CityField } from '../components/city/CityField';
 import { createTeam } from '../api/team';
 import { PREFERRED_FORMATS, formatLabels } from '../constants/formats';
 import { SKILL_LEVELS, skillLabels } from '../constants/skills';
@@ -28,7 +29,7 @@ export default function CreateTeam() {
       await createTeam({
         name: name.trim(),
         homeGround: homeGround.trim() || undefined,
-        city: city.trim() || undefined,
+        city: city || undefined,
         preferredFormat: format || undefined,
         skillLevel: skill || undefined,
       });
@@ -58,7 +59,7 @@ export default function CreateTeam() {
           error={nameError}
         />
         <Input label="Home ground" icon={MapPin} placeholder="e.g. F-9 Park Ground" value={homeGround} onChangeText={setHomeGround} />
-        <Input label="City" icon={Building2} placeholder="e.g. Islamabad" value={city} onChangeText={setCity} />
+        <CityField value={city} onChange={setCity} clearable />
         <AppText variant="label" color={colors.text} style={styles.label}>
           Preferred format
         </AppText>

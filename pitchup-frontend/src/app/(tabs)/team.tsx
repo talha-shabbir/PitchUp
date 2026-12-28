@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Building2, Mail, MapPin, Save, UserPlus, Users } from 'lucide-react-native';
+import { Mail, MapPin, Save, UserPlus, Users } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, EmptyState, Input, Screen, ScreenHeader, SectionHeader, useConfirm, useToast } from '../../components/ui';
+import { CityField } from '../../components/city/CityField';
 import { TeamOverview } from '../../components/team/TeamOverview';
 import { addTeamMember, removeTeamMember, updateTeam, type Team, type TeamMember } from '../../api/team';
 import { useMyTeam, useTeamsPlayingIn, useTeamStats } from '../../data/hooks';
@@ -163,7 +164,7 @@ function TeamEditor({
       await updateTeam(t.id, {
         name: name.trim(),
         homeGround: homeGround.trim() || undefined,
-        city: city.trim() || undefined,
+        city: city || undefined,
         preferredFormat: format || undefined,
         skillLevel: skill || undefined,
       });
@@ -270,7 +271,7 @@ function TeamEditor({
           error={nameError}
         />
         <Input label="Home ground" icon={MapPin} value={homeGround} onChangeText={setHomeGround} placeholder="Optional" />
-        <Input label="City" icon={Building2} value={city} onChangeText={setCity} placeholder="Optional" />
+        <CityField value={city} onChange={setCity} />
         <AppText variant="label" color={colors.text} style={styles.label}>
           Preferred format
         </AppText>
