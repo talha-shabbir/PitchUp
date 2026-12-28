@@ -5,6 +5,7 @@ import type { Place } from '../../lib/location';
 import { EmptyState, SectionHeader, SkeletonCards, useToast } from '../ui';
 import { acceptChallenge, rejectChallenge } from '../../api/challenge';
 import type { useIncomingChallenges, useMyRequests, useSentChallenges } from '../../data/hooks';
+import { usePhone } from '../contact/PhoneProvider';
 import { ChallengeCard } from './ChallengeCard';
 import { MyRequests } from './MyRequests';
 import { SentChallenges } from './SentChallenges';
@@ -22,13 +23,14 @@ interface Props {
 /** My open match requests, the teams that want to play them, then the challenges I sent. */
 export function ChallengeList({ requests, challenges, sent, home, onAccepted }: Props) {
   const toast = useToast();
+  const { withPhone } = usePhone();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const act = async (id: string, accept: boolean) => {
     setBusyId(id);
     try {
       if (accept) {
-        await acceptChallenge(id);
+        if (!(await withPhone(() => acceptChallenge(id)))) return;
         toast.success('Challenge accepted', 'The other captain now confirms the match.');
         onAccepted();
         void requests.reload(); // its request is closed now

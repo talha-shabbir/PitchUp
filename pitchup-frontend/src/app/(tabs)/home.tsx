@@ -7,6 +7,7 @@ import { MatchRequestCard } from '../../components/match/MatchRequestCard';
 import { DateFilterChip } from '../../components/match/DateFilterChip';
 import { HostMatchSheet, type HostMatchData } from '../../components/match/HostMatchSheet';
 import { RecommendedSection } from '../../components/match/RecommendedSection';
+import { usePhone } from '../../components/contact/PhoneProvider';
 import { NotificationBell } from '../../components/notifications/NotificationBell';
 import { createMatchRequest, getMatchRequests } from '../../api/matchRequest';
 import { sendChallenge } from '../../api/challenge';
@@ -22,6 +23,7 @@ const MAX_RECOMMENDED = 3;
 export default function Home() {
   const toast = useToast();
   const confirm = useConfirm();
+  const { askForPhone, withPhone } = usePhone();
   const team = useMyTeam();
   const playingIn = useTeamsPlayingIn();
   const matches = useMyMatches();
@@ -122,7 +124,7 @@ export default function Home() {
     });
     if (!yes) return;
     try {
-      await sendChallenge(item.id, myTeam.id);
+      if (!(await withPhone(() => sendChallenge(item.id, myTeam.id)))) return;
       // mark the card right away so the button can't be pressed again
       setRequests((prev) => prev.map((r) => (r.id === item.id ? { ...r, myChallengeStatus: 'PENDING' } : r)));
       // a challenged request is no longer recommended
@@ -132,6 +134,15 @@ export default function Home() {
       toast.error('Could not send challenge', err.message);
       void loadRequests();
     }
+  };
+
+  // asked before the form, so nobody fills it in and then can't publish
+  const openHost = async () => {
+    if (!myTeam.captain?.phone) {
+      if (!(await askForPhone())) return;
+      team.reload();
+    }
+    setHostOpen(true);
   };
 
   const handleHost = async (data: HostMatchData) => {
@@ -179,7 +190,7 @@ export default function Home() {
             {hero.text}
           </AppText>
           {myTeam ? (
-            <HeroButton icon={Plus} label="Host a match" onPress={() => setHostOpen(true)} />
+            <HeroButton icon={Plus} label="Host a match" onPress={openHost} />
           ) : playerTeam ? (
             <HeroButton icon={Users} label="View team" onPress={() => router.push('/team')} />
           ) : teamsKnown ? (
@@ -244,7 +255,7 @@ export default function Home() {
             title="No open matches"
             message={filtering ? 'Try a different search or filter.' : 'No other team is looking for a match right now.'}
             actionLabel={myTeam ? 'Host a match' : undefined}
-            onAction={myTeam ? () => setHostOpen(true) : undefined}
+            onAction={myTeam ? openHost : undefined}
           />
         ) : (
           visible.map((item) => (

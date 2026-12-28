@@ -98,7 +98,7 @@ function ProfileForm({ profile }: { profile: any }) {
           setPhone(v);
           setPhoneError(null);
         }}
-        placeholder="+92 300 1234567"
+        placeholder="0300 1234567"
         keyboardType="phone-pad"
         error={phoneError}
         hint="Shared with the other captain of your matches, and with a captain you offer to play for."
