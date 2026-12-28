@@ -4,13 +4,16 @@ import { AppText, Card } from '../ui';
 import { colors, radius, spacing } from '../../theme';
 import type { InningsState } from '../../api/scoring';
 
-export function CreasePanel({ innings }: { innings: InningsState }) {
+export function CreasePanel({ innings, bowlerName }: { innings: InningsState; /** for a bowler with no ball yet */ bowlerName?: string }) {
   const bat = (id: string | null) => innings.batting.find((r) => r.memberId === id);
   const bowler = innings.bowling.find((r) => r.memberId === innings.bowlerId);
-  const batters = [
-    { row: bat(innings.strikerId), onStrike: true },
-    { row: bat(innings.nonStrikerId), onStrike: false },
-  ];
+  // the last man has no partner to wait for and is always on strike
+  const batters = innings.loneBatsmanId
+    ? [{ row: bat(innings.loneBatsmanId), onStrike: true }]
+    : [
+        { row: bat(innings.strikerId), onStrike: true },
+        { row: bat(innings.nonStrikerId), onStrike: false },
+      ];
 
   return (
     <Card>
@@ -46,10 +49,16 @@ export function CreasePanel({ innings }: { innings: InningsState }) {
         </View>
       ))}
 
+      {innings.loneBatsmanId ? (
+        <AppText variant="caption" color={colors.textMuted}>
+          Last man standing, batting alone
+        </AppText>
+      ) : null}
+
       <View style={styles.divider} />
       <View style={styles.row}>
         <AppText variant="subheading" style={styles.flex} numberOfLines={1} color={bowler || innings.bowlerId ? colors.textDark : colors.textSubtle}>
-          {bowler?.name ?? (innings.bowlerId ? 'Bowler' : 'Waiting for bowler')}
+          {bowler?.name ?? (innings.bowlerId ? (bowlerName ?? 'Bowler') : 'Waiting for bowler')}
         </AppText>
         <AppText variant="caption" color={colors.textMuted}>
           {bowler ? `${bowler.overs}-${bowler.maidens}-${bowler.runs}-${bowler.wickets}` : ''}

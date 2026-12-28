@@ -97,7 +97,7 @@ export function ScoringPad({ busy, onRuns, onWicket, onRetire, onUndo }: Props) 
       </View>
       <Pressable disabled={busy} onPress={onRetire} accessibilityRole="button" style={({ pressed }) => [styles.retire, pressed && styles.pressed]}>
         <Bandage size={18} color={colors.textDark} />
-        <AppText variant="button">Retired hurt</AppText>
+        <AppText variant="button">Retire a batter</AppText>
       </Pressable>
     </Card>
   );

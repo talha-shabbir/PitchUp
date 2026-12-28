@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Ban, CalendarDays, ClipboardList, Flag, Play, Radio, Undo2, UserMinus, Users, X } from 'lucide-react-native';
+import { Ban, Bandage, CalendarDays, ClipboardList, Flag, Play, Radio, Undo2, UserMinus, UserRound, Users, X } from 'lucide-react-native';
 import { ActionSheet, AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SkeletonCards, useConfirm, useToast } from '../../../components/ui';
 import { ScoreHeader } from '../../../components/scoring/ScoreHeader';
 import { CreasePanel } from '../../../components/scoring/CreasePanel';
@@ -32,7 +32,7 @@ const POLL_MS = 5000;
 
 const UNDO: Record<LastAction, { title: string; message: string }> = {
   BALL: { title: 'Undo last ball?', message: 'The last delivery will be removed from the scorecard.' },
-  RETIREMENT: { title: 'Undo retired hurt?', message: 'The batter goes back to the crease. No ball is removed.' },
+  RETIREMENT: { title: 'Undo the retirement?', message: 'The batter goes back to the crease. No ball is removed.' },
   END_INNINGS: { title: 'Reopen the innings?', message: 'The innings carries on from where you ended it. No ball is removed.' },
 };
 
@@ -46,6 +46,8 @@ export default function LiveMatch() {
   const [view, setView] = useState<'live' | 'scorecard'>('live');
   const [wicketExtra, setWicketExtra] = useState<ExtraType | null>(null);
   const [retiring, setRetiring] = useState(false);
+  // the innings situation in which the scorer chose not to wait for a hurt batter
+  const [aloneIn, setAloneIn] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const busyRef = useRef(false);
 
@@ -144,6 +146,11 @@ export default function LiveMatch() {
     if (ok) setWicketExtra(null);
   };
 
+  // Last man stands: he bats on alone. If someone retired hurt could still come
+  // back, the scorer first says whether to wait for them.
+  const situation = current ? [current.id, current.outBatsmen.length, current.retiredBatsmen.length].join() : null;
+  const alone = !!current?.loneBatsmanId && (current.retiredBatsmen.length === 0 || aloneIn === situation);
+
   // what the scorer has to do next
   let scorerPanel: React.ReactNode = null;
   if (scoring) {
@@ -153,7 +160,7 @@ export default function LiveMatch() {
         : pid === current.strikerId || pid === current.nonStrikerId
           ? 'At the crease'
           : null;
-    if (!current.strikerId || !current.nonStrikerId) {
+    if (!alone && (!current.strikerId || !current.nonStrikerId)) {
       const slot = !current.strikerId ? 'strikerId' : 'nonStrikerId';
       const opening = current.legalBalls === 0 && current.outBatsmen.length === 0 && current.retiredBatsmen.length === 0;
       scorerPanel = (
@@ -166,6 +173,9 @@ export default function LiveMatch() {
             note={(pid) => (current.retiredBatsmen.includes(pid) ? 'Retired hurt, can return' : null)}
             onPick={(pid) => void act(() => setPlayers(id, { [slot]: pid }))}
           />
+          {current.loneBatsmanId ? (
+            <Button title={`${player(current.loneBatsmanId)?.name ?? 'Last man'} bats on alone`} icon={UserRound} variant="outline" onPress={() => setAloneIn(situation)} style={styles.note} />
+          ) : null}
           {current.canEndInnings ? <Button title="End innings" icon={Flag} variant="danger" onPress={finishInnings} disabled={busy} style={styles.note} /> : null}
         </>
       );
@@ -182,7 +192,7 @@ export default function LiveMatch() {
     } else {
       scorerPanel = (
         <>
-          <CreasePanel innings={current} />
+          <CreasePanel innings={current} bowlerName={player(current.bowlerId)?.name} />
           <View style={styles.gap} />
           <ScoringPad
             busy={busy}
@@ -260,7 +270,7 @@ export default function LiveMatch() {
         <>
           {scorerPanel}
           {/* the pad has its own undo; the pickers need one too, e.g. after a wrong retirement */}
-          {state.lastAction && !(current.strikerId && current.nonStrikerId && current.bowlerId) ? (
+          {state.lastAction && !((alone || (current.strikerId && current.nonStrikerId)) && current.bowlerId) ? (
             <Button title="Undo" icon={Undo2} variant="ghost" onPress={undo} disabled={busy} style={styles.note} />
           ) : null}
           <Button
@@ -273,7 +283,7 @@ export default function LiveMatch() {
         </>
       ) : current ? (
         <>
-          <CreasePanel innings={current} />
+          <CreasePanel innings={current} bowlerName={player(current.bowlerId)?.name} />
           <AppText variant="caption" color={colors.textMuted} align="center" style={styles.note}>
             Updates automatically every few seconds.
           </AppText>
@@ -306,8 +316,8 @@ export default function LiveMatch() {
       <WicketSheet
         visible={wicketExtra !== null}
         extraType={wicketExtra ?? 'NONE'}
-        striker={player(current?.strikerId ?? null)}
-        nonStriker={player(current?.nonStrikerId ?? null)}
+        striker={player(current?.loneBatsmanId ?? current?.strikerId ?? null)}
+        nonStriker={current?.loneBatsmanId ? undefined : player(current?.nonStrikerId ?? null)}
         fielders={bowling?.players ?? []}
         substitutes={bowling?.substitutes ?? []}
         busy={busy}
@@ -316,9 +326,14 @@ export default function LiveMatch() {
       />
       <ActionSheet
         visible={retiring}
-        title="Who is retiring hurt?"
+        title="Who is retiring?"
         actions={[current?.strikerId, current?.nonStrikerId].flatMap((pid) =>
-          pid ? { label: player(pid)?.name ?? 'Batter', icon: UserMinus, onPress: () => void act(() => retireBatter(id, pid)) } : [],
+          pid
+            ? [
+                { label: `${player(pid)?.name}: hurt, may bat again`, icon: Bandage, onPress: () => void act(() => retireBatter(id, pid, false)) },
+                { label: `${player(pid)?.name}: out, counts as a wicket`, icon: UserMinus, onPress: () => void act(() => retireBatter(id, pid, true)) },
+              ]
+            : [],
         )}
         onClose={() => setRetiring(false)}
       />

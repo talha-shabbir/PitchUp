@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Minus, Play, Plus } from 'lucide-react-native';
 import { AppText, Button, Card, Chip, EmptyState, Screen, ScreenHeader, SkeletonCards, useToast } from '../../../components/ui';
@@ -21,6 +21,7 @@ export default function StartMatch() {
   const [overs, setOvers] = useState(20);
   const [homeXi, setHomeXi] = useState<string[]>([]);
   const [awayXi, setAwayXi] = useState<string[]>([]);
+  const [lastManStands, setLastManStands] = useState(false);
   const [striker, setStriker] = useState<string | null>(null);
   const [nonStriker, setNonStriker] = useState<string | null>(null);
   const [bowler, setBowler] = useState<string | null>(null);
@@ -65,7 +66,7 @@ export default function StartMatch() {
     if (!tossWinner || !decision || !striker || !nonStriker || !bowler) return;
     setStarting(true);
     try {
-      await startMatch(id, { tossWinnerTeamId: tossWinner, tossDecision: decision, oversPerInnings: overs, homePlayerIds: homeXi, awayPlayerIds: awayXi, strikerId: striker, nonStrikerId: nonStriker, bowlerId: bowler });
+      await startMatch(id, { tossWinnerTeamId: tossWinner, tossDecision: decision, oversPerInnings: overs, lastManStands, homePlayerIds: homeXi, awayPlayerIds: awayXi, strikerId: striker, nonStrikerId: nonStriker, bowlerId: bowler });
       toast.success('Match started', 'Good luck to both teams!');
       router.replace({ pathname: '/match/[id]', params: { id } });
     } catch (e: any) {
@@ -150,6 +151,30 @@ export default function StartMatch() {
             ))}
           </View>
         </View>
+        <Pressable
+          onPress={() => setLastManStands((on) => !on)}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: lastManStands }}
+          accessibilityLabel="Last man stands"
+          style={styles.rule}
+        >
+          <View style={styles.flex}>
+            <AppText variant="label" color={colors.text}>
+              Last man stands
+            </AppText>
+            <AppText variant="caption" color={colors.textMuted}>
+              The last batter keeps batting alone, until everyone is out.
+            </AppText>
+          </View>
+          <Switch
+            value={lastManStands}
+            onValueChange={setLastManStands}
+            trackColor={{ true: colors.primary, false: colors.borderStrong }}
+            thumbColor="#FFFFFF"
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          />
+        </Pressable>
       </Card>
 
       {sides ? (
@@ -206,6 +231,8 @@ const styles = StyleSheet.create({
   },
   overs: { minWidth: 36, textAlign: 'center' },
   presets: { flexDirection: 'row', gap: 6, marginLeft: 'auto' },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider },
+  flex: { flex: 1 },
   xiNote: { marginBottom: spacing.sm },
   hint: { marginVertical: spacing.md },
   submit: { marginTop: spacing.xs },

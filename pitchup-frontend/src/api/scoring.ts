@@ -82,6 +82,8 @@ export interface InningsState {
   retiredBatsmen: string[];
   /** true when only hurt batters are left, so the scorer may close the innings */
   canEndInnings: boolean;
+  /** the last batter left, batting without a partner; null in every other case */
+  loneBatsmanId: string | null;
   thisOver: { label: string; isWicket: boolean; extraType: ExtraType; runs: number }[];
   batting: BattingRow[];
   bowling: BowlingRow[];
@@ -104,6 +106,8 @@ export interface ScoringState {
   matchDateTime: string;
   format: string | null;
   oversPerInnings: number | null;
+  /** local rule: the last batter bats on alone */
+  lastManStands: boolean;
   /** who cancelled the match and why; team is null when an admin did */
   cancellation: { team: string | null; reason: string | null } | null;
   toss: { winnerTeamId: string; decision: 'BAT' | 'BOWL' } | null;
@@ -157,6 +161,7 @@ export function startMatch(
     tossWinnerTeamId: string;
     tossDecision: 'BAT' | 'BOWL';
     oversPerInnings: number;
+    lastManStands: boolean;
     homePlayerIds: string[];
     awayPlayerIds: string[];
     strikerId: string;
@@ -193,8 +198,8 @@ export function updateLineup(matchId: string, teamId: string, playerIds: string[
   return apiClient(`/scoring/${matchId}/lineup`, { method: 'PATCH', body: JSON.stringify({ teamId, playerIds }) });
 }
 
-export function retireBatter(matchId: string, batsmanId: string): Promise<ScoringState> {
-  return apiClient(`/scoring/${matchId}/retire`, { method: 'POST', body: JSON.stringify({ batsmanId }) });
+export function retireBatter(matchId: string, batsmanId: string, isOut: boolean): Promise<ScoringState> {
+  return apiClient(`/scoring/${matchId}/retire`, { method: 'POST', body: JSON.stringify({ batsmanId, isOut }) });
 }
 
 export function endInnings(matchId: string): Promise<ScoringState> {
