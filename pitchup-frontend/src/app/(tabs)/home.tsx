@@ -93,7 +93,7 @@ export default function Home() {
   const played = matches.data.filter((m) => m.status === 'COMPLETED').length;
   const upcoming = matches.data.filter((m) => isActiveStatus(m.status) && !m.needsResult).length;
 
-  const openMatches = (filter: 'upcoming' | 'played') => router.push({ pathname: '/matches', params: { filter } });
+  const openMatches = (filter: 'upcoming' | 'played' | 'challenges') => router.push({ pathname: '/matches', params: { filter } });
 
   const handleChallenge = async (item: MatchRequestItem) => {
     if (!myTeam && playerTeam) {
@@ -206,7 +206,7 @@ export default function Home() {
         <View style={styles.stats}>
           <Stat icon={Trophy} value={played} label="Played" onPress={() => openMatches('played')} />
           <Stat icon={CalendarCheck} value={upcoming} label="Upcoming" onPress={() => openMatches('upcoming')} />
-          <Stat icon={Swords} value={challenges.data.length} label="Challenges" onPress={() => router.push('/challenges')} />
+          <Stat icon={Swords} value={challenges.data.length} label="Challenges" onPress={() => openMatches('challenges')} />
         </View>
 
         <RecommendedSection items={recommendations.data} onChallenge={handleChallenge} />

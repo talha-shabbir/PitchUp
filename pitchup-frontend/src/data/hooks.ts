@@ -13,6 +13,7 @@ import {
   type MatchRequestItem,
   type MyMatchItem,
 } from './mappers';
+import { setWaitingChallenges } from './waitingChallenges';
 
 // Loads data when the screen gains focus and exposes a manual reload
 // (used for pull-to-refresh and after actions).
@@ -57,7 +58,11 @@ function useFocusedLoader<T>(fetcher: () => Promise<T>, initial: T) {
 const fetchTeam = () => getMyTeam();
 const fetchTeamsPlayingIn = () => getTeamsPlayingIn();
 const fetchMatches = async () => (await getMyMatches()).map(toMyMatchItem);
-const fetchChallenges = async () => ((await getIncomingChallenges()) as any[]).map(toChallengeItem);
+const fetchChallenges = async () => {
+  const items = ((await getIncomingChallenges()) as any[]).map(toChallengeItem);
+  setWaitingChallenges(items.length);
+  return items;
+};
 const fetchRecommendations = async () =>
   (await getRecommendedMatchRequests()).map((r) => ({
     item: toMatchRequestItem(r.matchRequest),

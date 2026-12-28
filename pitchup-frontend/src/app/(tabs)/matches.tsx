@@ -2,10 +2,11 @@ import { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarDays } from 'lucide-react-native';
-import { Chip, EmptyState, Screen, ScreenHeader, useConfirm, useToast } from '../../components/ui';
+import { Chip, EmptyState, Screen, ScreenHeader, Segmented, useConfirm, useToast } from '../../components/ui';
+import { ChallengeList } from '../../components/match/ChallengeList';
 import { MyMatchCard } from '../../components/match/MyMatchCard';
 import { updateMatchStatus, type MatchStatus } from '../../api/match';
-import { useMyMatches, useMyTeam } from '../../data/hooks';
+import { useIncomingChallenges, useMyMatches, useMyTeam } from '../../data/hooks';
 import type { MyMatchItem } from '../../data/mappers';
 import { STATUS_LABEL, isActiveStatus } from '../../constants/matchStatus';
 import { colors, spacing } from '../../theme';
@@ -46,10 +47,15 @@ export default function Matches() {
   const confirm = useConfirm();
   const team = useMyTeam();
   const matches = useMyMatches();
-  // The selected list lives in the URL (/matches?filter=played), so other
-  // screens can open the one they need.
+  const challenges = useIncomingChallenges();
+  // The selected list lives in the URL (/matches?filter=played or
+  // ?filter=challenges), so other screens can open the one they need.
   const params = useLocalSearchParams<{ filter?: string }>();
   const filter: Filter = isFilter(params.filter) ? params.filter : 'upcoming';
+
+  // only captains get challenges, so players see just their matches
+  const canBeChallenged = team.loading || !!team.error || !!team.data;
+  const showChallenges = canBeChallenged && params.filter === 'challenges';
 
   // only captains can look for opponents, so don't send players to do it
   const showPlayerHint = filter === 'upcoming' && !team.loading && !team.error && !team.data;
@@ -86,35 +92,59 @@ export default function Matches() {
   };
 
   return (
-    <Screen inTabs refreshing={matches.refreshing} onRefresh={matches.refresh}>
-      <ScreenHeader title="Matches" subtitle="Your arranged fixtures and results." />
+    <Screen
+      inTabs
+      refreshing={showChallenges ? challenges.refreshing : matches.refreshing}
+      onRefresh={showChallenges ? challenges.refresh : matches.refresh}
+    >
+      <ScreenHeader title="Matches" />
 
-      <View style={styles.tabs}>
-        {(Object.keys(FILTERS) as Filter[]).map((f) => (
-          <Chip key={f} label={f === 'result' && waiting > 0 ? `${FILTERS[f].label} (${waiting})` : FILTERS[f].label} selected={filter === f} onPress={() => router.setParams({ filter: f })} />
-        ))}
-      </View>
+      {canBeChallenged ? (
+        <View style={styles.sections}>
+          <Segmented
+            options={[
+              { key: 'matches', label: 'My matches' },
+              { key: 'challenges', label: 'Challenges', count: challenges.data.length },
+            ]}
+            value={showChallenges ? 'challenges' : 'matches'}
+            onChange={(s) => router.setParams({ filter: s === 'challenges' ? 'challenges' : 'upcoming' })}
+          />
+        </View>
+      ) : null}
 
-      {matches.loading ? (
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
-      ) : matches.error ? (
-        <EmptyState icon={CalendarDays} title="Couldn't load matches" message={matches.error} actionLabel="Try again" onAction={matches.reload} />
-      ) : list.length === 0 ? (
-        <EmptyState
-          icon={CalendarDays}
-          title={FILTERS[filter].emptyTitle}
-          message={showPlayerHint ? 'Matches arranged by your team captain show up here.' : FILTERS[filter].emptyMessage}
-          actionLabel={filter === 'upcoming' && team.data ? 'Find opponents' : undefined}
-          onAction={filter === 'upcoming' && team.data ? () => router.push('/home') : undefined}
-        />
+      {showChallenges ? (
+        <ChallengeList challenges={challenges} onAccepted={matches.reload} />
       ) : (
-        list.map((m) => <MyMatchCard key={m.id} match={m} onStatusUpdate={handleStatus} />)
+        <>
+          <View style={styles.tabs}>
+            {(Object.keys(FILTERS) as Filter[]).map((f) => (
+              <Chip key={f} label={f === 'result' && waiting > 0 ? `${FILTERS[f].label} (${waiting})` : FILTERS[f].label} selected={filter === f} onPress={() => router.setParams({ filter: f })} />
+            ))}
+          </View>
+
+          {matches.loading ? (
+            <ActivityIndicator color={colors.primary} style={styles.loader} />
+          ) : matches.error ? (
+            <EmptyState icon={CalendarDays} title="Couldn't load matches" message={matches.error} actionLabel="Try again" onAction={matches.reload} />
+          ) : list.length === 0 ? (
+            <EmptyState
+              icon={CalendarDays}
+              title={FILTERS[filter].emptyTitle}
+              message={showPlayerHint ? 'Matches arranged by your team captain show up here.' : FILTERS[filter].emptyMessage}
+              actionLabel={filter === 'upcoming' && team.data ? 'Find opponents' : undefined}
+              onAction={filter === 'upcoming' && team.data ? () => router.push('/home') : undefined}
+            />
+          ) : (
+            list.map((m) => <MyMatchCard key={m.id} match={m} onStatusUpdate={handleStatus} />)
+          )}
+        </>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  sections: { marginBottom: spacing.sm },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
   loader: { marginTop: spacing.lg },
 });
